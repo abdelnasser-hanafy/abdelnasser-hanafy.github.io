@@ -643,11 +643,19 @@
       EM.data.questions.push(blankQ());
       renderExamQuestions();
     });
-    $("#exam-save").addEventListener("click", saveExam);
+    $("#exam-save").addEventListener("click", function () { saveExam(); });
     var tryBtn = $("#exam-try");
     if (tryBtn) tryBtn.addEventListener("click", function () {
-      var id = EM.data && EM.data.id;
-      if (!id) { toast("احفظ الامتحان الأول"); return; }
+      var p = saveExam({ keepOpen: true });
+      if (!p) { toast("مش عارف أحفظ الامتحان"); return; }
+      p.then(function (saved) {
+        if (!saved || !saved.ok) { toast("مش عارف أحفظ الامتحان قبل التجربة"); return; }
+        var id = saved.id || (EM.data && EM.data.id);
+        if (!id) { toast("مش عارف أفتح التجربة"); return; }
+        openPreview(id);
+      });
+    });
+    function openPreview(id) {
       fetch(window.SUPABASE.url + "/rest/v1/rpc/admin_session_create", {
         method: "POST",
         headers: { apikey: window.SUPABASE.key, Authorization: "Bearer " + window.SUPABASE.key, "Content-Type": "application/json" },
@@ -657,7 +665,7 @@
         try { sessionStorage.setItem("abnh.assistant.tok", d.token); } catch (e) {}
         window.open("open.html?e=" + id + "&pv=" + d.token, "_blank");
       }).catch(function () { toast("مش عارف أفتح التجربة، جرّب تاني"); });
-    });
+    }
     if (d.id) loadExamAttempts(d.id);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -786,7 +794,8 @@
     }
   }
 
-  function saveExam() {
+  function saveExam(opts) {
+    var keep = !!(opts && opts.keepOpen);
     var d = EM.data;
     var hint = $("#exam-hint");
     var title = ($("#ex-title").value || "").trim();
@@ -805,7 +814,7 @@
         why: q.why || ""
       };
     });
-    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return; }
+    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return Promise.resolve(null); }
     var payload = {
       id: d.id || "", title: title, note: ($("#ex-note").value || "").trim(),
       lesson_id: "",
@@ -818,20 +827,24 @@
       students: $("#ex-mode").value === "selected" ? (d.students || []) : [],
       questions: qs
     };
-    if (!dbOn()) { hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show"); return; }
+    if (!dbOn()) { hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show"); return Promise.resolve(null); }
     var btn = $("#exam-save");
     btn.disabled = true; btn.textContent = "بنحفظ…";
-    window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
+    return window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
       btn.disabled = false; btn.textContent = "حفظ الامتحان";
-      if (!r || !r.ok) { hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show"); return; }
+      if (!r || !r.ok) { hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show"); return null; }
       toast("اتحفظ الامتحان");
       EM.data.id = r.id;
-      $("#exam-editor").hidden = true;
-      $("#exam-editor").innerHTML = "";
-      loadExams();
+      if (!keep) {
+        $("#exam-editor").hidden = true;
+        $("#exam-editor").innerHTML = "";
+        loadExams();
+      }
+      return r;
     }).catch(function () {
       btn.disabled = false; btn.textContent = "حفظ الامتحان";
       hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
+      return null;
     });
   }
 
