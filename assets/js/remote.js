@@ -1,0 +1,176 @@
+/* طبقة الربط بقاعدة البيانات (Supabase)
+   - المحتوى: بيتقرا من الجداول (subjects/chapters/lessons/questions).
+   - دخول الطالب: student_login / student_set_password.
+   - النتيجة: save_result.
+   لو الجداول لسه مش موجودة أو الشبكة وقعت، بيرجع للمحتوى المحلي من غير ما الصفحة تبوظ. */
+
+(function () {
+  "use strict";
+
+  var CFG = window.SUPABASE;
+  var REMOTE = { mode: "local", ready: false, contentReady: false, reachable: false, content: null, error: null };
+  window.REMOTE = REMOTE;
+  if (!CFG || !CFG.url || !CFG.key) return;
+
+  var base = CFG.url.replace(/\/+$/, "") + "/rest/v1";
+  function headers() {
+    return { apikey: CFG.key, Authorization: "Bearer " + CFG.key, "Content-Type": "application/json" };
+  }
+  function get(path) {
+    return fetch(base + path, { headers: headers() }).then(function (r) {
+      if (!r.ok) throw new Error("GET " + path + " -> " + r.status);
+      return r.json();
+    });
+  }
+  function rpc(fn, body) {
+    return fetch(base + "/rpc/" + fn, { method: "POST", headers: headers(), body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          if (!r.ok) throw new Error(fn + ": " + (t || r.status));
+          try { return JSON.parse(t); } catch (e) { return t; }
+        });
+      });
+  }
+
+  REMOTE.load = function () {
+    var work = Promise.all([
+      get("/subjects?select=*&limit=1"),
+      get("/chapters?select=*&order=position.asc"),
+      get("/lessons?select=*&order=position.asc"),
+      get("/questions?select=*&order=position.asc")
+    ]).then(function (res) {
+      var subject = res[0][0], chs = res[1] || [], les = res[2] || [], qs = res[3] || [];
+      REMOTE.reachable = true;            /* الجداول موجودة: الدخول والنتايج تروح للداتابيز */
+      if (!subject || !chs.length) {       /* المحتوى لسه فاضي: نعرض المحتوى المحلي */
+        REMOTE.contentReady = false;
+        REMOTE.mode = "remote";
+        return null;
+      }
+      REMOTE.content = {
+        subject: { name: subject.name, grade: subject.grade, teacher: subject.teacher || "" },
+        chapters: chs.map(function (ch) {
+          return {
+            id: ch.id, title: ch.title, note: ch.note || "",
+            lessons: les.filter(function (l) { return l.chapter_id === ch.id; }).map(function (l) {
+              return {
+                id: l.id, title: l.title, minutes: l.minutes || 15,
+                summary: l.summary || "", body: l.body || [], points: l.points || [],
+                video: { provider: l.video_provider || "youtube", id: l.video_id || "" },
+                file: { url: l.file_url || "" },
+                questions: qs.filter(function (q) { return q.lesson_id === l.id; }).map(function (q) {
+                  return { q: q.q, options: q.options, correct: q.correct, why: q.why || "" };
+                })
+              };
+            })
+          };
+        })
+      };
+      REMOTE.mode = "remote";
+      REMOTE.ready = true;
+      REMOTE.contentReady = true;
+      return REMOTE.content;
+    }).catch(function (e) {
+      REMOTE.error = String(e.message || e);
+      REMOTE.mode = "local";
+      REMOTE.ready = false;
+      REMOTE.contentReady = false;
+      REMOTE.reachable = false;
+      return null;
+    });
+    /* مهلة 5 ثواني: الصفحة متستناش الشبكة أكتر من كده */
+    var guard = new Promise(function (res) { setTimeout(function () { res(null); }, 5000); });
+    return Promise.race([work, guard]);
+  };
+
+  /* بترجّع {ok, needs_password, code} */
+  REMOTE.login = function (code, pw) {
+    return rpc("student_login", { p_code: code, p_password: pw || null }).then(function (rows) {
+      var r = (rows && rows[0]) || {};
+      return {
+        found: !!r.student_id, ok: !!r.ok, needsPassword: !!r.needs_password,
+        codeUsed: !!r.code_used, expiresAt: r.expires_at || null,
+        code: r.code || code, name: r.name || ""
+      };
+    });
+  };
+  REMOTE.setPassword = function (code, pw) {
+    return rpc("student_set_password", { p_code: code, p_password: pw }).then(function () { return true; });
+  };
+  REMOTE.adminLogin = function (pw) {
+    return rpc("admin_login", { p_password: pw });
+  };
+  REMOTE.saveContent = function (pw, content) {
+    return rpc("admin_save_content", { p_password: pw, p_content: content });
+  };
+  REMOTE.setAdminPassword = function (oldPw, newPw) {
+    return rpc("admin_set_password", { p_old: oldPw, p_new: newPw });
+  };
+  REMOTE.regenerateUnused = function (pw) {
+    return rpc("admin_regenerate_unused", { p_password: pw });
+  };
+  REMOTE.regenerateOne = function (pw, studentId) {
+    return rpc("admin_regenerate_one", { p_password: pw, p_student: studentId });
+  };
+  REMOTE.getCodeExpiry = function (pw) {
+    return rpc("admin_code_expiry", { p_password: pw });
+  };
+  REMOTE.setCodeExpiry = function (pw, days) {
+    return rpc("admin_set_code_expiry", { p_password: pw, p_days: days });
+  };
+  REMOTE.students = function (pw, limit, offset, filter) {
+    return rpc("admin_students", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null });
+  };
+  /* ---------- الإعلانات والتصدير ---------- */
+  REMOTE.announcements = function (limit) {
+    return rpc("public_announcements", { p_limit: limit || 3 });
+  };
+  REMOTE.adminAddAnnouncement = function (pw, body) {
+    return rpc("admin_add_announcement", { p_password: pw, p_body: body });
+  };
+  REMOTE.adminAnnouncements = function (pw) {
+    return rpc("admin_announcements", { p_password: pw, p_limit: 20 });
+  };
+  REMOTE.adminDeleteAnnouncement = function (pw, id) {
+    return rpc("admin_delete_announcement", { p_password: pw, p_id: id });
+  };
+  REMOTE.resultsExport = function (pw) {
+    return rpc("admin_results_export", { p_password: pw });
+  };
+  REMOTE.activityExport = function (pw) {
+    return rpc("admin_activity_export", { p_password: pw, p_limit: 20000 });
+  };
+
+  /* ---------- جلسة الطالب وسجل النشاط ---------- */
+  REMOTE.startSession = function (code, pw) {
+    return rpc("student_start_session", { p_code: code, p_password: pw });
+  };
+  REMOTE.logActivity = function (token, kind, lessonId, seconds, meta) {
+    if (!token) return Promise.resolve(null);
+    return rpc("log_activity", {
+      p_token: token, p_kind: kind, p_lesson: lessonId || null,
+      p_seconds: (seconds === undefined || seconds === null) ? null : Math.round(seconds),
+      p_meta: meta || {}
+    });
+  };
+  REMOTE.endSession = function (token) {
+    if (!token) return Promise.resolve(null);
+    return rpc("student_end_session", { p_token: token });
+  };
+  REMOTE.studentsActivity = function (pw, limit, offset, filter) {
+    return rpc("admin_students_activity", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null });
+  };
+  REMOTE.studentLog = function (pw, code) {
+    return rpc("admin_student_log", { p_password: pw, p_code: code, p_limit: 300 });
+  };
+  REMOTE.clearStudent = function (pw, code) {
+    return rpc("admin_clear_student", { p_password: pw, p_code: code });
+  };
+  REMOTE.deleteStudent = function (pw, code) {
+    return rpc("admin_delete_student", { p_password: pw, p_code: code });
+  };
+  REMOTE.saveResult = function (code, lessonId, score, total, answers) {
+    return rpc("save_result", {
+      p_code: code, p_lesson: lessonId, p_score: score, p_total: total, p_answers: answers
+    });
+  };
+})();
