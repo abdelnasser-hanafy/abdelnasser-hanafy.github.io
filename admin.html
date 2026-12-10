@@ -56,6 +56,7 @@
     <div class="admin-tabs" role="tablist">
       <button type="button" class="atab on" data-tab="content">الأبواب والدروس</button>
       <button type="button" class="atab" data-tab="exams">الامتحانات</button>
+      <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
       <button type="button" class="atab" data-tab="settings">الإعدادات</button>
@@ -124,6 +125,12 @@
         </div>
         <div class="open-attempts" id="open-attempts"></div>
       </div>
+    </section>
+
+    <section class="tab" id="tab-grade" hidden>
+      <div class="tab-head"><div><h2>تصحيح المقالي</h2>
+        <p class="tab-sub">كل إجابة مقالية سلّمها طالب ولسه محتاجة درجة. حدّد الدرجة واكتب ملاحظة لو حبيت، والطالب بيشوفها في نتيجته.</p></div></div>
+      <div id="grade-list"><p class="muted">بنجيب الإجابات…</p></div>
     </section>
 
     <section class="tab" id="tab-students" hidden>
