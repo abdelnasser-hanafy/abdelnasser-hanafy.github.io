@@ -134,17 +134,11 @@
       return;
     }
     var free = window.REMOTE.publicExams ? window.REMOTE.publicExams() : Promise.resolve([]);
-    var linked = window.REMOTE.openExams ? window.REMOTE.openExams() : Promise.resolve([]);
-    Promise.all([free, linked]).then(function (res) {
-      var exams = (res[0] || []).map(function (x) {
+    Promise.all([free]).then(function (res) {
+      var all = (res[0] || []).map(function (x) {
         return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
-          sub: (x.note ? x.note + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: x.state };
+          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + x.minutes + " دقيقة", state: x.state };
       });
-      var lessons = (res[1] || []).map(function (x) {
-        return { href: "open.html?l=" + encodeURIComponent(x.lesson), title: x.title,
-          sub: (x.chapter ? x.chapter + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: "open" };
-      });
-      var all = exams.concat(lessons);
       if (!all.length) {
         var C = window.CHEERS || {};
         body.innerHTML = '<div class="cheer-empty">' +
@@ -189,6 +183,10 @@
   }
   if ($("#to-entry")) $("#to-entry").addEventListener("click", function (e) { e.preventDefault(); backToEntry(); });
   if (qs.get("code") || qs.get("enter") === "1") openGate();
+  /* لينك مباشر لقايمة الامتحانات: login.html#exams */
+  if (location.hash === "#exams" && $("#entry-open")) {
+    try { $("#entry-open").click(); } catch (e) {}
+  }
 
   /* بيفتح جلسة على السيرفر (بتسجل وقت الدخول) وبعدين بيدخل */
   function enter(code, pw, go) {
