@@ -1045,3 +1045,12 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 .ready-rules li { position: relative; padding: 5px 14px 5px 0; font-size: 13.5px; line-height: 1.7; color: #4A6076; }
 .ready-rules li::before { content: "•"; position: absolute; right: 0; top: 4px; color: #E8A33D; font-weight: 900; }
 .ready-back { display: block; margin: 12px auto 0; text-align: center; font-size: 13px; color: #64798F; text-decoration: none; }
+
+/* preview bar pinned on every screen of the trial */
+.pv-bar-fixed {
+  position: fixed; top: 0; right: 0; left: 0; z-index: 60;
+  margin: 0; border-radius: 0; text-align: center; padding: 8px 12px;
+  background: #FFF4E5; border-bottom: 1px solid #F3C98B; color: #8A5A00;
+  font-size: 12.5px; font-weight: 700;
+}
+body.has-pvbar { padding-top: 38px; }
