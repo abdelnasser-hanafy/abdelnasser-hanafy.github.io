@@ -4,8 +4,8 @@
 موقع ثابت: HTML + CSS + JavaScript، بدون أي أدوات بناء أو مكتبات خارجية.
 الخط Cairo محفوظ مع الملفات (assets/fonts) فمفيش اعتماد على جوجل وقت الفتح.
 المنصة مربوطة بقاعدة بيانات Supabase بتاعة المعلّم (مشروع `afajaxgpdlxoxxtymuyx`)، و2000 كود طالب مستوردين وجاهزين.
-الاستضافة الرسمية على GitHub Pages: **https://smostafasaid091-coder.github.io/abnh-platform/**
-(مجاني، لينك ثابت، والمستودع `smostafasaid091-coder/abnh-platform`).
+الاستضافة الرسمية على GitHub Pages: **https://smostafasaid091-coder.github.io/abdelnasser-hanafy/**
+(مجاني، لينك ثابت، والمستودع `smostafasaid091-coder/abdelnasser-hanafy`).
 نسخة احتياطية على Netlify: https://abnh-platform.netlify.app (شغالة، لكن شبكة بعض المشغّلين في مصر بتقفل دومين netlify.app، فالمستخدم بيفتح لينك GitHub).
 
 كل تعديل في المحتوى من لوحة التحكم بيظهر على اللينك على طول من غير نشر. أي تعديل في ملفات المنصة نفسها بيتنشر برفع الملفات على نفس المستودع (فرع `main`)، واللينك ما بيتغيرش أبدًا.
