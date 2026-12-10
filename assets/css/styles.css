@@ -1077,18 +1077,21 @@ body.has-pvbar { padding-top: 38px; }
 @media (max-width: 819px) { .site-footer .row { padding-bottom: 46px; } }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
 html.phone-desktop .view-btn::before { font-size: 30px; }
+@media (min-width: 820px) {
+  html.view-mobile .view-box { inset-inline-start: auto; inset-inline-end: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
+}
 @media print { .view-box { display: none; } }
 
 /* ---------- عرض الكمبيوتر: امتحان الطالب ياخد الشاشة ---------- */
 @media (min-width: 820px) {
   /* شريط التشجيع ميغطيش اللوجو: يتحول لكارت صغير تحت الهيدر على الشمال */
   /* شريط التشجيع: شريحة في نص الهيدر، مش فوق اللوجو ولا فوق المحتوى */
-  .qz-alert { inset-inline: 0; margin-inline: auto; width: max-content; max-width: 420px; top: 9px; border-radius: 14px;
+  html:not(.view-mobile) .qz-alert { inset-inline: 0; margin-inline: auto; width: max-content; max-width: 420px; top: 9px; border-radius: 14px;
     padding: 9px 13px; box-shadow: 0 12px 26px -14px rgba(4,16,31,.65); border: 1px solid rgba(255,255,255,.16); }
-  .qz-alert.in { transform: none; }
-  .qz-alert.cheer { background: linear-gradient(140deg,#14497C,#1F6BB0); }
+  html:not(.view-mobile) .qz-alert.in { transform: none; }
+  html:not(.view-mobile) .qz-alert.cheer { background: linear-gradient(140deg,#14497C,#1F6BB0); }
   /* زرار تبديل العرض: شريحة على شمال الهيدر، بعيد عن الفوتر */
-  body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; inset-inline-start: auto; inset-inline-end: 20px; }
+  html:not(.view-mobile) body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; inset-inline-start: auto; inset-inline-end: 20px; }
   /* لو فيه شريط تجربة فوق، الشريحتين ينزلوا تحتيه */
   body.has-pvbar .qz-alert, body.has-pvbar .view-box { top: 47px; }
   /* صفحة الامتحان: مساحة أقل تحت عشان الفوتر يبان كامل */
