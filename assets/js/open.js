@@ -681,7 +681,7 @@
           (pending
             ? '<div class="res-pending"><span class="rp-ic">' + ICON.clock + "</span><div>" +
               "<b>" + (pending === 1 ? "سؤال مقالي واحد" : pending + " أسئلة مقالية") + " في انتظار تصحيح المعلّم</b>" +
-              "<p>درجتك دلوقتي <b dir=\"ltr\">" + r.score + " من " + shownTotal + "</b>، وفاضل " +
+              "<p>درجتك دلوقتي <b dir=\"ltr\">" + r.score + "</b> من <b dir=\"ltr\">" + shownTotal + "</b>، وفاضل " +
               window.marksText(pendingMarks).replace("درجة واحدة", "درجة واحدة").replace("درجتان", "درجتين") +
               " هتتضاف بعد التصحيح.</p></div></div>"
             : "") +
