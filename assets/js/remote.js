@@ -169,9 +169,10 @@
   REMOTE.deleteStudent = function (pw, code) {
     return rpc("admin_delete_student", { p_password: pw, p_code: code });
   };
-  REMOTE.saveResult = function (code, lessonId, score, total, answers) {
+  REMOTE.saveResult = function (code, lessonId, score, total, answers, token) {
     return rpc("save_result", {
-      p_code: code, p_lesson: lessonId, p_score: score, p_total: total, p_answers: answers
+      p_code: code, p_lesson: lessonId, p_score: score, p_total: total,
+      p_answers: answers, p_token: token || null
     });
   };
 
