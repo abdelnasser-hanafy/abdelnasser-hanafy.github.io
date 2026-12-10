@@ -358,12 +358,43 @@
     var box = document.getElementById("last-attempt");
     if (!box) return;
     var last = Store.last(loc.chapter.id, loc.lesson.id);
-    if (!last) { box.textContent = ""; box.classList.remove("show"); return; }
+    if (!last) { box.textContent = ""; box.classList.remove("show"); paintEssayStatus(loc, box); return; }
     var day;
     try { day = new Date(last.at).toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }); }
     catch (e) { day = new Date(last.at).toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); }
     box.innerHTML = "آخر محاولة: <b>" + last.score + " من " + last.total + "</b> · " + day;
     box.classList.add("show");
+    paintEssayStatus(loc, box);
+  }
+
+  /* حالة السؤال المقالي: مستني تصحيح ولا اتصحح (من السيرفر) */
+  function paintEssayStatus(loc, box) {
+    var host = document.getElementById("essay-status");
+    if (!host) {
+      host = document.createElement("p");
+      host.className = "essay-status";
+      host.id = "essay-status";
+      host.hidden = true;
+      if (box && box.parentNode) box.parentNode.insertBefore(host, box.nextSibling);
+    }
+    host.hidden = true;
+    host.innerHTML = "";
+    if (!window.REMOTE || !window.REMOTE.contentReady || !window.REMOTE.essayStatus) return;
+    var tok = window.StudentAuth && window.StudentAuth.token && window.StudentAuth.token();
+    if (!tok) return;
+    window.REMOTE.essayStatus(tok).then(function (rows) {
+      var row = (rows || []).filter(function (r) { return r.lesson === loc.lesson.id; })[0];
+      if (!row) return;
+      if (row.pending) {
+        host.innerHTML = (ICON.clock || "") + " سؤال مقالي مستني تصحيح المعلّم · درجتك هتتحدّث لوحدها.";
+        host.className = "essay-status pending";
+        host.hidden = false;
+      } else if (row.graded) {
+        host.innerHTML = ICON.check + ' اتصحح · درجتك <b dir="ltr">' + row.score + " / " + row.total + "</b>";
+        host.className = "essay-status graded";
+        host.hidden = false;
+      }
+    }).catch(function () {});
   }
 
   /* ---------- سجل النشاط (بيوصل للسيرفر لو الطالب داخل بكوده) ---------- */
@@ -379,52 +410,76 @@
   /* ---------- الامتحان جوّه الدرس ---------- */
   function mountExam(root, loc) {
     if (!root) return;
-    var qs = (loc.lesson.questions || []).filter(function (q) { return q && q.q && q.options && q.options.length >= 2; });
-    var total = qs.length;
-    if (!total) {
+    var qs = (loc.lesson.questions || []).filter(function (q) {
+      if (!q || !q.q) return false;
+      if ((q.type || "mcq") === "essay") return true;
+      return q.options && q.options.length >= 2;
+    });
+    var count = qs.length;
+    var totalPts = qs.reduce(function (a, q) { return a + Math.max(1, q.points || 1); }, 0);
+    if (!count) {
       root.innerHTML = '<div class="panel"><p>مفيش أسئلة للدرس ده لسه. المعلّم بيضيفها من لوحة التحكم.</p></div>';
       return;
     }
 
     root.innerHTML = '' +
-      '<div class="exam-bar"><span id="exam-count">تمت الإجابة على 0 من ' + total + "</span>" +
+      '<div class="exam-bar"><span id="exam-count">تمت الإجابة على 0 من ' + count + "</span>" +
         '<div class="progress"><span id="exam-bar"></span></div></div>' +
       '<p class="last-attempt" id="last-attempt"></p>' +
       '<div class="result" id="result" aria-live="polite">' +
         '<div class="result-top">' +
-          '<div class="score-ring"><div class="inner"><span class="score-num">0/' + total + '</span><span class="score-pct">0%</span></div></div>' +
+          '<div class="score-ring"><div class="inner"><span class="score-num">0/' + totalPts + '</span><span class="score-pct">0%</span></div></div>' +
           '<div class="result-copy"><p class="eyebrow" style="margin-bottom:2px">النتيجة</p>' +
             '<h3 class="result-msg">—</h3>' +
             '<p>الدرجة بتتحفظ في حسابك بكودك، والمعلّم يقدر يشوفها.</p></div>' +
         "</div>" +
+        '<div id="essay-pending"></div>' +
         '<div class="review"><h4>مراجعة الإجابات</h4><div class="review-list"></div></div>' +
         '<div class="result-actions"><button class="btn btn-blue" type="button" id="retry-btn">حاول تاني</button>' +
           '<a class="btn btn-line" href="#explain">رجوع للشرح</a></div>' +
       "</div>" +
       '<div class="q-list">' + qs.map(function (q, qi) {
-        return '<section class="q-card" data-q="' + qi + '">' +
-          '<div class="q-head"><span class="q-num">' + (qi + 1) + '</span><p class="q-text">' + esc(q.q) + "</p></div>" +
-          '<div class="opts">' + q.options.map(function (o, oi) {
+        var t = q.type || "mcq";
+        var body;
+        if (t === "essay") {
+          body = '<p class="q-essay-hint">اكتب إجابتك بأسلوبك · السؤال ده بيتصحح من المعلّم بعد التسليم.</p>' +
+            '<textarea class="q-essay" data-qi="' + qi + '" rows="6" maxlength="2000" placeholder="اكتب إجابتك هنا…"></textarea>' +
+            '<div class="qz-essay-foot"><span dir="ltr" data-count="' + qi + '">0</span><span>من 2000 حرف</span></div>';
+        } else {
+          body = '<div class="opts">' + q.options.map(function (o, oi) {
             return '<label class="opt" data-oi="' + oi + '"><input type="radio" name="q' + qi + '" value="' + oi + '">' +
               '<span class="radio" aria-hidden="true"></span><span>' + esc(o) + "</span></label>";
-          }).join("") + "</div></section>";
+          }).join("") + "</div>";
+        }
+        return '<section class="q-card' + (t === "essay" ? " is-essay" : t === "tf" ? " is-tf" : "") + '" data-q="' + qi + '">' +
+          '<div class="q-head"><span class="q-num">' + (qi + 1) + '</span><p class="q-text">' + esc(q.q) + "</p>" +
+            (t === "essay" ? '<span class="qz-type t-essay">مقالي</span>' :
+             t === "tf" ? '<span class="qz-type t-tf">صح أو خطأ</span>' : "") +
+          "</div>" + body + "</section>";
       }).join("") + "</div>" +
       '<div class="exam-actions"><button class="btn btn-primary btn-block" type="button" id="submit-btn">سلّم الامتحان</button>' +
         '<p class="exam-hint" id="exam-hint"></p></div>';
 
     var startedAt = Date.now();
-    logEvent("exam_start", loc.lesson.id, null, { questions: total });
+    logEvent("exam_start", loc.lesson.id, null, { questions: count });
 
     var list = root.querySelector(".q-list");
     var bar = root.querySelector("#exam-bar");
-    var count = root.querySelector("#exam-count");
+    var countEl = root.querySelector("#exam-count");
     var result = root.querySelector("#result");
     var hint = root.querySelector("#exam-hint");
 
-    function updateProgress() {
+    function answeredNow() {
       var n = list.querySelectorAll("input:checked").length;
-      bar.style.width = Math.round((n / total) * 100) + "%";
-      count.textContent = "تمت الإجابة على " + n + " من " + total;
+      Array.prototype.forEach.call(list.querySelectorAll(".q-essay"), function (t) {
+        if ((t.value || "").trim()) n++;
+      });
+      return n;
+    }
+    function updateProgress() {
+      var n = answeredNow();
+      bar.style.width = Math.round((n / count) * 100) + "%";
+      countEl.textContent = "تمت الإجابة على " + n + " من " + count;
     }
     list.addEventListener("change", function (e) {
       if (!e.target.matches("input[type=radio]")) return;
@@ -434,10 +489,27 @@
       card.classList.remove("missing");
       updateProgress();
     });
+    list.addEventListener("input", function (e) {
+      if (!e.target.classList || !e.target.classList.contains("q-essay")) return;
+      var qi = e.target.getAttribute("data-qi");
+      var c = list.querySelector('[data-count="' + qi + '"]');
+      if (c) c.textContent = e.target.value.length;
+      e.target.closest(".q-card").classList.remove("missing");
+      updateProgress();
+    });
 
     root.querySelector("#submit-btn").addEventListener("click", function () {
-      var answers = [], missing = 0;
+      var answers = [], essays = {}, missing = 0;
       qs.forEach(function (q, qi) {
+        var t = q.type || "mcq";
+        if (t === "essay") {
+          var ta = list.querySelector('.q-essay[data-qi="' + qi + '"]');
+          var v = ta ? (ta.value || "").trim() : "";
+          answers.push(null);
+          if (v) essays[String(qi)] = v;
+          else { missing++; list.querySelector('[data-q="' + qi + '"]').classList.add("missing"); }
+          return;
+        }
         var picked = list.querySelector('input[name="q' + qi + '"]:checked');
         if (!picked) { missing++; list.querySelector('[data-q="' + qi + '"]').classList.add("missing"); }
         answers.push(picked ? Number(picked.value) : null);
@@ -451,15 +523,39 @@
       }
       hint.classList.remove("show");
 
-      var score = 0;
-      qs.forEach(function (q, qi) { if (answers[qi] === q.correct) score++; });
-      var p = pct(score, total);
+      var score = 0, autoTotal = 0, pending = 0;
+      qs.forEach(function (q, qi) {
+        var pts = Math.max(1, q.points || 1);
+        if ((q.type || "mcq") === "essay") { pending++; return; }
+        autoTotal += pts;
+        if (answers[qi] === q.correct) score += pts;
+      });
+      var shownTotal = pending ? autoTotal : totalPts;
+      var p = shownTotal ? pct(score, shownTotal) : 0;
       result.querySelector(".score-ring").style.setProperty("--p", p);
-      result.querySelector(".score-num").textContent = score + "/" + total;
+      result.querySelector(".score-num").textContent = score + "/" + (shownTotal || totalPts);
       result.querySelector(".score-pct").textContent = p + "%";
-      result.querySelector(".result-msg").textContent = p === 100 ? "تمام، كل الإجابات صح." :
-        p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمل.";
+      result.querySelector(".result-msg").textContent = pending
+        ? "تسليمك وصل · فاضل تصحيح " + (pending === 1 ? "سؤال مقالي." : pending + " أسئلة مقالية.")
+        : p === 100 ? "تمام، كل الإجابات صح." :
+          p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمل.";
+      var pendBox = result.querySelector("#essay-pending");
+      if (pendBox) {
+        pendBox.innerHTML = pending
+          ? '<div class="res-pending"><span class="rp-ic">' + ICON.clock + "</span><div><b>" +
+            (pending === 1 ? "سؤال مقالي واحد" : pending + " أسئلة مقالية") + " في انتظار تصحيح المعلّم</b>" +
+            "<p>درجتك هتتحدّث بعد التصحيح · الأحياء سهلة… متصعبهاش</p></div></div>"
+          : "";
+      }
       result.querySelector(".review-list").innerHTML = qs.map(function (q, qi) {
+        var t = q.type || "mcq";
+        if (t === "essay") {
+          var txt = essays[String(qi)] || "";
+          return '<div class="review-item essay pending">' +
+            '<p class="rq"><span class="rq-num">' + (qi + 1) + "</span>" + esc(q.q) + ' <span class="qz-type t-essay">مقالي</span></p>' +
+            '<div class="essay-answer"><span>إجابتك:</span><p>' + esc(txt) + "</p></div>" +
+            '<p class="ans essay-wait">' + ICON.clock + " في انتظار تصحيح المعلّم</p></div>";
+        }
         var mine = answers[qi], ok = mine === q.correct;
         return '<div class="review-item' + (ok ? "" : " bad") + '">' +
           '<p class="rq">' + (qi + 1) + ". " + esc(q.q) + "</p>" +
@@ -467,14 +563,14 @@
           (ok ? " ✓" : " ✕<br>الإجابة الصحيحة: <b>" + esc(q.options[q.correct]) + "</b><br>" + esc(q.why)) + "</p></div>";
       }).join("");
 
-      Store.save(loc.chapter.id, loc.lesson.id, score, total, answers);
+      Store.save(loc.chapter.id, loc.lesson.id, score, shownTotal || totalPts, answers);
       /* لو المحتوى جاي من قاعدة البيانات، النتيجة بتتسجل هناك كمان */
       if (window.REMOTE && window.REMOTE.contentReady) {
         var who = window.StudentAuth && window.StudentAuth.current();
         var tok = (window.StudentAuth && window.StudentAuth.token && window.StudentAuth.token()) || (who && who.token) || null;
-        if (who) window.REMOTE.saveResult(who.code, loc.lesson.id, score, total, answers, tok).catch(function () {});
+        if (who) window.REMOTE.saveResult(who.code, loc.lesson.id, score, totalPts, answers, tok, essays).catch(function () {});
       }
-      logEvent("exam_submit", loc.lesson.id, (Date.now() - startedAt) / 1000, { score: score, total: total });
+      logEvent("exam_submit", loc.lesson.id, (Date.now() - startedAt) / 1000, { score: score, total: shownTotal, pending: pending });
       paintLastAttempt(loc);
       renderWhere(window.PLATFORM.locate(loc.chapter.id, loc.lesson.id));
       var badge = document.getElementById("done-badge");
@@ -485,8 +581,9 @@
 
     root.querySelector("#retry-btn").addEventListener("click", function () {
       startedAt = Date.now();
-      logEvent("exam_start", loc.lesson.id, null, { questions: total, retry: true });
+      logEvent("exam_start", loc.lesson.id, null, { questions: count, retry: true });
       list.querySelectorAll("input[type=radio]").forEach(function (i) { i.checked = false; });
+      list.querySelectorAll(".q-essay").forEach(function (t) { t.value = ""; });
       list.querySelectorAll(".opt").forEach(function (o) { o.classList.remove("is-checked"); });
       list.querySelectorAll(".q-card").forEach(function (x) { x.classList.remove("missing"); });
       result.classList.remove("show");
