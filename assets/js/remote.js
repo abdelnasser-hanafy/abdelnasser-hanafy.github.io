@@ -36,10 +36,9 @@
     var work = Promise.all([
       get("/subjects?select=*&limit=1"),
       get("/chapters?select=*&order=position.asc"),
-      get("/lessons?select=*&order=position.asc"),
-      get("/questions?select=*&order=position.asc")
+      get("/lessons?select=*&order=position.asc")
     ]).then(function (res) {
-      var subject = res[0][0], chs = res[1] || [], les = res[2] || [], qs = res[3] || [];
+      var subject = res[0][0], chs = res[1] || [], les = res[2] || [];
       REMOTE.reachable = true;            /* الجداول موجودة: الدخول والنتايج تروح للداتابيز */
       if (!subject || !chs.length) {       /* المحتوى لسه فاضي: نعرض المحتوى المحلي */
         REMOTE.contentReady = false;
@@ -58,9 +57,8 @@
                 summary: l.summary || "", body: l.body || [], points: l.points || [],
                 video: { provider: l.video_provider || "youtube", id: l.video_id || "" },
                 file: { url: l.file_url || "" },
-                questions: qs.filter(function (q) { return q.lesson_id === l.id; }).map(function (q) {
-                  return { q: q.q, options: q.options, correct: q.correct, why: q.why || "", type: q.qtype || "mcq", points: Math.max(1, q.points || 1) };
-                })
+                /* الامتحانات بقت قسم لوحدها، مش مربوطة بدروس: مفيش أسئلة هنا */
+                questions: []
               };
             })
           };
