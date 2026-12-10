@@ -10,8 +10,10 @@
   var params = new URLSearchParams(location.search);
   var lessonId = params.get("l") || params.get("lesson") || "";
   var examId = params.get("e") || params.get("exam") || "";
-  var kind = examId ? "exam" : (lessonId ? "lesson" : "");
-  var targetId = examId || lessonId;
+  var kind = examId ? "exam" : "";
+  /* لينكات امتحان الدرس القديمة (open.html?l=…) مابقيتش تفتح امتحان */
+  var legacyLessonLink = !examId && !!lessonId;
+  var targetId = examId;
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
@@ -88,6 +90,7 @@
     catch (e) { return null; }
   }
 
+  if (legacyLessonLink) { renderNoExam(); return; }
   if (!kind) { renderPick(); return; }
   if (!window.REMOTE) {
     msgBox("محتاج نت", "الصفحة محتاجة اتصال بالإنترنت عشان تجيب الامتحان. جرّب تحدّث الصفحة.");
