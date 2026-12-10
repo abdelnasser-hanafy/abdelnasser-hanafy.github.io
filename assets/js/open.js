@@ -123,6 +123,7 @@
       title: r.title || "", chapter: r.chapter || "",
       ask_name: r.ask_name !== false,
       count: r.count || 0,
+      marks: r.marks || 0,
       minutes: r.minutes || 15,
       show_feedback: r.show_feedback !== false,
       access_mode: r.access_mode || "anyone",
@@ -172,7 +173,7 @@
     Promise.all([free]).then(function (res) {
       var items = (res[0] || []).map(function (x) {
         return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
-          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + window.durText(x.minutes), state: x.state };
+          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + window.marksText(x.marks) + " · " + window.durText(x.minutes), state: x.state };
       });
       if (!items.length) { renderNoExam(); return; }
       mount.innerHTML = '' +
@@ -265,6 +266,7 @@
           '<p class="open-sub">' + esc(cfg.chapter) + "</p>" +
           '<div class="open-facts">' +
             '<span class="fact"><b dir="ltr">' + cfg.count + "</b> سؤال</span>" +
+            '<span class="fact">' + window.marksText(cfg.marks) + "</span>" +
             '<span class="fact">' + window.durText(cfg.minutes) + "</span>" +
             '<span class="fact">مراجعة بعد التسليم</span>' +
           "</div>" +
@@ -445,6 +447,7 @@
           '<span class="qz-qnum">السؤال ' + (cur + 1) + " من " + questions.length + "</span>" +
           '<span class="qz-type t-' + type + '">' +
             (type === "essay" ? "سؤال مقالي" : type === "tf" ? "صح أو خطأ" : "اختيار من متعدد") + "</span>" +
+          '<span class="qz-marks" dir="ltr">' + window.marksText(q.points) + "</span>" +
           (last ? '<span class="qz-last">آخر سؤال</span>' : "") +
         "</div>";
 
@@ -620,7 +623,8 @@
     var essaysMap = r.essays || {};
     var pending = r.pending || 0;
     var autoTotal = (r.auto_total === undefined || r.auto_total === null) ? r.total : r.auto_total;
-    var shownTotal = pending ? autoTotal : r.total;
+    var shownTotal = r.total || autoTotal;
+    var pendingMarks = Math.max(0, (r.total || 0) - (autoTotal || 0));
     var p = shownTotal ? pct(r.score, shownTotal) : 0;
     var title = pending
       ? (pending === 1 ? "تسليمك وصل · فاضل سؤال مقالي بيتصحح." : "تسليمك وصل · فاضل " + pending + " أسئلة مقالية بتتصحح.")
@@ -669,7 +673,9 @@
           (pending
             ? '<div class="res-pending"><span class="rp-ic">' + ICON.clock + "</span><div>" +
               "<b>" + (pending === 1 ? "سؤال مقالي واحد" : pending + " أسئلة مقالية") + " في انتظار تصحيح المعلّم</b>" +
-              "<p>درجتك هتتحدّث لوحدها بعد التصحيح · " + SLOGAN + "</p></div></div>"
+              "<p>درجتك دلوقتي <b dir=\"ltr\">" + r.score + " من " + shownTotal + "</b>، وفاضل " +
+              window.marksText(pendingMarks).replace("درجة واحدة", "درجة واحدة").replace("درجتان", "درجتين") +
+              " هتتضاف بعد التصحيح.</p></div></div>"
             : "") +
           (wrongList.length
             ? '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
@@ -679,7 +685,7 @@
               }).join("") + "</div>"
             : (pending ? "" : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>')) +
           '<div class="res-stats">' +
-            '<div class="stat ok"><b dir="ltr">' + r.score + '</b><span>صح</span></div>' +
+            '<div class="stat ok"><b dir="ltr">' + r.score + "/" + shownTotal + '</b><span>درجتك</span></div>' +
             (pending
               ? '<div class="stat wait"><b dir="ltr">' + pending + '</b><span>فاضل تصحيح</span></div>'
               : '<div class="stat bad"><b dir="ltr">' + (r.total - r.score) + '</b><span>غلط</span></div>') +
