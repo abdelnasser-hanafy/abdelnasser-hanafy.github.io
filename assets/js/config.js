@@ -17,3 +17,12 @@ window.durText = function (m) {
   if (m > 60 && m % 60 === 0) return (m / 60) + " ساعة";
   return m + " دقيقة";
 };
+
+/* صياغة الدرجات بالعربي */
+window.marksText = function (n) {
+  n = Number(n) || 1;
+  if (n === 1) return "درجة واحدة";
+  if (n === 2) return "درجتان";
+  if (n <= 10) return n + " درجات";
+  return n + " درجة";
+};
