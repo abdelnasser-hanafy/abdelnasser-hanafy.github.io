@@ -349,6 +349,8 @@
       "</div>" +
       '<label class="field"><span>ملخص الدرس (سطر أو سطرين)</span><input type="text" name="summary" value="' + esc(l.summary || "") + '"></label>' +
       '<label class="field"><span>الشرح المكتوب (كل فقرة في سطر)</span><textarea name="body" rows="5">' + esc((l.body || []).join("\n")) + "</textarea></label>" +
+      '<div class="les-img-row"><label class="btn btn-line btn-sm q-img-add"><input type="file" accept="image/*" data-act="les-img" hidden>+ صورة في الشرح</label>' +
+      '<span class="q-img-hint">الصورة بتظهر للطالب جوه الشرح في مكانها.</span></div>' +
       '<label class="field"><span>النقاط المهمة (كل نقطة في سطر)</span><textarea name="points" rows="4">' + esc((l.points || []).join("\n")) + "</textarea></label>" +
       '<div class="grid2">' +
         '<label class="field"><span>لينك فيديو يوتيوب أو معرّفه</span>' +
@@ -486,6 +488,21 @@
     else if (f === "opt") q.options[Number(target.getAttribute("data-i"))] = target.value;
     return f;
   }
+
+  document.addEventListener("change", function (e) {
+    var inp = e.target;
+    if (!inp || inp.getAttribute("data-act") !== "les-img") return;
+    var file = inp.files && inp.files[0];
+    var form = inp.closest("form");
+    if (!file || !form) return;
+    shrinkImage(file, function (dataUrl) {
+      if (!dataUrl) { toast("مقدرناش نقرا الصورة"); return; }
+      var ta = form.querySelector("textarea[name=body]");
+      if (!ta) return;
+      ta.value = (ta.value ? ta.value.replace(/\s+$/, "") + "\n" : "") + "[img]" + dataUrl;
+      toast("الصورة اتضافت في آخر الشرح — احفظ الدرس");
+    });
+  });
 
   function renderQuestions() {
     var box = $("#questions");
