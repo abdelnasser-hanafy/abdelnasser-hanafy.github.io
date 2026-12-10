@@ -49,7 +49,7 @@
       window.REMOTE.saveContent(DB.pw, snapshot).then(function () {
         if (st) st.textContent = "محفوظ على السيرفر · " + stamp();
       }).catch(function (e) {
-        if (st) st.textContent = "مقدرناش نحفظ على السيرفر — اتحفظ في المتصفح بس";
+        if (st) st.textContent = "مقدرناش نحفظ على السيرفر · اتحفظ في المتصفح بس";
         toast("مشكلة في الحفظ على السيرفر: " + (e && e.message ? e.message : ""));
       });
     }
@@ -451,7 +451,7 @@
         '<label class="field"><span>يقفل</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"></label>' +
       "</div>" +
       '<label class="field"><span>مين يفتحه</span><select id="ex-mode">' +
-        '<option value="anyone"' + (d.access_mode === "anyone" ? " selected" : "") + ">أي حد — من غير كود</option>" +
+        '<option value="anyone"' + (d.access_mode === "anyone" ? " selected" : "") + ">أي حد · من غير كود</option>" +
         '<option value="code"' + (d.access_mode === "code" ? " selected" : "") + ">أي طالب بكوده</option>" +
         '<option value="selected"' + (d.access_mode === "selected" ? " selected" : "") + ">طلاب معيّنين بس</option>" +
       "</select></label>" +
