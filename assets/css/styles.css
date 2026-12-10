@@ -1071,14 +1071,17 @@ body.has-pvbar { padding-top: 38px; }
 }
 /* phone showing the computer layout: the whole page is scaled down by the browser,
    so the switch has to be big enough to still tap */
-/* room under the footer text so the view switch never sits on it */
-.site-footer .row { padding-bottom: 46px; }
+/* room under the footer text so the view switch never sits on it (phones only) */
+@media (max-width: 819px) { .site-footer .row { padding-bottom: 46px; } }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
 html.phone-desktop .view-btn::before { font-size: 30px; }
 @media print { .view-box { display: none; } }
 
 /* ---------- عرض الكمبيوتر: امتحان الطالب ياخد الشاشة ---------- */
 @media (min-width: 820px) {
+  /* شريط التشجيع ميغطيش اللوجو: يتحول لكارت صغير تحت الهيدر على الشمال */
+  .qz-alert { inset-inline-start: auto; inset-inline-end: 24px; top: 84px; max-width: 430px; border-radius: 16px; }
+  .qz-alert.in { transform: none; }
   body[data-page="open"] .container { max-width: 1040px; }
   body[data-page="open"] .open-card { max-width: 100%; }
   body[data-page="open"] .qz-card { max-width: 100%; }
