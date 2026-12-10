@@ -12,7 +12,30 @@
 <body data-page="login">
 
 <div class="auth-wrap">
-  <form class="auth-card" id="gate" autocomplete="off" novalidate>
+  <div class="entry-card" id="entry">
+    <span class="brand-mark big">ع ن</span>
+    <h1>منصة الأحياء والجيولوجيا</h1>
+    <p class="auth-sub">م. عبد الناصر حنفي · الصف الثالث الثانوي</p>
+    <div class="entry-choices">
+      <button type="button" class="entry-btn student" id="entry-student">
+        <span class="entry-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+        </span>
+        <span class="entry-txt"><b>أنا طالب</b><small>دخول بكود الطالب</small></span>
+        <span class="entry-arrow" aria-hidden="true">‹</span>
+      </button>
+      <a class="entry-btn teacher" href="admin.html">
+        <span class="entry-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V7l7-4z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg>
+        </span>
+        <span class="entry-txt"><b>أنا المعلّم</b><small>لوحة التحكم بكلمة السر</small></span>
+        <span class="entry-arrow" aria-hidden="true">‹</span>
+      </a>
+    </div>
+    <p class="auth-note entry-foot">الامتحان المفتوح بس هو اللي بيتفتح من غير كود · الفيديوهات والشرح والملفات بكود الطالب.</p>
+  </div>
+
+  <form class="auth-card" id="gate" autocomplete="off" novalidate hidden>
     <span class="brand-mark big">ع ن</span>
     <h1>دخول الطالب</h1>
     <p class="auth-sub" id="gate-sub">اكتب كود الطالب اللي خدته من المعلّم.</p>
@@ -42,7 +65,7 @@
     <button class="btn btn-primary btn-block" id="go" type="submit">متابعة</button>
     <a class="auth-back" href="#" id="back" hidden>تغيير الكود</a>
     <p class="auth-note" id="mode-note"></p>
-    <a class="auth-teacher" href="admin.html">دخول المعلّم</a>
+    <a class="auth-back" href="#" id="to-entry">رجوع · اختيار نوع الدخول</a>
   </form>
 </div>
 
@@ -69,6 +92,23 @@
   else if (window.StudentAuth.current()) { location.replace(next); return; }
 
   var remote = function () { return !!(window.REMOTE && window.REMOTE.reachable); };
+
+  /* شاشة أولى: الطالب ولا المعلّم */
+  function openGate() {
+    var entry = $("#entry"), gate = $("#gate");
+    if (!entry || !gate) return;
+    entry.hidden = true; gate.hidden = false;
+    setTimeout(function () { var c = $("#code"); if (c) c.focus(); }, 120);
+  }
+  function backToEntry() {
+    var entry = $("#entry"), gate = $("#gate");
+    if (!entry || !gate) return;
+    entry.hidden = false; gate.hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if ($("#entry-student")) $("#entry-student").addEventListener("click", openGate);
+  if ($("#to-entry")) $("#to-entry").addEventListener("click", function (e) { e.preventDefault(); backToEntry(); });
+  if (qs.get("code") || qs.get("enter") === "1") openGate();
 
   /* بيفتح جلسة على السيرفر (بتسجل وقت الدخول) وبعدين بيدخل */
   function enter(code, pw, go) {
