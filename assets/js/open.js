@@ -61,7 +61,7 @@
   function clock(sec) {
     sec = Math.max(0, Math.floor(sec));
     var m = Math.floor(sec / 60), s = sec % 60;
-    if (m >= 60) return Math.floor(m / 60) + ":" + two(m % 60) + ":" + two(s);
+    if (m >= 120) return Math.floor(m / 60) + ":" + two(m % 60) + ":" + two(s);
     return m + ":" + two(s);
   }
   function when(v) {
@@ -173,7 +173,7 @@
     Promise.all([free]).then(function (res) {
       var items = (res[0] || []).map(function (x) {
         return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
-          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + x.minutes + " دقيقة", state: x.state };
+          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + window.durText(x.minutes), state: x.state };
       });
       if (!items.length) { renderNoExam(); return; }
       mount.innerHTML = '' +
@@ -252,7 +252,7 @@
           '<p class="open-sub">' + esc(cfg.chapter) + "</p>" +
           '<div class="open-facts">' +
             '<span class="fact"><b dir="ltr">' + cfg.count + "</b> سؤال</span>" +
-            '<span class="fact"><b dir="ltr">' + cfg.minutes + "</b> دقيقة</span>" +
+            '<span class="fact">' + window.durText(cfg.minutes) + "</span>" +
             '<span class="fact">مراجعة بعد التسليم</span>' +
           "</div>" +
         "</div>" +
