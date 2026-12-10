@@ -951,3 +951,57 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
   .brand-text .name{font-size:12.5px}
   .entry-card .logo-name{font-size:19px}
 }
+
+/* ===== أنواع الأسئلة: صح/خطأ والمقالي ===== */
+.qz-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qz-type{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--blue-soft);color:var(--blue-600);white-space:nowrap}
+.qz-type.t-tf{background:#EAF4FF;color:#1B5FA8}
+.qz-type.t-essay{background:var(--accent-soft);color:var(--accent-ink)}
+.qz-card.is-tf .qz-opts{grid-template-columns:1fr 1fr;gap:10px}
+.qz-card.is-tf .qz-opt{justify-content:center;text-align:center;padding:16px 10px;font-size:17px;font-weight:700}
+.qz-card.is-tf .qz-opt-key{display:none}
+.qz-essay-hint{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.qz-essay{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-size:15px;
+  line-height:1.9;background:#fff;color:var(--ink);resize:vertical;min-height:150px}
+.qz-essay:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,174,.12)}
+.qz-essay-foot{display:flex;gap:6px;justify-content:flex-start;align-items:center;font-size:11.5px;color:var(--muted);margin-top:8px}
+.qz-essay-foot span:first-child{font-weight:700;color:var(--blue-600)}
+.res-pending{display:flex;gap:12px;align-items:flex-start;background:var(--accent-soft);border:1px solid #F3DDB6;
+  border-radius:14px;padding:14px 15px;margin:14px 0}
+.res-pending .rp-ic{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:#fff;color:var(--accent-ink);border:1px solid #F3DDB6}
+.res-pending b{display:block;font-size:14.5px;color:var(--accent-ink)}
+.res-pending p{margin:3px 0 0;font-size:12.5px;color:#8A6A34;line-height:1.7}
+.review-item.essay{background:#FBFDFF}
+.review-item.essay.pending{border-color:#F3DDB6;background:#FFFDF8}
+.essay-answer{margin:6px 0 4px}
+.essay-answer>span{font-size:11.5px;color:var(--muted);display:block;margin-bottom:2px}
+.essay-answer p{font-size:14px;line-height:1.9;color:var(--ink);white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.essay-wait{display:flex;align-items:center;gap:6px;color:var(--accent-ink)!important;font-weight:700;font-size:12.5px}
+.essay-wait svg{width:15px;height:15px}
+.essay-grade{font-size:13px}
+.essay-note{font-size:12.5px;color:var(--muted)}
+.stat.wait b{color:var(--accent-ink)}
+.q-card.is-essay .q-essay-hint{font-size:12.5px;color:var(--muted);margin:4px 0 10px}
+.q-essay{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:15px;
+  line-height:1.9;background:#fff;color:var(--ink);resize:vertical;min-height:140px}
+.q-essay:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,174,.12)}
+
+/* ===== حالة «مفيش امتحان»: تشجيع بس ===== */
+.cheer-empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:38px 22px 30px;
+  background:linear-gradient(168deg,#FFFFFF 0%,#F7FAFE 100%);border-radius:20px}
+.ce-eyebrow{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--blue-600);
+  background:var(--blue-soft);border-radius:999px;padding:4px 12px;margin:0}
+.ce-slogan{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  font-size:25px;font-weight:800;line-height:1.5;color:var(--navy);margin:6px 0 2px}
+.ce-slogan i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block;flex:0 0 auto}
+.ce-slogan span:last-child{color:var(--accent-ink)}
+.ce-line{font-size:14.5px;line-height:1.95;color:var(--ink);max-width:19em;margin:4px auto 0;font-weight:600}
+.ce-sub{font-size:12px;color:var(--muted);margin:0}
+.ce-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.cheer-empty .ce-retry{margin-top:8px}
+.eol-empty .ce-slogan{font-size:21px}
+.essay-status{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;border-radius:11px;padding:9px 12px;margin:8px 0 0}
+.essay-status svg{width:15px;height:15px;flex:0 0 auto}
+.essay-status.pending{background:var(--accent-soft);color:var(--accent-ink);border:1px solid #F3DDB6}
+.essay-status.graded{background:var(--ok-soft);color:var(--ok);border:1px solid #CFEBDB}
