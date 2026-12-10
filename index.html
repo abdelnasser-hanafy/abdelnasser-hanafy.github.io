@@ -8,6 +8,18 @@
 <title>الأحياء والجيولوجيا · الصف الثالث الثانوي | م. عبد الناصر حنفي</title>
 <meta name="description" content="منصة الأحياء والجيولوجيا للصف الثالث الثانوي: شرح مصوّر، شرح مكتوب، ملف لكل درس، وامتحان بيتصحح فورًا.">
 <link rel="stylesheet" href="assets/css/styles.css">
+<script>
+  /* البوابة: مفيش محتوى من غير جلسة طالب حقيقية */
+  (function () {
+    var ok = false;
+    try { ok = !!localStorage.getItem("abnh.student.session"); } catch (e) {}
+    if (!ok) {
+      var m = document.cookie.match(/(?:^|;\s*)abnh\.student\.session=([^;]*)/);
+      ok = !!m && m[1].length > 2;
+    }
+    if (!ok) location.replace("login.html");
+  })();
+</script>
 </head>
 <body data-page="home">
 
@@ -26,10 +38,6 @@
     </nav>
   </div>
 </header>
-
-<div class="preview-bar">
-  <div class="container"><span class="dot"></span> نسخة أولى للمعاينة · أسماء الأبواب والدروس هنا مؤقتة</div>
-</div>
 
 <main>
   <section class="dash">
@@ -116,7 +124,7 @@
         <p class="latin" dir="ltr" lang="en">Abdelnasser Hanafy</p>
       </div>
       <div>
-        <p class="note">نسخة أولى للمعاينة · المحتوى مؤقت ومش منشور للطلاب.</p>
+        <p class="note">دروس وامتحانات الأحياء والجيولوجيا · الصف الثالث الثانوي.</p>
       </div>
     </div>
   </div>
