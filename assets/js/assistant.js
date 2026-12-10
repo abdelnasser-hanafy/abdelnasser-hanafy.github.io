@@ -106,7 +106,7 @@
     var log = el("asst-log"); if (!log) return;
     var hint = MODES.filter(function (m) { return m.id === st.mode; })[0].hint;
     log.innerHTML = st.msgs.length ? st.msgs.map(function (m) {
-      return '<div class="asst-msg ' + m.role + '"><div class="asst-bubble">' + esc(m.content).replace(/\n/g, "<br>") + "</div></div>";
+      return '<div class="asst-msg ' + m.role + '"><div class="asst-bubble">' + esc(m.content).replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/\n/g, "<br>") + "</div></div>";
     }).join("") : '<p class="asst-hint muted">' + esc(hint) + "</p>";
     if (st.busy) log.innerHTML += '<div class="asst-msg assistant"><div class="asst-bubble typing">بيكتب…</div></div>';
     log.scrollTop = log.scrollHeight;
