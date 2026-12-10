@@ -479,3 +479,25 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 }
 .eb-sub { position: relative; z-index: 2; margin: 0 0 12px; font-size: 13px; color: #C8D8E9; line-height: 1.7; }
 .entry-banner .eb-badge { margin-top: 2px; }
+
+/* ---------- teacher report ---------- */
+.em-report { margin-top: 18px; border: 1px solid #E3E9F0; border-radius: 16px; padding: 14px; background: #FBFCFE; }
+.rp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.rp-head h5 { margin: 0; font-size: 15px; color: #0D2340; }
+.rp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rp-stat { background: #fff; border: 1px solid #E6ECF3; border-radius: 12px; padding: 9px 6px; text-align: center; }
+.rp-stat b { display: block; font-size: 17px; color: #0D2340; }
+.rp-stat span { font-size: 11px; color: #64798F; }
+.rp-stat.ok b { color: #1D7A45; }
+.rp-stat.gold b { color: #B4772A; }
+.rp-hard, .rp-table { margin-top: 14px; }
+.rp-hard h6, .rp-table h6 { margin: 0 0 8px; font-size: 13px; color: #40566C; font-weight: 800; }
+.rp-q { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rp-n { flex: 0 0 auto; font-size: 12px; color: #40566C; min-width: 34px; }
+.rp-bar { flex: 1 1 auto; height: 9px; border-radius: 999px; background: #EDF1F6; overflow: hidden; }
+.rp-bar i { display: block; height: 100%; border-radius: 999px; background: #1D7A45; }
+.rp-bar i.mid { background: #D08A22; }
+.rp-bar i.bad { background: #C2412F; }
+.rp-pct { flex: 0 0 auto; font-size: 12px; color: #40566C; min-width: 38px; text-align: left; }
+.rp-note { margin: 6px 0 0; font-size: 11.5px; color: #7A8B9C; }
+.tag-auto { display: inline-block; margin-inline-start: 4px; padding: 1px 7px; border-radius: 999px; background: #FFF4E5; color: #8A5A00; font-size: 10.5px; border: 1px solid #F3C98B; }
