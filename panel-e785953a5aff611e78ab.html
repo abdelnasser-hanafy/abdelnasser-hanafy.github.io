@@ -61,6 +61,7 @@
       <button type="button" class="atab" data-tab="students">الطلاب</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
       <button type="button" class="atab" data-tab="settings">الإعدادات</button>
+      <button type="button" class="atab" data-tab="assistant">المساعد</button>
     </div>
 
     <section class="tab" id="tab-content">
@@ -211,10 +212,28 @@
           <button class="btn btn-blue btn-block" type="submit">تغيير كلمة السر</button>
         </form>
       </div>
+      <form class="panel" id="asst-change-form">
+        <h3>كود المالك (المساعد)</h3>
+        <p>كود خاص بيك إنت، بيفتح المساعد لوحده حتى لو حد عرف كلمة سر اللوحة. من غيره المساعد مش بيقبل أي أمر.</p>
+        <label class="field"><span>الكود الحالي</span><input type="password" id="asst-old" autocomplete="current-password"></label>
+        <label class="field"><span>الكود الجديد</span><input type="password" id="asst-newp" autocomplete="new-password"></label>
+        <p class="form-error" id="asst-change-msg"></p>
+        <button class="btn btn-blue btn-block" type="submit">تغيير كود المساعد</button>
+      </form>
       <div class="panel note-panel">
         <h3>الطلاب بعدين</h3>
         <p>كل طالب هيدخل بكود منّك، والكود هو اللي بيربط تقدمه ودرجاته باسمه. الأكواد والنتايج مش متفعّلة في النسخة دي، لكن الشكل محفوظ في ملف المحتوى والنتايج.</p>
       </div>
+    </section>
+
+    <section class="tab" id="tab-assistant" hidden>
+      <div class="tab-head">
+        <div>
+          <h2>المساعد</h2>
+          <p class="tab-sub">بوت خاص بيك إنت: ورا كلمة سر اللوحة وكود المالك. يساعدك في إدارة المنصة، وكتابة الأسئلة، وشرح الدروس.</p>
+        </div>
+      </div>
+      <div id="asst-body"><p class="muted">بنجهّز المساعد…</p></div>
     </section>
   </div>
 </div>
@@ -226,5 +245,6 @@
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js"></script>
 <script src="assets/js/admin.js"></script>
+<script src="assets/js/assistant.js"></script>
 </body>
 </html>
