@@ -423,6 +423,7 @@
         '<div class="qz-actions">' +
           '<button class="btn btn-line qz-prev" type="button" id="qz-prev">' + ICON.back + " السابق</button>" +
           '<button class="btn btn-primary qz-next" type="button" id="qz-next">التالي ' + ICON.next + "</button>" +
+          '<button class="btn btn-line qz-finish" type="button" id="qz-finish">إنهاء الامتحان</button>' +
         "</div>" +
         '<p class="qz-hint" id="qz-hint"></p>' +
       "</div>";
@@ -583,6 +584,20 @@
       cur++; paint();
     }
     next.addEventListener("click", goNext);
+    var fin = document.getElementById("qz-finish");
+    if (fin) fin.addEventListener("click", function () {
+      var left = 0;
+      questions.forEach(function (q, i) {
+        var isE = (q.type || "mcq") === "essay";
+        var empty = isE ? !(essays[i] || "").trim() : answers[i] === null;
+        if (empty) left++;
+      });
+      var msg = left
+        ? "فاضل " + left + " سؤال من غير إجابة. لو سلّمت دلوقتي هيتحسبوا غلط. تسلّم؟"
+        : "كل الأسئلة متجاوبة. تسلّم الامتحان؟";
+      if (!window.confirm(msg)) return;
+      submit(false);
+    });
     prev.addEventListener("click", function () { if (cur > 0) { cur--; paint(); } });
     dots.addEventListener("click", function (e) {
       var b = e.target.closest("[data-jump]");
