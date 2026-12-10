@@ -11,6 +11,8 @@
   var lessonId = params.get("l") || params.get("lesson") || "";
   var examId = params.get("e") || params.get("exam") || "";
   var kind = examId ? "exam" : "";
+  var previewTok = params.get("pv") || "";
+  var PREVIEW = !!previewTok;
   /* لينكات امتحان الدرس القديمة (open.html?l=…) مابقيتش تفتح امتحان */
   var legacyLessonLink = !examId && !!lessonId;
   var targetId = examId;
@@ -99,9 +101,9 @@
 
   mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
 
-  var ready = kind === "exam"
-    ? window.REMOTE.examGet(targetId)
-    : window.REMOTE.openExamGet(targetId);
+  var ready = PREVIEW
+    ? window.REMOTE.previewGet(targetId, previewTok)
+    : (kind === "exam" ? window.REMOTE.examGet(targetId) : window.REMOTE.openExamGet(targetId));
 
   ready.then(function (r) {
     if (!r || !r.ok) {
@@ -116,6 +118,25 @@
       };
       var m = reasons[r && r.reason] || reasons.missing;
       msgBox(m[0], m[1]);
+      return;
+    }
+    if (PREVIEW) {
+      cfg = {
+        kind: "exam", id: targetId, title: r.title || "", chapter: "", ask_name: false,
+        count: r.count || 0, marks: r.marks || 0, minutes: r.minutes || 15,
+        show_feedback: true, access_mode: "anyone", state: "open"
+      };
+      attempt = "preview";
+      questions = r.questions || [];
+      answers = questions.map(function () { return null; });
+      fb = questions.map(function () { return null; });
+      essays = {};
+      cur = 0;
+      startedAt = Date.now();
+      endsAt = startedAt + (cfg.minutes || 15) * 60000;
+      renderQuiz();
+      var pvStage = document.getElementById("qz-stage") || mount;
+      if (pvStage) pvStage.insertAdjacentHTML("afterbegin", '<div class="pv-bar">وضع التجربة — المحاولة دي مش بتتحفظ في نتائج الطلاب</div>');
       return;
     }
     cfg = {
@@ -600,6 +621,18 @@
   function submit(auto) {
     if (submitted) return;
     submitted = true;
+    if (PREVIEW) {
+      if (tick) { clearInterval(tick); tick = null; }
+      var pvScore = 0, pvTotal = 0, pvPend = 0, pvPendMarks = 0;
+      questions.forEach(function (q, i) {
+        var pts = q.points || 1;
+        pvTotal += pts;
+        if ((q.type || "mcq") === "essay") { pvPend++; pvPendMarks += pts; }
+        else if (answers[i] === q.correct) pvScore += pts;
+      });
+      renderResult({ ok: true, score: pvScore, total: pvTotal, auto_total: pvTotal - pvPendMarks, pending: pvPend, essays: {}, preview: true });
+      return;
+    }
     if (tick) { clearInterval(tick); tick = null; }
     var next = document.getElementById("qz-next");
     var hint = document.getElementById("qz-hint");
