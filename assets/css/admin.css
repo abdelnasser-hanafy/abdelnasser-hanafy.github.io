@@ -519,19 +519,19 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 
 /* ---------- عرض الكمبيوتر: الصفحة تاخد الشاشة بالعرض ---------- */
 @media (min-width: 820px) {
-  body[data-page="login"] .entry-wrap { padding: 34px 24px; }
-  body[data-page="login"] .entry-card {
+  html:not(.view-mobile) body[data-page="login"] .entry-wrap { padding: 34px 24px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-card {
     max-width: 1060px; display: grid; grid-template-columns: 1.02fr .98fr; align-items: stretch;
     text-align: right;
   }
-  body[data-page="login"] .entry-banner { display: flex; flex-direction: column; justify-content: center; padding: 36px 34px; }
-  body[data-page="login"] .entry-body { padding: 36px 34px 30px; display: flex; flex-direction: column; justify-content: center; }
-  body[data-page="login"] .entry-foot { margin-top: 18px; }
-  body[data-page="login"] .entry-banner .logo-name { font-size: 27px; }
-  body[data-page="login"] .entry-banner .auth-sub { font-size: 14px; }
-  body[data-page="login"] .entry-slogan { font-size: 21px; }
-  body[data-page="login"] .entry-h { font-size: 25px; }
-  body[data-page="login"] .entry-p { font-size: 15px; }
-  body[data-page="login"] .entry-cta { font-size: 17px; }
-  body[data-page="login"] .entry-txt b { font-size: 16px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-banner { display: flex; flex-direction: column; justify-content: center; padding: 36px 34px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-body { padding: 36px 34px 30px; display: flex; flex-direction: column; justify-content: center; }
+  html:not(.view-mobile) body[data-page="login"] .entry-foot { margin-top: 18px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-banner .logo-name { font-size: 27px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-banner .auth-sub { font-size: 14px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-slogan { font-size: 21px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-h { font-size: 25px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-p { font-size: 15px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-cta { font-size: 17px; }
+  html:not(.view-mobile) body[data-page="login"] .entry-txt b { font-size: 16px; }
 }
