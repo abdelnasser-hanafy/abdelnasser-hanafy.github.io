@@ -418,9 +418,14 @@
   }
 
   function blankExam() {
-    return { id: "", title: "", note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
+    return { id: "", title: autoExamTitle(), note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
       duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: true, questions: [], students: [] };
   }
+
+  var ORD = ["الأول", "التاني", "التالت", "الرابع", "الخامس", "السادس", "السابع", "التامن", "التاسع", "العاشر",
+    "الحادي عشر", "التاني عشر"];
+  function ordinal(n) { return ORD[n - 1] || ("رقم " + n); }
+  function autoExamTitle() { return "الامتحان " + ordinal((EM.list || []).length + 1); }
 
   function renderExamEditor(d) {
     EM.data = d;
@@ -437,7 +442,8 @@
     box.innerHTML = '<div class="em-form">' +
       '<div class="em-form-head"><h4>' + (d.id ? "تعديل امتحان" : "امتحان جديد") + "</h4>" +
         '<button type="button" class="btn btn-line btn-sm" id="exam-cancel">إلغاء</button></div>' +
-      '<label class="field"><span>اسم الامتحان</span><input type="text" id="ex-title" value="' + esc(d.title) + '" placeholder="مثال: امتحان الباب الأول"></label>' +
+      '<label class="field"><span>اسم الامتحان</span><input type="text" id="ex-title" value="' + esc(d.title) + '" placeholder="مثال: الامتحان الأول"></label>' +
+      '<p class="em-hint em-hint-top">الاسم بيتنزّل لوحده بالترتيب (الامتحان الأول، التاني، التالت…). غيّره لو عايز اسم تاني.</p>' +
       '<label class="field"><span>وصف قصير (يظهر للطالب تحت الاسم)</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"></label>' +
       '<div class="em-grid">' +
         '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="300" value="' + (d.duration || 15) + '"></label>' +
@@ -577,7 +583,7 @@
     var d = EM.data;
     var hint = $("#exam-hint");
     var title = ($("#ex-title").value || "").trim();
-    if (!title) { hint.textContent = "اكتب اسم الامتحان الأول."; hint.classList.add("show"); return; }
+    if (!title) title = autoExamTitle();
     var qs = (d.questions || []).filter(function (q) { return (q.q || "").trim() && (q.options || []).filter(function (o) { return (o || "").trim(); }).length >= 2; });
     if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل بإجابتين."; hint.classList.add("show"); return; }
     var payload = {
