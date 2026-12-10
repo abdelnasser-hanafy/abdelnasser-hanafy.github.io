@@ -681,7 +681,7 @@
     var miss = qs.filter(function (q) { return (q.type || "mcq") !== "essay" && !(q.correct >= 0); }).length;
     el.className = "q-missing" + (miss ? "" : " ok");
     el.textContent = miss
-      ? "فاضل " + miss + " سؤال من غير إجابة صح — اختارها من القائمة اللي في أول كل سؤال"
+      ? "فاضل " + miss + " سؤال من غير إجابة صح — اضغط الدايرة جنب الاختيار الصح في كل سؤال"
       : "كل الأسئلة ليها إجابة صح ✓";
   }
 
