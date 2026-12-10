@@ -525,7 +525,8 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
     text-align: right;
   }
   body[data-page="login"] .entry-banner { display: flex; flex-direction: column; justify-content: center; padding: 36px 34px; }
-  body[data-page="login"] .entry-body { padding: 36px 34px; display: flex; flex-direction: column; justify-content: center; }
+  body[data-page="login"] .entry-body { padding: 36px 34px 30px; display: flex; flex-direction: column; justify-content: center; }
+  body[data-page="login"] .entry-foot { margin-top: 18px; }
   body[data-page="login"] .entry-banner .logo-name { font-size: 27px; }
   body[data-page="login"] .entry-banner .auth-sub { font-size: 14px; }
   body[data-page="login"] .entry-slogan { font-size: 21px; }
