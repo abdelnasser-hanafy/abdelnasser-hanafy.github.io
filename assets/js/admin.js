@@ -416,7 +416,7 @@
   /* ---------- أنواع الأسئلة ---------- */
   var QTYPES = { mcq: "اختيار من متعدد", tf: "صح أو خطأ", essay: "مقالي" };
   function qType(q) { return (q && q.type) || "mcq"; }
-  function blankQ() { return { q: "", options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
+  function blankQ() { return { q: "", image: "", options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
   function setQType(q, t) {
     q.type = t;
     q.points = Math.max(1, q.points || 1);
@@ -448,6 +448,10 @@
       }).join("") +
       '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">';
     }
+    var imgBox = prefix === "ex" ? '<div class="q-img">' +
+      (q.image ? '<div class="q-img-thumb"><img src="' + esc(q.image) + '" alt=""><button type="button" class="ic danger" data-f="img-del" title="حذف الصورة">✕</button></div>' : '') +
+      '<label class="btn btn-line btn-sm q-img-add"><input type="file" accept="image/*" data-f="img-file" hidden>' + (q.image ? "تغيير الصورة" : "+ صورة للسؤال") + "</label>" +
+      '<span class="q-img-hint">الشكل بيظهر للطالب جوه السؤال.</span></div>' : "";
     return '<article class="q-edit t-' + t + '" data-q="' + qi + '">' +
       '<div class="q-edit-head">' +
         '<span class="ch-badge">' + (qi + 1) + "</span>" +
@@ -459,7 +463,7 @@
         "</select>" +
         '<label class="q-pts"><input type="number" min="1" max="20" data-f="points" value="' + Math.max(1, q.points || 1) + '" aria-label="درجة السؤال"><span>درجة</span></label>' +
         '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button>' +
-      "</div>" + body + "</article>";
+      "</div>" + imgBox + body + "</article>";
   }
   function qFieldApply(q, card, target) {
     var f = target.getAttribute("data-f") || (target.getAttribute("data-act") === "q-correct" ? "correct" : "");
@@ -629,6 +633,28 @@
     h.textContent = v ? "= " + window.durText(v) : "";
   }
 
+  function shrinkImage(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var maxW = 900, w = im.width, h = im.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(im, 0, 0, w, h);
+        var out = "";
+        try { out = c.toDataURL("image/webp", 0.82); } catch (err) { out = ""; }
+        if (!out || out.indexOf("data:image/webp") !== 0) out = c.toDataURL("image/jpeg", 0.82);
+        cb(out);
+      };
+      im.onerror = function () { cb(""); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { cb(""); };
+    fr.readAsDataURL(file);
+  }
+
   function renderExamQuestions() {
     var box = $("#ex-q-list");
     if (!box) return;
@@ -641,10 +667,25 @@
       if (!card) return;
       var q = EM.data.questions[Number(card.getAttribute("data-q"))];
       if (!q) return;
+      if (e.target.getAttribute("data-f") === "img-file") {
+        var file = e.target.files && e.target.files[0];
+        if (file) shrinkImage(file, function (dataUrl) {
+          if (!dataUrl) { toast("مقدرناش نقرا الصورة"); return; }
+          q.image = dataUrl; renderExamQuestions();
+        });
+        return;
+      }
       if (e.target.getAttribute("data-f") === "type") { setQType(q, e.target.value); renderExamQuestions(); return; }
       qFieldApply(q, card, e.target);
     };
     box.onclick = function (e) {
+      var del = e.target.closest("[data-f='img-del']");
+      if (del) {
+        var cardD = e.target.closest(".q-edit");
+        var qD = EM.data.questions[Number(cardD.getAttribute("data-q"))];
+        if (qD && confirm("تحذف صورة السؤال؟")) { qD.image = ""; renderExamQuestions(); }
+        return;
+      }
       var b = e.target.closest("[data-f='del']");
       if (!b) return;
       var card = e.target.closest(".q-edit");
@@ -708,7 +749,7 @@
     }).map(function (q) {
       var t = qType(q);
       return {
-        q: q.q, type: t, points: Math.max(1, q.points || 1),
+        q: q.q, image: q.image || "", type: t, points: Math.max(1, q.points || 1),
         options: t === "essay" ? [] : (t === "tf" ? ["صح", "خطأ"] : q.options),
         correct: t === "essay" ? -1 : (t === "tf" ? (q.correct === 1 ? 1 : 0) : Number(q.correct) || 0),
         why: q.why || ""
