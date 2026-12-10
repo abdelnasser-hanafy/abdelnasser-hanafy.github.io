@@ -133,8 +133,8 @@
     if (stats) {
       stats.innerHTML = [
         [done + " / " + all.length, "دروس خلصتها"],
-        [results.length || "—", "امتحانات مسلّمة"],
-        [results.length ? avg + "%" : "—", "متوسط الدرجات"]
+        [results.length, "امتحانات مسلّمة"],
+        [results.length ? avg + "%" : "0%", "متوسط الدرجات"]
       ].map(function (s) {
         return '<div class="dstat"><b dir="ltr">' + s[0] + "</b><span>" + s[1] + "</span></div>";
       }).join("");
