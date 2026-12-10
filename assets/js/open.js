@@ -167,15 +167,11 @@
     if (!window.REMOTE) { renderNoExam(); return; }
     mount.innerHTML = '<div class="panel"><p class="muted">بنجيب الامتحانات…</p></div>';
     var free = window.REMOTE.publicExams ? window.REMOTE.publicExams() : Promise.resolve([]);
-    var linked = window.REMOTE.openExams ? window.REMOTE.openExams() : Promise.resolve([]);
-    Promise.all([free, linked]).then(function (res) {
+    Promise.all([free]).then(function (res) {
       var items = (res[0] || []).map(function (x) {
         return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
-          sub: (x.note ? x.note + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: x.state };
-      }).concat((res[1] || []).map(function (x) {
-        return { href: "open.html?l=" + encodeURIComponent(x.lesson), title: x.title,
-          sub: (x.chapter ? x.chapter + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: "open" };
-      }));
+          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + x.minutes + " دقيقة", state: x.state };
+      });
       if (!items.length) { renderNoExam(); return; }
       mount.innerHTML = '' +
         '<div class="open-card">' +
