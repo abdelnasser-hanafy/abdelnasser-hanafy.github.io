@@ -620,7 +620,7 @@
       "</div>" +
 
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
-        '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>" +
+        '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>' +
         '<div id="ex-q-list"></div>' +
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
       "</div>" +
