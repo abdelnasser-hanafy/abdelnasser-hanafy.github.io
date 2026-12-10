@@ -46,7 +46,7 @@
     hasPassword: function () { return !!read(AKEY); },
     check: function (pw) {
       var self = this, stored = read(AKEY);
-      if (!stored) return Promise.resolve(pw === "abnh2026");
+      if (!stored) return Promise.resolve(false);
       return self.hash(pw).then(function (h) { return h === stored; });
     },
     setPassword: function (pw) {
