@@ -392,3 +392,74 @@ body[data-page="admin"]{background:#F2F5F9}
 /* danger action on exam rows */
 .btn.danger-line { color: #b3261e; border-color: #e7b4b0; }
 .btn.danger-line:hover { background: #fdeceb; }
+
+/* ---------- student entry screen: background + banner ---------- */
+body[data-page="login"] {
+  background: #071528;
+  min-height: 100vh;
+}
+body[data-page="login"]::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 80% -10%, rgba(232,163,61,.28), transparent 60%),
+    radial-gradient(90% 50% at 10% 0%, rgba(40,110,190,.45), transparent 65%),
+    linear-gradient(180deg, #0B2A4A 0%, #071B31 45%, #04101F 100%);
+}
+body[data-page="login"]::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23F2B75C' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='10'/%3E%3Ccircle cx='24' cy='24' r='3.2' fill='%23F2B75C' stroke='none'/%3E%3Cpath d='M84 18c10 6 16 14 18 24-12 0-22-6-26-16'/%3E%3Ccircle cx='92' cy='92' r='9'/%3E%3Cpath d='M20 84c8 2 14 8 16 16-10 1-18-4-21-12'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 190px 190px;
+}
+body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
+
+.entry-wrap { padding-top: 18px; padding-bottom: 26px; }
+.entry-card { background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 60px rgba(4,16,31,.35); }
+
+.entry-banner {
+  position: relative; overflow: hidden; padding: 22px 20px 18px;
+  background: linear-gradient(160deg, #123A63 0%, #0D2340 60%, #0A1B31 100%);
+  color: #fff;
+}
+.eb-glow {
+  position: absolute; width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(242,183,92,.42), transparent 68%);
+  top: -110px; left: -70px; pointer-events: none;
+}
+.eb-dots {
+  position: absolute; inset: 0; pointer-events: none; opacity: .22;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke='%23F2B75C' stroke-width='1'%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3Cpath d='M56 44c7 4 11 10 12 17-9 0-15-4-18-11'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 130px 130px;
+}
+.eb-top { position: relative; display: flex; align-items: center; gap: 12px; }
+.eb-id { min-width: 0; }
+.entry-banner .logo-name { color: #fff; margin: 0; font-size: 20px; }
+.entry-banner .auth-sub { color: #BFD2E6; margin: 2px 0 0; font-size: 12.5px; }
+.entry-banner .entry-slogan { position: relative; margin: 16px 0 10px; }
+.eb-badge {
+  position: relative; display: inline-block; margin: 0; padding: 5px 12px; border-radius: 999px;
+  background: rgba(242,183,92,.16); border: 1px solid rgba(242,183,92,.45);
+  color: #F6CE93; font-size: 12.5px; font-weight: 700;
+}
+
+.entry-body { padding: 20px 20px 22px; }
+.entry-h { margin: 0 0 6px; font-size: 20px; color: #0D2340; }
+.entry-p { margin: 0 0 16px; color: #4A6076; font-size: 14px; line-height: 1.7; }
+
+.entry-cta {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 16px 18px; border: 0; border-radius: 18px; cursor: pointer;
+  background: linear-gradient(135deg, #1D5FA8, #124A86); color: #fff;
+  font: inherit; font-size: 17px; font-weight: 800;
+  box-shadow: 0 12px 24px rgba(18,74,134,.28);
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+.entry-cta:active { transform: scale(.985); }
+.entry-cta.is-busy { opacity: .75; }
+.entry-cta-ic {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,.16); font-size: 20px; line-height: 1;
+}
+.entry-body .entry-btn.student { margin-top: 12px; }
+.entry-body .entry-openlist { margin-top: 16px; }
