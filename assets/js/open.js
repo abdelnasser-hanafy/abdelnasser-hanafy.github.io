@@ -393,7 +393,9 @@
     var tries = "";
     if (r.max_attempts > 0) {
       var remaining = Math.max(0, r.max_attempts - (r.attempts_used || 0));
-      tries = r.max_attempts === 1 ? "محاولة واحدة بس" : "فاضلك " + remaining + " من " + r.max_attempts + " محاولات";
+      tries = r.max_attempts === 1 ? "محاولة واحدة بس"
+        : (remaining === r.max_attempts ? "عندك " + r.max_attempts + " محاولات"
+          : "فاضلك " + remaining + " من " + r.max_attempts + " محاولات");
     }
     mount.innerHTML = '' +
       '<div class="open-card">' +
