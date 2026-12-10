@@ -219,7 +219,7 @@
         '<div class="chips">' +
           '<span class="chip chip-video">' + ICON.video + total + " دروس</span>" +
           '<span class="chip chip-text">' + ICON.text + "شرح مكتوب</span>" +
-          '<span class="chip chip-exam">' + ICON.exam + total + " امتحانات</span>" +
+
         "</div>" +
         '<div class="course-progress">' +
           '<div class="cp-row"><span>' + done + " من " + total + " دروس مكتملة</span><b>" + pct(done, total) + "%</b></div>" +
@@ -304,7 +304,7 @@
           '<span class="chip chip-video">' + ICON.video + l.minutes + " دقيقة</span>" +
           '<span class="chip chip-text">' + ICON.text + "شرح مكتوب</span>" +
           '<span class="chip chip-file">' + ICON.file + "ملف PDF</span>" +
-          '<span class="chip chip-exam">' + ICON.exam + "5 أسئلة</span>" +
+
         "</div>";
     }
 
