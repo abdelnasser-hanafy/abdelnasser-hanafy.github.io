@@ -388,3 +388,7 @@ body[data-page="admin"]{background:#F2F5F9}
 .opt-tag{background:#eaf7ee;border-radius:999px;padding:2px 8px;font-size:11px}
 .opt-tag:empty{display:none}
 .les-img-row{display:flex;align-items:center;gap:10px;margin:-4px 0 10px;flex-wrap:wrap}
+
+/* danger action on exam rows */
+.btn.danger-line { color: #b3261e; border-color: #e7b4b0; }
+.btn.danger-line:hover { background: #fdeceb; }
