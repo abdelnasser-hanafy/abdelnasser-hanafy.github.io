@@ -247,7 +247,7 @@
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="open-hero">' +
-          '<span class="open-badge">امتحان · من غير كود</span>' +
+          '<span class="open-badge">امتحان مفتوح</span>' +
           "<h1>" + esc(cfg.title) + "</h1>" +
           '<p class="open-sub">' + esc(cfg.chapter) + "</p>" +
           '<div class="open-facts">' +
