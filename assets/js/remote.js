@@ -200,6 +200,7 @@
   REMOTE.adminExamSave = function (pw, exam) { return rpc("admin_exam_save", { p_password: pw, p_exam: exam }); };
   REMOTE.adminExamDelete = function (pw, id, keepResults) { return rpc("admin_exam_delete", { p_password: pw, p_id: id, p_keep_results: !!keepResults }); };
   REMOTE.adminExamSetActive = function (pw, id, active) { return rpc("admin_exam_set_active", { p_password: pw, p_id: id, p_active: !!active }); };
+  REMOTE.adminExamReport = function (pw, id) { return rpc("admin_exam_report", { p_password: pw, p_id: id }); };
   REMOTE.adminExamAttempts = function (pw, id) { return rpc("admin_exam_attempts", { p_password: pw, p_id: id, p_limit: 300 }); };
   REMOTE.adminDeleteExamAttempt = function (pw, id) { return rpc("admin_delete_exam_attempt", { p_password: pw, p_id: id }); };
   REMOTE.previewGet = function (id, tok) { return rpc("preview_exam", { p_token: tok, p_exam: id }); };
