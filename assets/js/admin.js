@@ -616,6 +616,7 @@
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
       "</div>" +
       '<div class="em-actions"><button type="button" class="btn btn-primary btn-block" id="exam-save">حفظ الامتحان</button>' +
+      '<button type="button" class="btn btn-line btn-block" id="exam-try" style="margin-top:8px">تجربة</button>' +
         '<p class="em-hint" id="exam-hint"></p></div>' +
       (d.id ? '<div class="em-attempts" id="exam-attempts"><p class="muted">بنجيب النتايج…</p></div>' : "") +
     "</div>";
@@ -635,6 +636,20 @@
       renderExamQuestions();
     });
     $("#exam-save").addEventListener("click", saveExam);
+    var tryBtn = $("#exam-try");
+    if (tryBtn) tryBtn.addEventListener("click", function () {
+      var id = EM.data && EM.data.id;
+      if (!id) { toast("احفظ الامتحان الأول"); return; }
+      fetch(window.SUPABASE.url + "/rest/v1/rpc/admin_session_create", {
+        method: "POST",
+        headers: { apikey: window.SUPABASE.key, Authorization: "Bearer " + window.SUPABASE.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_password: DB.pw })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) { toast("مش عارف أفتح التجربة، جرّب تاني"); return; }
+        try { sessionStorage.setItem("abnh.assistant.tok", d.token); } catch (e) {}
+        window.open("open.html?e=" + id + "&pv=" + d.token, "_blank");
+      }).catch(function () { toast("مش عارف أفتح التجربة، جرّب تاني"); });
+    });
     if (d.id) loadExamAttempts(d.id);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
