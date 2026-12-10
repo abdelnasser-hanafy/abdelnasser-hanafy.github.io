@@ -304,3 +304,43 @@ body[data-page="admin"]{background:#F2F5F9}
   .em-row-actions{justify-content:flex-start;flex-wrap:wrap}
   .em-grid{grid-template-columns:1fr}
 }
+
+/* ===== أنواع الأسئلة ===== */
+.q-edit-head{flex-wrap:wrap;gap:6px}
+.q-type{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 8px;font:inherit;font-size:12.5px;color:var(--ink);max-width:140px}
+.q-pts{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:4px 8px;background:#fff}
+.q-pts input{width:44px;border:0;font:inherit;font-size:13px;text-align:center;background:transparent;color:var(--ink)}
+.q-pts input:focus{outline:none}
+.opts-tf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt-edit.tf{align-items:center;gap:8px;padding:10px 12px}
+.opt-edit.tf .tf-text{font-weight:700;font-size:14px}
+.q-model{display:block;margin-top:8px}
+.q-model>span{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.q-model textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13.5px;line-height:1.8;resize:vertical}
+.q-essay-note{font-size:11.5px;color:var(--accent-ink);background:var(--accent-soft);border-radius:9px;padding:7px 10px;margin-top:8px}
+.q-type-hint{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.8}
+.q-edit.t-essay .in-q{font-weight:600}
+.tab-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-inline-start:4px;
+  border-radius:999px;background:var(--accent);color:#3A2606;font-size:11px;font-weight:800;line-height:1}
+
+/* ===== تصحيح المقالي ===== */
+.grade-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.grade-card.graded{border-color:#BFE3CF;background:#F8FDFA}
+.gc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.gc-who b{font-size:14.5px}
+.gc-code{font-size:11.5px;color:var(--muted);background:var(--bg);border-radius:6px;padding:1px 6px}
+.gc-meta{font-size:11.5px;color:var(--muted);margin:2px 0 0}
+.gc-max{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:3px 10px}
+.gc-q{font-size:13.5px;font-weight:600;margin:10px 0 6px;line-height:1.8}
+.gc-answer{font-size:13.5px;line-height:1.9;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.gc-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.gc-score{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff}
+.gc-score input{width:52px;border:0;font:inherit;font-size:14px;font-weight:700;text-align:center;background:transparent;color:var(--ink)}
+.gc-score input:focus{outline:none}
+.gc-note{flex:1 1 160px;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:13px}
+.gc-done{font-size:13px;color:var(--ok);font-weight:700;margin:0}
+.empty-grade{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:34px 20px;text-align:center}
+.empty-grade .eg-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;
+  background:var(--ok-soft);color:var(--ok);font-size:22px;font-weight:800}
+.empty-grade h3{font-size:16px;margin:0 0 6px}
+.empty-grade p{font-size:13px;color:var(--muted);margin:0}
