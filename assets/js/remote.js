@@ -183,6 +183,9 @@
   REMOTE.examGet = function (id) {
     return rpc("exam_get", { p_exam: id }).then(function (r) { return r || {}; });
   };
+  REMOTE.examPrepare = function (id, name, group, code) {
+    return rpc("exam_prepare", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null }).then(function (r) { return r || {}; });
+  };
   REMOTE.examStart = function (id, name, group, code) {
     return rpc("exam_start", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null }).then(function (r) { return r || {}; });
   };
