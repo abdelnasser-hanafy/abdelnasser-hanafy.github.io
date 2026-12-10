@@ -1,0 +1,761 @@
+/* لوحة التحكم — تعديل المحتوى من غير كود */
+(function () {
+  "use strict";
+
+  var state = null;      // نسخة شغالة من المحتوى
+  var editing = null;    // { chapterId, lessonId } أو null
+  var qPick = { chapterId: null, lessonId: null };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function deep(o) { return JSON.parse(JSON.stringify(o)); }
+  function uid() {
+    /* معرّف من نوع uuid عشان قاعدة البيانات تقبله على طول */
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    var h = "0123456789abcdef", s = "";
+    for (var i = 0; i < 32; i++) s += h[Math.floor(Math.random() * 16)];
+    return s.slice(0, 8) + "-" + s.slice(8, 12) + "-4" + s.slice(13, 16) + "-a" + s.slice(17, 20) + "-" + s.slice(20, 32);
+  }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  var toastTimer;
+  function toast(msg) {
+    var box = $(".toast");
+    if (!box) { box = document.createElement("div"); box.className = "toast"; box.setAttribute("role", "status"); document.body.appendChild(box); }
+    box.textContent = msg;
+    box.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.classList.remove("show"); }, 2400);
+  }
+
+  /* ---------- قاعدة البيانات ---------- */
+  var DB = { pw: "" };
+  try { DB.pw = sessionStorage.getItem("abnh.admin.pw") || ""; } catch (e) {}
+  function dbOn() { return !!(window.REMOTE && window.REMOTE.reachable && DB.pw); }
+  function stamp() { return new Date().toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" }); }
+
+  function persist(msg) {
+    var ok = window.Content.save(state);
+    var st = $("#save-state"), dot = $("#save-dot");
+    if (st) st.textContent = ok ? "محفوظ " + stamp() : "مقدرناش نحفظ في المتصفح";
+    if (dot) { dot.classList.add("pulse"); setTimeout(function () { dot.classList.remove("pulse"); }, 600); }
+    if (msg) toast(msg);
+
+    /* الحفظ الحقيقي: على السيرفر، فالتعديل بيوصل لكل الطلاب */
+    if (dbOn()) {
+      var snapshot = deep(state);
+      window.REMOTE.saveContent(DB.pw, snapshot).then(function () {
+        if (st) st.textContent = "محفوظ على السيرفر · " + stamp();
+      }).catch(function (e) {
+        if (st) st.textContent = "مقدرناش نحفظ على السيرفر — اتحفظ في المتصفح بس";
+        toast("مشكلة في الحفظ على السيرفر: " + (e && e.message ? e.message : ""));
+      });
+    }
+  }
+
+  function findChapter(id) { return state.chapters.find(function (c) { return c.id === id; }); }
+  function findLesson(chId, lId) {
+    var ch = findChapter(chId);
+    return ch ? (ch.lessons || []).find(function (l) { return l.id === lId; }) : null;
+  }
+  function reorder(arr, i, dir) {
+    var j = i + dir;
+    if (j < 0 || j >= arr.length) return false;
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    return true;
+  }
+
+  /* ---------- الدخول ---------- */
+  function boot() {
+    var go = function () {
+      if (window.Auth.signedIn()) { openPanel(); return; }
+      $("#login").hidden = false;
+      $("#pw").focus();
+    };
+    /* نعرف الأول إذا كانت الداتابيز متاحة، عشان الدخول والحفظ يروحوا عليها */
+    if (window.REMOTE && window.REMOTE.load) window.REMOTE.load().then(go, go);
+    else go();
+  }
+  function afterLogin(pw) {
+    DB.pw = pw;
+    try { sessionStorage.setItem("abnh.admin.pw", pw); } catch (e) {}
+    window.Auth.signIn();
+    openPanel();
+  }
+
+  $("#login-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pw = $("#pw").value;
+    if (window.REMOTE && window.REMOTE.reachable) {
+      window.REMOTE.adminLogin(pw).then(function (ok) {
+        if (!ok) { $("#login-error").textContent = "كلمة السر غلط. جرّب تاني."; $("#pw").select(); return; }
+        afterLogin(pw);
+      }).catch(function () {
+        window.Auth.check(pw).then(function (ok) {
+          if (!ok) { $("#login-error").textContent = "كلمة السر غلط. جرّب تاني."; $("#pw").select(); return; }
+          afterLogin(pw);
+        });
+      });
+      return;
+    }
+    window.Auth.check(pw).then(function (ok) {
+      if (!ok) {
+        $("#login-error").textContent = "كلمة السر غلط. جرّب تاني.";
+        $("#pw").select();
+        return;
+      }
+      afterLogin(pw);
+    });
+  });
+
+  function openPanel() {
+    $("#login").hidden = true;
+    $("#panel").hidden = false;
+    if (window.REMOTE && window.REMOTE.reachable) {
+      window.REMOTE.load().then(function (c) {
+        if (c) window.Content.save(c);
+        paintPanel();
+      }, paintPanel);
+      return;
+    }
+    paintPanel();
+  }
+
+  function paintPanel() {
+    state = deep(window.Content.get());
+    var m = state.subject || {};
+    $("#meta-name").value = m.name || "";
+    $("#meta-grade").value = m.grade || "";
+    $("#meta-teacher").value = m.teacher || "";
+    $("#admin-sub").textContent = (m.name || "") + " · " + (m.grade || "");
+    renderChapters();
+    fillPickers();
+    renderQuestions();
+    renderSchema();
+    var st = $("#save-state");
+    if (st && dbOn()) st.textContent = "التعديلات بتتحفظ على السيرفر وتظهر للطلاب";
+    if (dbOn()) loadAnnouncements();
+  }
+
+  $("#logout").addEventListener("click", function () {
+    window.Auth.signOut();
+    location.reload();
+  });
+
+  /* ---------- التابات ---------- */
+  $$(".atab").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $$(".atab").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      ["content", "exams", "students", "data", "settings"].forEach(function (t) {
+        $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
+      });
+      if (b.getAttribute("data-tab") === "students" && dbOn()) {
+        window.REMOTE.getCodeExpiry(DB.pw).then(function (d) { $("#expiry-days").value = d; }).catch(function () {});
+        loadStudents(true);
+      }
+      if (b.getAttribute("data-tab") === "content" && dbOn()) {
+        loadAnnouncements();
+      }
+    });
+  });
+
+  /* ---------- الأبواب والدروس ---------- */
+  function renderChapters() {
+    var box = $("#chapters");
+    box.innerHTML = state.chapters.map(function (ch, ci) {
+      var lessons = ch.lessons || [];
+      return '<article class="ch-card" data-ch="' + ch.id + '">' +
+        '<div class="ch-top">' +
+          '<span class="ch-badge">' + (ci + 1) + "</span>" +
+          '<input class="in-title" data-act="ch-title" value="' + esc(ch.title) + '" aria-label="اسم الباب">' +
+          '<div class="ch-tools">' +
+            '<button type="button" class="ic" data-act="ch-up" title="أعلى">↑</button>' +
+            '<button type="button" class="ic" data-act="ch-down" title="لأسفل">↓</button>' +
+            '<button type="button" class="ic danger" data-act="ch-del" title="حذف">✕</button>' +
+          "</div>" +
+        "</div>" +
+        '<input class="in-note" data-act="ch-note" value="' + esc(ch.note || "") + '" placeholder="وصف الباب" aria-label="وصف الباب">' +
+        '<div class="lesson-rows">' +
+          lessons.map(function (l, li) {
+            return '<div class="l-row" data-l="' + l.id + '">' +
+              '<span class="l-num">' + (li + 1) + "</span>" +
+              '<input class="in-lesson" data-act="l-title" value="' + esc(l.title) + '" aria-label="اسم الدرس">' +
+              '<span class="l-meta">' + (l.minutes || 0) + " د · " + ((l.questions || []).length) + " سؤال" +
+                (l.video && l.video.id ? ' · <b class="ok">فيديو</b>' : ' · <b class="miss">مفيش فيديو</b>') + "</span>" +
+              '<span class="l-tools">' +
+                '<button type="button" class="ic" data-act="l-up" title="أعلى">↑</button>' +
+                '<button type="button" class="ic" data-act="l-down" title="لأسفل">↓</button>' +
+                '<button type="button" class="ic" data-act="l-edit" title="تعديل">تعديل</button>' +
+                '<button type="button" class="ic danger" data-act="l-del" title="حذف">✕</button>' +
+              "</span>" +
+            "</div>";
+          }).join("") +
+        "</div>" +
+        '<button type="button" class="add-lesson" data-act="l-add">+ إضافة درس للباب</button>' +
+      "</article>";
+    }).join("");
+  }
+
+  $("#add-chapter").addEventListener("click", function () {
+    var n = state.chapters.length + 1;
+    state.chapters.push({ id: uid("ch"), title: "باب جديد " + n, note: "", lessons: [] });
+    persist("اتضاف باب جديد");
+    renderChapters(); fillPickers();
+  });
+
+  $("#chapters").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    var card = e.target.closest(".ch-card");
+    var ch = findChapter(card.getAttribute("data-ch"));
+    var act = btn.getAttribute("data-act");
+    var row = e.target.closest(".l-row");
+    var l = row ? (ch.lessons || []).find(function (x) { return x.id === row.getAttribute("data-l"); }) : null;
+
+    if (act === "ch-up" || act === "ch-down") {
+      if (reorder(state.chapters, state.chapters.indexOf(ch), act === "ch-up" ? -1 : 1)) { persist(); renderChapters(); fillPickers(); }
+    } else if (act === "ch-del") {
+      if (confirm("تحذف «" + ch.title + "» وكل دروسه؟")) {
+        state.chapters.splice(state.chapters.indexOf(ch), 1);
+        persist("اتحذف الباب"); renderChapters(); fillPickers(); renderQuestions();
+      }
+    } else if (act === "l-add") {
+      var lesson = {
+        id: uid("l"), title: "درس جديد " + ((ch.lessons || []).length + 1), minutes: 15,
+        summary: "", body: [""], points: [""], video: { provider: "youtube", id: "" }, file: { url: "" }, questions: []
+      };
+      ch.lessons = ch.lessons || [];
+      ch.lessons.push(lesson);
+      persist("اتضاف درس");
+      renderChapters(); fillPickers();
+      openLessonEditor(ch.id, lesson.id);
+    } else if (act === "l-up" || act === "l-down") {
+      if (reorder(ch.lessons, ch.lessons.indexOf(l), act === "l-up" ? -1 : 1)) { persist(); renderChapters(); }
+    } else if (act === "l-del") {
+      if (confirm("تحذف الدرس ده؟")) {
+        ch.lessons.splice(ch.lessons.indexOf(l), 1);
+        persist("اتحذف الدرس"); renderChapters(); fillPickers(); renderQuestions();
+      }
+    } else if (act === "l-edit") {
+      openLessonEditor(ch.id, l.id);
+    }
+  });
+
+  $("#chapters").addEventListener("change", function (e) {
+    var input = e.target.closest("[data-act]");
+    if (!input) return;
+    var ch = findChapter(e.target.closest(".ch-card").getAttribute("data-ch"));
+    var act = input.getAttribute("data-act");
+    if (act === "ch-title") ch.title = input.value;
+    else if (act === "ch-note") ch.note = input.value;
+    else if (act === "l-title") {
+      var row = e.target.closest(".l-row");
+      var l = ch.lessons.find(function (x) { return x.id === row.getAttribute("data-l"); });
+      l.title = input.value;
+    }
+    persist();
+  });
+
+  /* ---------- محرّر الدرس ---------- */
+  function openLessonEditor(chId, lId) {
+    editing = { chapterId: chId, lessonId: lId };
+    var l = findLesson(chId, lId);
+    var box = $("#chapter-editor");
+    box.innerHTML = '<form class="editor" id="lesson-form">' +
+      '<div class="editor-head"><h3>تعديل الدرس</h3>' +
+        '<button type="button" class="ic" id="close-editor" title="إغلاق">✕</button></div>' +
+      '<div class="grid2">' +
+        '<label class="field"><span>عنوان الدرس</span><input type="text" name="title" value="' + esc(l.title) + '"></label>' +
+        '<label class="field"><span>المدة بالدقايق</span><input type="number" name="minutes" min="1" value="' + esc(l.minutes || 15) + '"></label>' +
+      "</div>" +
+      '<label class="field"><span>ملخص الدرس (سطر أو سطرين)</span><input type="text" name="summary" value="' + esc(l.summary || "") + '"></label>' +
+      '<label class="field"><span>الشرح المكتوب (كل فقرة في سطر)</span><textarea name="body" rows="5">' + esc((l.body || []).join("\n")) + "</textarea></label>" +
+      '<label class="field"><span>النقاط المهمة (كل نقطة في سطر)</span><textarea name="points" rows="4">' + esc((l.points || []).join("\n")) + "</textarea></label>" +
+      '<div class="grid2">' +
+        '<label class="field"><span>لينك فيديو يوتيوب أو معرّفه</span>' +
+          '<input type="text" name="video" dir="ltr" placeholder="https://youtu.be/… أو dQw4w9WgXcQ" value="' + esc((l.video && l.video.id) || "") + '">' +
+          '<small>الفيديو يتحط على يوتيوب غير مدرج، والمنصة بتعرضه من غير ما ترفعه.</small></label>' +
+        '<label class="field"><span>لينك ملف الدرس (PDF)</span>' +
+          '<input type="text" name="file" dir="ltr" placeholder="https://…" value="' + esc((l.file && l.file.url) || "") + '">' +
+          '<small>سيبه فاضي لو الملف لسه مش جاهز.</small></label>' +
+      "</div>" +
+      '<div class="editor-actions">' +
+        '<button class="btn btn-primary" type="submit">حفظ الدرس</button>' +
+        '<button class="btn btn-line" type="button" id="cancel-editor">إلغاء</button>' +
+      "</div></form>";
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    $("#close-editor").addEventListener("click", closeEditor);
+    $("#cancel-editor").addEventListener("click", closeEditor);
+    $("#lesson-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var vid = parseVideoId(f.video.value);
+      l.title = f.title.value.trim() || "درس بدون عنوان";
+      l.minutes = Math.max(1, parseInt(f.minutes.value, 10) || 15);
+      l.summary = f.summary.value.trim();
+      l.body = f.body.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      l.points = f.points.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      l.video = { provider: "youtube", id: vid };
+      l.file = { url: f.file.value.trim() };
+      persist("اتحفظ الدرس");
+      closeEditor();
+      renderChapters();
+    });
+  }
+  function closeEditor() { editing = null; $("#chapter-editor").innerHTML = ""; }
+
+  function parseVideoId(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    var m = v.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{6,}$/.test(v) ? v : "";
+  }
+
+  /* ---------- الامتحانات ---------- */
+  function fillPickers() {
+    var cs = $("#q-chapter"), ls = $("#q-lesson");
+    if (!cs) return;
+    cs.innerHTML = state.chapters.map(function (c) { return '<option value="' + c.id + '">' + esc(c.title) + "</option>"; }).join("");
+    var chId = qPick.chapterId && findChapter(qPick.chapterId) ? qPick.chapterId : state.chapters[0] && state.chapters[0].id;
+    qPick.chapterId = chId;
+    cs.value = chId;
+    var ch = findChapter(chId);
+    ls.innerHTML = ((ch && ch.lessons) || []).map(function (l) { return '<option value="' + l.id + '">' + esc(l.title) + "</option>"; }).join("");
+    var lId = qPick.lessonId && ch && ch.lessons.some(function (x) { return x.id === qPick.lessonId; }) ? qPick.lessonId : ch && ch.lessons[0] && ch.lessons[0].id;
+    qPick.lessonId = lId;
+    if (lId) ls.value = lId;
+  }
+  $("#q-chapter").addEventListener("change", function (e) {
+    qPick.chapterId = e.target.value; qPick.lessonId = null; fillPickers(); renderQuestions();
+  });
+  $("#q-lesson").addEventListener("change", function (e) {
+    qPick.lessonId = e.target.value; renderQuestions();
+  });
+
+  function renderQuestions() {
+    var box = $("#questions");
+    var l = qPick.lessonId ? findLesson(qPick.chapterId, qPick.lessonId) : null;
+    if (!l) { box.innerHTML = '<div class="panel"><p>مفيش دروس في الباب ده لسه.</p></div>'; return; }
+    l.questions = l.questions || [];
+    box.innerHTML = l.questions.map(function (q, qi) {
+      return '<article class="q-edit" data-q="' + qi + '">' +
+        '<div class="q-edit-head"><span class="ch-badge">' + (qi + 1) + "</span>" +
+          '<input class="in-q" data-f="q" value="' + esc(q.q) + '" placeholder="نص السؤال">' +
+          '<button type="button" class="ic danger" data-act="q-del" title="حذف">✕</button></div>' +
+        q.options.map(function (o, oi) {
+          return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
+            '<input type="radio" name="c' + qi + '" value="' + oi + '" data-act="q-correct"' + (q.correct === oi ? " checked" : "") + '>' +
+            '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
+            '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+        }).join("") +
+        '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">' +
+      "</article>";
+    }).join("") + '<button type="button" class="add-lesson" id="add-question">+ إضافة سؤال</button>';
+
+    box.addEventListener("change", onQuestionChange);
+    box.addEventListener("click", onQuestionClick);
+    $("#add-question").addEventListener("click", function () {
+      l.questions.push({ q: "", options: ["", "", "", ""], correct: 0, why: "" });
+      persist(); renderQuestions();
+    });
+  }
+
+  function onQuestionChange(e) {
+    var l = findLesson(qPick.chapterId, qPick.lessonId);
+    if (!l) return;
+    var card = e.target.closest(".q-edit");
+    if (!card) return;
+    var q = l.questions[Number(card.getAttribute("data-q"))];
+    var f = e.target.getAttribute("data-f");
+    if (e.target.getAttribute("data-act") === "q-correct") {
+      q.correct = Number(e.target.value);
+      // تحديث العلامة في المكان من غير إعادة رسم (عشان الكتابة اللي في النص ما تضيعش)
+      $$(".opt-edit", card).forEach(function (row, i) {
+        row.classList.toggle("correct", i === q.correct);
+        var tag = row.querySelector(".opt-tag");
+        if (tag) tag.textContent = i === q.correct ? "الصح" : "";
+      });
+      persist();
+      return;
+    }
+    if (f === "q") q.q = e.target.value;
+    else if (f === "why") q.why = e.target.value;
+    else if (f === "opt") q.options[Number(e.target.getAttribute("data-i"))] = e.target.value;
+    persist();
+  }
+
+  function onQuestionClick(e) {
+    var b = e.target.closest("[data-act='q-del']");
+    if (!b) return;
+    var l = findLesson(qPick.chapterId, qPick.lessonId);
+    var card = e.target.closest(".q-edit");
+    var qi = Number(card.getAttribute("data-q"));
+    if (!confirm("تحذف السؤال ده؟")) return;
+    l.questions.splice(qi, 1);
+    persist("اتحذف السؤال");
+    renderQuestions();
+  }
+
+  /* ---------- البيانات ---------- */
+  $("#export-json").addEventListener("click", function () {
+    var blob = new Blob([window.Content.exportJSON()], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "platform-content.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+    toast("اتنزّل ملف المحتوى");
+  });
+
+  $("#import-file").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var obj = JSON.parse(reader.result);
+        if (!obj || !Array.isArray(obj.chapters)) throw new Error("bad");
+        state = obj;
+        persist("تم استيراد المحتوى");
+        openPanel();
+      } catch (err) {
+        toast("الملف مش صالح، لازم يكون JSON فيه chapters");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  $("#reset-json").addEventListener("click", function () {
+    if (!confirm("هيتمسح كل تعديل ويرجع المحتوى الأصلي. متأكد؟")) return;
+    window.Content.reset();
+    state = deep(window.Content.get());
+    persist("رجعنا النسخة الأصلية");
+    renderChapters(); fillPickers(); renderQuestions();
+  });
+
+  function renderSchema() {
+    var sample = {
+      subject: { name: "…", grade: "…", teacher: "…" },
+      chapters: [{ id: "ch1", title: "…", note: "…", lessons: [{
+        id: "ch1-l1", title: "…", minutes: 14, summary: "…", body: ["…"], points: ["…"],
+        video: { provider: "youtube", id: "…" }, file: { url: "…" },
+        questions: [{ q: "…", options: ["…", "…", "…", "…"], correct: 0, why: "…" }]
+      }] }]
+    };
+    $("#schema-preview").textContent = JSON.stringify(sample, null, 2);
+  }
+
+  /* ---------- الإعدادات ---------- */
+  $("#meta-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    state.subject = state.subject || {};
+    state.subject.name = $("#meta-name").value.trim();
+    state.subject.grade = $("#meta-grade").value.trim();
+    state.subject.teacher = $("#meta-teacher").value.trim();
+    $("#admin-sub").textContent = state.subject.name + " · " + state.subject.grade;
+    persist("اتحفظت بيانات المنصة");
+  });
+
+  $("#pw-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("#pw-error");
+    err.textContent = "";
+    var oldPw = $("#pw-old").value, next = $("#pw-new").value, conf = $("#pw-confirm").value;
+    if (next.length < 6) { err.textContent = "كلمة السر الجديدة لازم 6 حروف أو أكتر."; return; }
+    if (next !== conf) { err.textContent = "التأكيد مش زي كلمة السر."; return; }
+    var apply = function () {
+      window.Auth.setPassword(next).then(function () {
+        toast("اتغيرت كلمة السر");
+        e.target.reset();
+      });
+    };
+    if (window.REMOTE && window.REMOTE.reachable) {
+      window.REMOTE.setAdminPassword(oldPw, next).then(function () {
+        DB.pw = next;
+        try { sessionStorage.setItem("abnh.admin.pw", next); } catch (err2) {}
+        apply();
+      }).catch(function () { err.textContent = "كلمة السر الحالية غلط."; });
+      return;
+    }
+    window.Auth.check(oldPw).then(function (ok) {
+      if (!ok) { err.textContent = "كلمة السر الحالية غلط."; return; }
+      apply();
+    });
+  });
+
+  /* ---------- أكواد الطلاب ---------- */
+  function paintCodes() {
+    var el = $("#codes-count");
+    if (!el || !window.StudentAuth) return;
+    var list = window.StudentAuth.codes();
+    el.textContent = list.length
+      ? "متستورد " + list.length + " كود · مثال: " + list[0]
+      : "لسه مفيش أكواد مستوردة";
+  }
+
+  $("#codes-file").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var seen = {}, out = [];
+      String(r.result).split(/\r?\n/).forEach(function (line) {
+        line.split(/[,;\t]/).forEach(function (cell) {
+          var c = window.StudentAuth.format(cell.replace(/["\s]/g, ""));
+          if (window.StudentAuth.validShape(c) && !seen[c]) { seen[c] = 1; out.push(c); }
+        });
+      });
+      if (!out.length) { toast("الملف مفيهوش أكواد بالشكل XXXX-XXXX"); return; }
+      window.StudentAuth.saveCodes(out);
+      paintCodes();
+      toast("اتستورد " + out.length + " كود");
+    };
+    r.readAsText(f);
+    e.target.value = "";
+  });
+
+  $("#codes-clear").addEventListener("click", function () {
+    if (!window.confirm("تمسح كل الأكواد المستوردة؟")) return;
+    window.StudentAuth.saveCodes([]);
+    paintCodes();
+    toast("اتمسحت الأكواد");
+  });
+
+  /* ---------- الطلاب والأكواد ---------- */
+  var STUDENTS = { offset: 0, rows: [], page: 50 };
+
+  function fmtDate(v) {
+    if (!v) return "—";
+    try { return new Date(v).toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", year: "numeric" }); }
+    catch (e) { return "—"; }
+  }
+
+  function fmtWhen(v) {
+    if (!v) return "—";
+    try {
+      var d = new Date(v);
+      return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" }) + " · " +
+        d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return "—"; }
+  }
+  function fmtDur(sec) {
+    var n = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(n / 60), r = n % 60;
+    if (m >= 60) { var h = Math.floor(m / 60); return h + " س " + (m % 60) + " د"; }
+    return m ? m + " د " + r + " ث" : r + " ث";
+  }
+  var KIND = {
+    login: "دخول", logout: "خروج", exam_start: "فتح امتحان",
+    exam_submit: "تسليم امتحان", lesson_open: "فتح درس", password_set: "كلمة سر"
+  };
+
+  function loadStudents(reset) {
+    if (!dbOn()) { toast("الطلاب بيظهروا بعد الدخول على السيرفر"); return; }
+    var offset = reset ? 0 : STUDENTS.rows.length;
+    window.REMOTE.studentsActivity(DB.pw, STUDENTS.page, offset, $("#student-q").value.trim()).then(function (rows) {
+      if (reset) { STUDENTS.rows = []; STUDENTS.offset = 0; $("#students-list").innerHTML = ""; }
+      STUDENTS.rows = STUDENTS.rows.concat(rows || []);
+      var box = $("#students-list");
+      if (!STUDENTS.rows.length) {
+        box.innerHTML = '<p class="muted">مفيش طالب بالكود ده.</p>';
+      } else {
+        box.innerHTML = STUDENTS.rows.map(function (s) {
+          return '<div class="st-row" data-st="' + s.id + '">' +
+            '<span class="st-idx">' + s.idx + "</span>" +
+            '<span class="st-code" dir="ltr">' + s.code + "</span>" +
+            '<span class="st-state ' + (s.used ? "used" : "fresh") + '">' + (s.used ? "دخل قبل كده" : "لسه متستخدمش") + "</span>" +
+            '<span class="st-when">' + (s.last_at ? fmtWhen(s.last_at) : "لسه مفتحش") + "</span>" +
+            '<span class="st-counts">' + (s.logins || 0) + " دخول · " + (s.exams || 0) + " امتحان</span>" +
+            '<span class="st-actions">' +
+              '<button class="ic" type="button" data-log="' + s.code + '">السجل</button>' +
+              '<button class="ic" type="button" data-regen="' + s.id + '">كود جديد</button>' +
+            "</span>" +
+          "</div>";
+        }).join("");
+      }
+      $("#students-more").hidden = (rows || []).length < STUDENTS.page;
+    }).catch(function () { toast("مقدرناش نجيب قايمة الطلاب"); });
+  }
+
+  /* ---------- سجل الطالب ---------- */
+  var LOG = { code: null };
+
+  function openLog(code) {
+    LOG.code = code;
+    $("#student-log-panel").hidden = false;
+    $("#log-title").textContent = "سجل الطالب " + code;
+    $("#log-sub").textContent = "كل دخول وخروج وفتح درس وامتحان، بالتاريخ والوقت.";
+    $("#log-list").innerHTML = '<p class="muted">بنجيب السجل…</p>';
+    $("#student-log-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    window.REMOTE.studentLog(DB.pw, code).then(function (rows) {
+      rows = rows || [];
+      if (!rows.length) { $("#log-list").innerHTML = '<p class="muted">مفيش نشاط مسجل للطالب ده لسه.</p>'; return; }
+      $("#log-list").innerHTML = rows.map(function (e) {
+        var extra = "";
+        if (e.kind === "exam_submit" && e.meta && e.meta.total) extra = " · " + e.meta.score + " من " + e.meta.total;
+        var dur = (e.seconds === null || e.seconds === undefined) ? "" : " · قعد " + fmtDur(e.seconds);
+        return '<div class="log-row">' +
+          '<span class="log-kind k-' + e.kind + '">' + (KIND[e.kind] || e.kind) + "</span>" +
+          '<span class="log-when">' + fmtWhen(e.at) + "</span>" +
+          '<span class="log-lesson">' + (e.lesson ? esc(e.lesson) : "") + extra + dur + "</span>" +
+        "</div>";
+      }).join("");
+    }).catch(function () { $("#log-list").innerHTML = '<p class="muted">مقدرناش نجيب السجل.</p>'; });
+  }
+
+  /* ---------- الإعلانات ---------- */
+  function loadAnnouncements() {
+    if (!dbOn()) return;
+    window.REMOTE.adminAnnouncements(DB.pw).then(function (rows) {
+      rows = rows || [];
+      $("#announce-list").innerHTML = rows.length ? rows.map(function (a) {
+        return '<div class="announce-item">' +
+          "<p>" + esc(a.body) + "</p>" +
+          '<span class="announce-meta">' + fmtWhen(a.at) + "</span>" +
+          '<button class="ic" type="button" data-adel="' + a.id + '">مسح</button>' +
+        "</div>";
+      }).join("") : '<p class="muted">مفيش إعلانات منشورة.</p>';
+    }).catch(function () {});
+  }
+
+  if ($("#tab-students")) {
+    $("#save-expiry").addEventListener("click", function () {
+      var d = parseInt($("#expiry-days").value, 10);
+      if (isNaN(d) || d < 0) { toast("اكتب عدد أيام صحيح"); return; }
+      window.REMOTE.setCodeExpiry(DB.pw, d).then(function () { toast("اتحفظت مدة الصلاحية"); loadStudents(true); })
+        .catch(function () { toast("مقدرناش نحفظ المدة"); });
+    });
+
+    $("#regen-all").addEventListener("click", function () {
+      if (!window.confirm("هتتولد أكواد جديدة لكل الطلاب اللي لسه دخلوش. الأكواد القديمة بتاعتهم هتبقى مش شغالة. تكمل؟")) return;
+      window.REMOTE.regenerateUnused(DB.pw).then(function (n) {
+        toast("اتولدت أكواد جديدة لـ " + n + " طالب");
+        loadStudents(true);
+      }).catch(function () { toast("مقدرناش نجدد الأكواد"); });
+    });
+
+    $("#students-more").addEventListener("click", function () { loadStudents(false); });
+
+    var qTimer;
+    $("#student-q").addEventListener("input", function () {
+      clearTimeout(qTimer);
+      qTimer = setTimeout(function () { loadStudents(true); }, 350);
+    });
+
+    $("#students-list").addEventListener("click", function (e) {
+      var logBtn = e.target.closest("[data-log]");
+      if (logBtn) { openLog(logBtn.getAttribute("data-log")); return; }
+      var btn = e.target.closest("[data-regen]");
+      if (!btn) return;
+      if (!window.confirm("كود جديد للطالب ده؟ كلمة السر القديمة هتتمسح وهو هيختار واحدة جديدة.")) return;
+      window.REMOTE.regenerateOne(DB.pw, btn.getAttribute("data-regen")).then(function (code) {
+        toast("الكود الجديد: " + code);
+        loadStudents(true);
+      }).catch(function () { toast("مقدرناش نجدد الكود"); });
+    });
+
+    $("#export-codes").addEventListener("click", function () {
+      var all = [], offset = 0;
+      var step = function () {
+        window.REMOTE.students(DB.pw, 1000, offset, null).then(function (rows) {
+          rows = rows || [];
+          all = all.concat(rows.filter(function (s) { return !s.used; }));
+          if (rows.length === 1000) { offset += 1000; step(); return; }
+          var csv = "#,code\n" + all.map(function (s) { return s.idx + "," + s.code; }).join("\n") + "\n";
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "student-codes.csv";
+          a.click();
+          toast("اتنزّل " + all.length + " كود");
+        }).catch(function () { toast("مقدرناش نجيب الأكواد"); });
+      };
+      step();
+    });
+  }
+
+  /* ---------- أزرار السجل والإعلانات والتصدير ---------- */
+  if ($("#student-log-panel")) {
+    $("#log-close").addEventListener("click", function () { $("#student-log-panel").hidden = true; });
+
+    $("#log-clear").addEventListener("click", function () {
+      if (!LOG.code) return;
+      if (!window.confirm("هتمسح كل سجلات الطالب " + LOG.code + " ودرجاته. الكود وكلمة السر بتاعته هيفضلوا شغالين. تكمل؟")) return;
+      window.REMOTE.clearStudent(DB.pw, LOG.code).then(function () {
+        toast("اتمسحت سجلات الطالب");
+        openLog(LOG.code);
+        loadStudents(true);
+      }).catch(function () { toast("مقدرناش نمسح السجلات"); });
+    });
+
+    $("#log-delete").addEventListener("click", function () {
+      if (!LOG.code) return;
+      if (!window.confirm("هتحذف الطالب " + LOG.code + " بالكامل: الكود والسجل والدرجات. الكود هيرجع متاح من جديد. متأكد؟")) return;
+      window.REMOTE.deleteStudent(DB.pw, LOG.code).then(function () {
+        toast("اتحذف الطالب بالكامل");
+        $("#student-log-panel").hidden = true;
+        LOG.code = null;
+        loadStudents(true);
+      }).catch(function () { toast("مقدرناش نحذف الطالب"); });
+    });
+  }
+
+  if ($("#announce-send")) {
+    $("#announce-send").addEventListener("click", function () {
+      var body = $("#announce-body").value.trim();
+      if (!body) { toast("اكتب نص الإعلان الأول"); return; }
+      window.REMOTE.adminAddAnnouncement(DB.pw, body).then(function (r) {
+        if (r && r.ok) { $("#announce-body").value = ""; toast("الإعلان اتنشر لكل الطلاب"); loadAnnouncements(); }
+        else toast("مقدرناش ننشر الإعلان");
+      }).catch(function () { toast("مقدرناش ننشر الإعلان"); });
+    });
+
+    $("#announce-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-adel]");
+      if (!b) return;
+      if (!window.confirm("تمسح الإعلان ده من عند الطلاب؟")) return;
+      window.REMOTE.adminDeleteAnnouncement(DB.pw, Number(b.getAttribute("data-adel"))).then(function () {
+        toast("اتمسح الإعلان");
+        loadAnnouncements();
+      }).catch(function () { toast("مقدرناش نمسح الإعلان"); });
+    });
+  }
+
+  if ($("#export-grades")) {
+    $("#export-grades").addEventListener("click", function () {
+      window.REMOTE.resultsExport(DB.pw).then(function (rows) {
+        rows = rows || [];
+        var data = [["م", "الكود", "اسم الطالب", "الباب", "الدرس", "الدرجة", "من", "الوقت"]];
+        rows.forEach(function (r, i) {
+          data.push([i + 1, r.code, r.student || "", r.chapter || "", r.lesson || "", r.score, r.total, fmtWhen(r.at)]);
+        });
+        if (!rows.length) data.push(["—", "", "", "", "", "", "", ""]);
+        window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([{ name: "الدرجات", rows: data }]));
+        toast(rows.length ? "اتنزّل ملف الدرجات" : "مفيش درجات لسه، نزّلنا ملف فاضي");
+      }).catch(function () { toast("مقدرناش ننزّل الدرجات"); });
+    });
+
+    $("#export-activity").addEventListener("click", function () {
+      window.REMOTE.activityExport(DB.pw).then(function (rows) {
+        rows = rows || [];
+        var data = [["م", "الكود", "اسم الطالب", "النشاط", "الدرس", "المدة", "التاريخ والوقت"]];
+        rows.forEach(function (r, i) {
+          data.push([i + 1, r.code, r.student || "", KIND[r.kind] || r.kind, r.lesson || "",
+            (r.seconds === null || r.seconds === undefined) ? "" : fmtDur(r.seconds), fmtWhen(r.at)]);
+        });
+        if (!rows.length) data.push(["—", "", "", "", "", "", ""]);
+        window.XLSXW.save("abnh-activity.xlsx", window.XLSXW.build([{ name: "سجل النشاط", rows: data }]));
+        toast(rows.length ? "اتنزّل سجل النشاط" : "مفيش نشاط لسه، نزّلنا ملف فاضي");
+      }).catch(function () { toast("مقدرناش ننزّل السجل"); });
+    });
+  }
+
+  boot();
+  paintCodes();
+})();
