@@ -59,7 +59,7 @@
                 video: { provider: l.video_provider || "youtube", id: l.video_id || "" },
                 file: { url: l.file_url || "" },
                 questions: qs.filter(function (q) { return q.lesson_id === l.id; }).map(function (q) {
-                  return { q: q.q, options: q.options, correct: q.correct, why: q.why || "" };
+                  return { q: q.q, options: q.options, correct: q.correct, why: q.why || "", type: q.qtype || "mcq", points: Math.max(1, q.points || 1) };
                 })
               };
             })
@@ -169,10 +169,10 @@
   REMOTE.deleteStudent = function (pw, code) {
     return rpc("admin_delete_student", { p_password: pw, p_code: code });
   };
-  REMOTE.saveResult = function (code, lessonId, score, total, answers, token) {
+  REMOTE.saveResult = function (code, lessonId, score, total, answers, token, essays) {
     return rpc("save_result", {
       p_code: code, p_lesson: lessonId, p_score: score, p_total: total,
-      p_answers: answers, p_token: token || null
+      p_answers: answers, p_token: token || null, p_essays: essays || {}
     });
   };
 
@@ -190,8 +190,8 @@
   REMOTE.examCheck = function (attempt, index, choice) {
     return rpc("exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
   };
-  REMOTE.examSubmit = function (attempt, answers) {
-    return rpc("exam_submit", { p_attempt: attempt, p_answers: answers }).then(function (r) { return r || {}; });
+  REMOTE.examSubmit = function (attempt, answers, essays) {
+    return rpc("exam_submit", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
   REMOTE.adminExams = function (pw) { return rpc("admin_exams", { p_password: pw }); };
   REMOTE.adminExamGet = function (pw, id) { return rpc("admin_exam_get", { p_password: pw, p_id: id }); };
@@ -200,6 +200,11 @@
   REMOTE.adminExamAttempts = function (pw, id) { return rpc("admin_exam_attempts", { p_password: pw, p_id: id, p_limit: 300 }); };
   REMOTE.adminDeleteExamAttempt = function (pw, id) { return rpc("admin_delete_exam_attempt", { p_password: pw, p_id: id }); };
   REMOTE.adminStudentsBrief = function (pw) { return rpc("admin_students_brief", { p_password: pw }); };
+  REMOTE.essayStatus = function (token) { return rpc("student_essay_status", { p_token: token || null }).then(function (r) { return r || []; }); };
+  REMOTE.adminPendingEssays = function (pw, limit) { return rpc("admin_pending_essays", { p_password: pw, p_limit: limit || 300 }).then(function (r) { return r || []; }); };
+  REMOTE.adminGradeEssay = function (pw, kind, row, index, score, note) {
+    return rpc("admin_grade_essay", { p_password: pw, p_kind: kind, p_row: row, p_index: index, p_score: score, p_note: note || "" });
+  };
   REMOTE.openExams = function () {
     return rpc("public_open_exams", {}).then(function (r) { return r || []; });
   };
@@ -212,8 +217,8 @@
   REMOTE.openExamCheck = function (attempt, index, choice) {
     return rpc("open_exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
   };
-  REMOTE.openExamSubmit = function (attempt, answers) {
-    return rpc("open_exam_submit", { p_attempt: attempt, p_answers: answers }).then(function (r) { return r || {}; });
+  REMOTE.openExamSubmit = function (attempt, answers, essays) {
+    return rpc("open_exam_submit", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
   REMOTE.setOpenExam = function (pw, lessonId, on, askName) {
     return rpc("admin_set_open_exam", { p_password: pw, p_lesson: lessonId, p_open: !!on, p_ask_name: askName !== false });
