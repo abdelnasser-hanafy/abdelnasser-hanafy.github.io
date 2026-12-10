@@ -829,3 +829,73 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 .eol-txt small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .eol-go{flex:0 0 auto;color:#B9C6D6;font-size:19px;line-height:1}
 .eol-note{font-size:12px;color:var(--muted);text-align:center;padding:14px 6px}
+
+/* حالات الامتحان: لسه مفتحش / انتهى */
+.open-state{padding:24px 18px;text-align:center;border-radius:22px;box-shadow:var(--sh-2)}
+.state-badge{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:4px 11px;margin-bottom:10px}
+.state-badge.soon{background:var(--accent-soft);color:var(--accent-ink);border:1px solid #F0DDB8}
+.open-state h1{font-size:20px;margin:4px 0 4px}
+.state-lead{font-size:12.5px;color:var(--muted);margin-top:8px}
+.state-clock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 10px}
+.state-clock .u{background:linear-gradient(160deg,#F4F8FD,#FFFFFF);border:1px solid var(--line);border-radius:14px;padding:10px 4px}
+.state-clock .u b{display:block;font-size:20px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.state-clock .u span{display:block;font-size:10px;color:var(--muted);margin-top:1px}
+.state-note{font-size:11.5px;color:#8A97A8}
+
+/* ---------- الشعار (slogan) ---------- */
+.entry-slogan{display:inline-flex;align-items:center;gap:8px;margin:2px 0 16px;padding:6px 14px;
+  border-radius:99px;background:linear-gradient(140deg,#FFF8EC,#FFFDF8);border:1px solid #F0DDB8;
+  font-size:12.5px;font-weight:800;color:#8A5A14}
+.entry-slogan i{display:block;width:4px;height:4px;border-radius:50%;background:#D9A54A}
+.foot-slogan{color:#E8A33D !important;font-weight:700;font-size:12px;margin-top:5px}
+
+/* ---------- قايمة فاضية ---------- */
+.eol-empty{display:grid;justify-items:center;gap:4px;text-align:center;padding:16px 8px 12px}
+.eol-empty-ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;margin-bottom:6px;
+  background:var(--ok-soft);color:var(--ok);border:1px solid #CFEBDB}
+.eol-empty b{font-size:14px;color:var(--navy);font-weight:800}
+.eol-empty p{font-size:12px;color:var(--muted);line-height:1.75;max-width:255px}
+.eol-empty-slogan{font-size:11.5px;font-weight:800;color:#8A5A14;background:#FFF8EC;border:1px solid #F0DDB8;
+  border-radius:99px;padding:4px 11px;margin-top:8px}
+
+/* ---------- تنبيهات الامتحان ---------- */
+.qz-alert{position:fixed;inset-inline:12px;top:10px;z-index:90;display:flex;align-items:center;gap:10px;
+  padding:13px 15px;border-radius:16px;font-size:13.5px;font-weight:700;line-height:1.55;
+  box-shadow:0 18px 40px -20px rgba(13,35,64,.8);transform:translateY(-160%);opacity:0;
+  transition:transform .34s cubic-bezier(.2,.9,.3,1.15),opacity .24s ease;pointer-events:none}
+.qz-alert.in{transform:translateY(0);opacity:1}
+.qz-alert-ic{flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:14px}
+.qz-alert-txt{flex:1 1 auto;min-width:0}
+.qz-alert.cheer{background:linear-gradient(140deg,#0F3D68,#1A5C95);color:#EAF4FF}
+.qz-alert.cheer .qz-alert-ic{background:rgba(255,255,255,.18);color:#9BE7BC}
+.qz-alert.warn{background:linear-gradient(140deg,#FFF6E7,#FFE8C4);color:#7A4A05;border:1px solid #F2CE94}
+.qz-alert.warn .qz-alert-ic{background:#F7C777;color:#6B3E02}
+.qz-alert.danger{background:linear-gradient(140deg,#FFEFEE,#FFD9D6);color:#8A1B12;border:1px solid #F3B7B2}
+.qz-alert.danger .qz-alert-ic{background:#F08C82;color:#5C0D07}
+.qz-alert.danger .qz-alert-txt{font-size:14px}
+
+/* المؤقت وقت ما يقرب يخلص */
+.qz-timer.warn{background:#FFF6E7;border-color:#F2CE94}
+.qz-timer.warn .qz-timer-ic,.qz-timer.warn .qz-timer-val{color:#A9640A}
+.qz-timer.crit{background:#FFEFEE;border-color:#F3B7B2;animation:critPulse 1.1s ease-in-out infinite}
+.qz-timer.crit .qz-timer-ic,.qz-timer.crit .qz-timer-val{color:#B3251B}
+@keyframes critPulse{0%,100%{box-shadow:0 0 0 0 rgba(211,64,51,0)}50%{box-shadow:0 0 0 6px rgba(211,64,51,.15)}}
+
+/* ---------- جملة التحفيز في النتيجة ---------- */
+.res-cheer{font-size:12.5px;color:#3A577A;margin-top:7px;line-height:1.75;font-weight:600}
+
+/* ---------- اختيار الامتحان + الحالة الفاضية ---------- */
+.open-pick{padding:24px 16px;border-radius:22px;box-shadow:var(--sh-2);text-align:center}
+.state-badge.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #CFEBDB}
+.state-badge.empty{background:#EEF4FB;color:#43617F;border:1px solid #DCE7F3}
+.state-slogan{display:inline-block;margin-top:14px;font-size:12px;font-weight:800;color:#8A5A14;
+  background:#FFF8EC;border:1px solid #F0DDB8;border-radius:99px;padding:5px 13px}
+.pick-list{display:grid;gap:8px;margin:16px 0 4px;text-align:right}
+.pick-item{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1.5px solid #E1E8F1;
+  border-radius:16px;background:#fff;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.pick-item:hover{transform:translateY(-1px);border-color:#BFD6F0;box-shadow:0 12px 24px -20px rgba(13,35,64,.7)}
+.pick-item.soon{opacity:.75}
+.pick-txt{flex:1 1 auto;min-width:0}
+.pick-txt b{display:block;font-size:13.5px;font-weight:700;color:var(--ink)}
+.pick-txt small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.pick-soon{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#8A5A14;background:#FFF4E0;border-radius:99px;padding:3px 9px}
