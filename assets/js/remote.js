@@ -203,6 +203,15 @@
   REMOTE.adminGradeEssay = function (pw, kind, row, index, score, note) {
     return rpc("admin_grade_essay", { p_password: pw, p_kind: kind, p_row: row, p_index: index, p_score: score, p_note: note || "" });
   };
+  REMOTE.publicGroups = function () {
+    return rpc("public_groups", {}).then(function (r) { return r || []; });
+  };
+  REMOTE.adminGroups = function (pw) { return rpc("admin_groups", { p_password: pw }); };
+  REMOTE.adminGroupSave = function (pw, id, name) {
+    return rpc("admin_group_save", { p_password: pw, p_id: id || null, p_name: name || "" });
+  };
+  REMOTE.adminGroupDelete = function (pw, id) { return rpc("admin_group_delete", { p_password: pw, p_id: id }); };
+
   REMOTE.openExams = function () {
     return rpc("public_open_exams", {}).then(function (r) { return r || []; });
   };
