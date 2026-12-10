@@ -808,3 +808,24 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 .wrong-item .wa,.res-wrongs.perfect .wa{font-size:12px;color:#8C2F2F;margin-top:3px}
 .res-wrongs.perfect .wa{color:#15603E}
 .wrong-item .wa b{font-weight:800;color:#15603E}
+
+/* ---------- قايمة الامتحانات المفتوحة في شاشة الدخول ---------- */
+.entry-btn.openex{background:linear-gradient(140deg,#F3FBF7,#FFFFFF)}
+.entry-btn.openex .entry-ic{background:var(--ok-soft);color:var(--ok)}
+.entry-card.show-list .entry-choices,.entry-card.show-list .entry-foot{display:none}
+.entry-openlist{text-align:right;margin-top:4px}
+.eol-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.eol-head b{display:block;font-size:14px;font-weight:800;color:var(--navy)}
+.eol-head small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.eol-back{flex:0 0 auto;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  color:var(--blue-600);font-size:17px;line-height:1;cursor:pointer}
+.eol-back:hover{border-color:#BFD6F0}
+.eol-body{display:grid;gap:8px;max-height:46vh;overflow:auto}
+.eol-item{display:flex;align-items:center;gap:10px;padding:12px 13px;border:1.5px solid #E1E8F1;border-radius:15px;
+  background:#fff;transition:transform .16s var(--ease),border-color .16s var(--ease),box-shadow .2s var(--ease)}
+.eol-item:hover{transform:translateY(-1px);border-color:#BFD6F0;box-shadow:0 12px 24px -20px rgba(13,35,64,.7)}
+.eol-txt{flex:1 1 auto;min-width:0}
+.eol-txt b{display:block;font-size:13.5px;font-weight:700;color:var(--ink)}
+.eol-txt small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.eol-go{flex:0 0 auto;color:#B9C6D6;font-size:19px;line-height:1}
+.eol-note{font-size:12px;color:var(--muted);text-align:center;padding:14px 6px}
