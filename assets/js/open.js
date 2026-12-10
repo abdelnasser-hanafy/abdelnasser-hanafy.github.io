@@ -298,7 +298,7 @@
           (notice ? '<p class="open-refuse" id="f-refuse">' + esc(notice) + "</p>" : "") +
           '<label class="field" id="f-name-wrap"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="60" value="' + esc(keepName || "") + '"><em class="field-err" id="f-name-err"></em></label>' +
           '<label class="field" id="f-group-wrap"><span>المجموعة</span><select id="f-group"><option value="">اختار مجموعتك</option></select><em class="field-err" id="f-group-err"></em></label>' +
-          '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">ابدأ الامتحان</button>' +
+          '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">متابعة</button>' +
           '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
         '<p class="open-foot">الامتحان ده مش محتاج كود. النتيجة بتظهرلك في الآخر وبتوصل للمعلّم باسمك.</p>' +
@@ -358,8 +358,83 @@
     });
   }
 
-  /* ---------- 2) بدء المحاولة ---------- */
+  /* ---------- 2) صفحة الاستعداد + بدء المحاولة ---------- */
+  function startFailed(r, name, group) {
+    if (r && (r.reason === "bad_name" || r.reason === "bad_group")) {
+      renderIntro(r.message || "اتأكد من اسمك ومجموعتك.", name, group);
+      return;
+    }
+    var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
+      r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
+      r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
+      r && r.reason === "bad_code" ? "كودك مش صح." :
+      r && r.reason === "soon" ? "الامتحان لسه مفتحش." :
+      r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
+    msgBox("مش عارفين نبدأ", txt);
+  }
+
   function start(name, group) {
+    if (PREVIEW || kind !== "exam" || !window.REMOTE.examPrepare) { beginAttempt(name, group); return; }
+    mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
+    var who = session();
+    var code = who && who.code ? who.code : "";
+    window.REMOTE.examPrepare(targetId, name, group, code).then(function (r) {
+      if (!r || !r.ok) { startFailed(r, name, group); return; }
+      if (r.expired && r.result) { startedAt = Date.now(); resName = r.name || name; resGroup = group; renderResult(r.result, true); return; }
+      renderReady(r, name, group);
+    }).catch(function () {
+      msgBox("مش عارفين نبدأ", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
+    });
+  }
+
+  function renderReady(r, name, group) {
+    var leftTxt = "";
+    if (r.resume && typeof r.left === "number") leftTxt = clock(r.left);
+    var tries = "";
+    if (r.max_attempts > 0) {
+      var remaining = Math.max(0, r.max_attempts - (r.attempts_used || 0));
+      tries = r.max_attempts === 1 ? "محاولة واحدة بس" : "فاضلك " + remaining + " من " + r.max_attempts + " محاولات";
+    }
+    mount.innerHTML = '' +
+      '<div class="open-card">' +
+        '<div class="open-hero">' +
+          '<span class="open-badge">' + (r.resume ? "محاولة مفتوحة" : "جاهز تبدأ") + "</span>" +
+          "<h1>" + esc(r.title || cfg.title) + "</h1>" +
+          '<p class="open-sub">' + esc(r.name || name) + (group ? " · " + esc(group) : "") + "</p>" +
+          '<div class="open-facts">' +
+            '<span class="fact"><b dir="ltr">' + (r.count || cfg.count) + "</b> سؤال</span>" +
+            '<span class="fact">' + window.marksText(r.marks || cfg.marks) + "</span>" +
+            '<span class="fact">' + window.durText(r.minutes || cfg.minutes) + "</span>" +
+            (tries ? '<span class="fact">' + esc(tries) + "</span>" : "") +
+          "</div>" +
+        "</div>" +
+        '<div class="panel open-form">' +
+          '<p class="ready-note">' +
+            (r.resume
+              ? "عندك محاولة مفتوحة في الامتحان ده، فاضل منها <b dir=\"ltr\">" + leftTxt + "</b>. لو كمّلت هترجع لنفس الأسئلة وإجاباتك محفوظة."
+              : "الأسئلة مش هتظهر غير لما تدوس «ابدأ الآن»، والعدّاد هيبدأ من اللحظة دي.") +
+          "</p>" +
+          '<ul class="ready-rules">' +
+            "<li>الوقت بيمشي من أول ما تدوس ابدأ، ومش بيقف.</li>" +
+            "<li>تقدر تتنقّل بين الأسئلة براحتك، وترجع لأي سؤال.</li>" +
+            "<li>لما الوقت يخلص بيتسلّم لوحده، واللي سيبته فاضي بيتحسب غلط.</li>" +
+            "<li>زرار «إنهاء الامتحان» موجود في أي وقت لو خلصت بدري.</li>" +
+          "</ul>" +
+          '<button class="btn btn-primary btn-block btn-lg" type="button" id="ready-start">' +
+            (r.resume ? "كمّل الامتحان" : "ابدأ الآن") + "</button>" +
+          '<a class="ready-back" href="#" id="ready-back">رجوع</a>' +
+        "</div>" +
+      "</div>";
+    document.getElementById("ready-start").addEventListener("click", function () {
+      beginAttempt(name, group);
+    });
+    document.getElementById("ready-back").addEventListener("click", function (e) {
+      e.preventDefault();
+      renderIntro("", name, group);
+    });
+  }
+
+  function beginAttempt(name, group) {
     mount.innerHTML = '<div class="panel"><p class="muted">بنفتح الأسئلة…</p></div>';
     var who = session();
     var code = who && who.code ? who.code : "";
@@ -367,19 +442,7 @@
       ? window.REMOTE.examStart(targetId, name, group, code)
       : window.REMOTE.openExamStart(targetId, name, group);
     call.then(function (r) {
-      if (!r || !r.ok) {
-        if (r && (r.reason === "bad_name" || r.reason === "bad_group")) {
-          renderIntro(r.message || "اتأكد من اسمك ومجموعتك.", name, group);
-          return;
-        }
-        var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
-          r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
-          r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
-          r && r.reason === "bad_code" ? "كودك مش صح." :
-          r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
-        msgBox("مش عارفين نبدأ", txt);
-        return;
-      }
+      if (!r || !r.ok) { startFailed(r, name, group); return; }
       attempt = r.attempt;
       resName = name || r.name || (who && who.code) || "";
       resGroup = group || "";
