@@ -344,3 +344,6 @@ body[data-page="admin"]{background:#F2F5F9}
   background:var(--ok-soft);color:var(--ok);font-size:22px;font-weight:800}
 .empty-grade h3{font-size:16px;margin:0 0 6px}
 .empty-grade p{font-size:13px;color:var(--muted);margin:0}
+
+/* تلميح تحت خانة المدة */
+.field .hint{display:block;margin-top:5px;font-size:12px;font-style:normal;color:#7c8798}
