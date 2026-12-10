@@ -1071,6 +1071,7 @@ body.has-pvbar { padding-top: 38px; }
 }
 /* phone showing the computer layout: the whole page is scaled down by the browser,
    so the switch has to be big enough to still tap */
+.site-footer { padding-bottom: 78px; }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
 html.phone-desktop .view-btn::before { font-size: 30px; }
 @media print { .view-box { display: none; } }
