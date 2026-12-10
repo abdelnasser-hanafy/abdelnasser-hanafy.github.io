@@ -7,6 +7,18 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D2340'/%3E%3Ctext x='32' y='44' font-size='30' font-family='sans-serif' font-weight='700' fill='%23E8A33D' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
 <title>الدرس · م. عبد الناصر حنفي</title>
 <link rel="stylesheet" href="assets/css/styles.css">
+<script>
+  /* البوابة: مفيش محتوى من غير جلسة طالب حقيقية */
+  (function () {
+    var ok = false;
+    try { ok = !!localStorage.getItem("abnh.student.session"); } catch (e) {}
+    if (!ok) {
+      var m = document.cookie.match(/(?:^|;\s*)abnh\.student\.session=([^;]*)/);
+      ok = !!m && m[1].length > 2;
+    }
+    if (!ok) location.replace("login.html");
+  })();
+</script>
 </head>
 <body data-page="lesson">
 
@@ -25,10 +37,6 @@
     </nav>
   </div>
 </header>
-
-<div class="preview-bar">
-  <div class="container"><span class="dot"></span> نسخة أولى للمعاينة · الفيديو والشرح والملف هنا مؤقتين</div>
-</div>
 
 <main>
   <div class="container">
@@ -113,7 +121,7 @@
         <p class="latin" dir="ltr" lang="en">Abdelnasser Hanafy</p>
       </div>
       <div>
-        <p class="note">نسخة أولى للمعاينة · المحتوى مؤقت ومش منشور للطلاب.</p>
+        <p class="note">دروس وامتحانات الأحياء والجيولوجيا · الصف الثالث الثانوي.</p>
       </div>
     </div>
   </div>
