@@ -689,7 +689,7 @@
             ? '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
               wrongList.map(function (w) {
                 return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
-                  '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p></div>";
+                  (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') + "</div>";
               }).join("") + "</div>"
             : (pending ? "" : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>')) +
           '<div class="res-stats">' +
@@ -707,8 +707,9 @@
               return '<div class="review-item' + (ok ? "" : " bad") + '">' +
                 '<p class="rq"><span class="rq-num">' + (qi + 1) + "</span>" + esc(q.q) + "</p>" +
                 '<p class="ans">إجابتك: <b class="' + (ok ? "tag-ok" : "tag-bad") + '">' + esc(mineText) + "</b>" +
-                (ok ? " ✓" : " ✕<br>الإجابة الصحيحة: <b>" + esc((q.options || [])[q.correct] || "") + "</b>" +
-                  (q.why ? "<br>" + esc(q.why) : "")) + "</p></div>";
+                (ok ? " ✓" : " ✕" + (((q.options || [])[q.correct]
+                    ? "<br>الإجابة الصحيحة: <b>" + esc(q.options[q.correct]) + "</b>" : "") +
+                    (q.why ? "<br>" + esc(q.why) : ""))) + "</p></div>";
             }).join("") +
           "</div></div>" +
           '<div class="result-actions"><button class="btn btn-blue" type="button" id="again-btn">امتحان تاني</button>' +
