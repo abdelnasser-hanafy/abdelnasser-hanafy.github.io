@@ -1072,7 +1072,7 @@ body.has-pvbar { padding-top: 38px; }
 /* phone showing the computer layout: the whole page is scaled down by the browser,
    so the switch has to be big enough to still tap */
 /* شريط التجربة فوق: سطر التشجيع ينزل تحته (موبايل) */
-@media (max-width: 819px) { body:has(.preview-bar) .qz-alert { top: 40px; } }
+@media (max-width: 819px) { .qz-alert { top: auto; bottom: 66px; } }
 /* room under the footer text so the view switch never sits on it (phones only) */
 @media (max-width: 819px) { .site-footer .row { padding-bottom: 46px; } }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
@@ -1090,7 +1090,7 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
   /* زرار تبديل العرض: شريحة على شمال الهيدر، بعيد عن الفوتر */
   body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; inset-inline-start: auto; inset-inline-end: 20px; }
   /* لو فيه شريط تجربة فوق، الشريحتين ينزلوا تحتيه */
-  body:has(.preview-bar) .qz-alert, body:has(.preview-bar) .view-box { top: 36px; }
+  body.has-pvbar .qz-alert, body.has-pvbar .view-box { top: 47px; }
   /* صفحة الامتحان: مساحة أقل تحت عشان الفوتر يبان كامل */
   body[data-page="open"] .open-wrap { padding-bottom: 24px; }
   body[data-page="open"] .container { max-width: 1040px; }
