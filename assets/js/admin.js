@@ -146,6 +146,7 @@
     var st = $("#save-state");
     if (st && dbOn()) st.textContent = "التعديلات بتتحفظ على السيرفر وتظهر للطلاب";
     if (dbOn()) loadAnnouncements();
+    if (dbOn()) refreshGradeBadge();
   }
 
   $("#logout").addEventListener("click", function () {
@@ -158,7 +159,7 @@
     b.addEventListener("click", function () {
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["content", "exams", "students", "data", "settings"].forEach(function (t) {
+      ["content", "exams", "grade", "students", "data", "settings"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
@@ -166,6 +167,7 @@
         loadStudents(true);
       }
       if (b.getAttribute("data-tab") === "exams") loadExams();
+      if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
       }
@@ -347,30 +349,88 @@
     qPick.lessonId = e.target.value; renderQuestions();
   });
 
+  /* ---------- أنواع الأسئلة ---------- */
+  var QTYPES = { mcq: "اختيار من متعدد", tf: "صح أو خطأ", essay: "مقالي" };
+  function qType(q) { return (q && q.type) || "mcq"; }
+  function blankQ() { return { q: "", options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
+  function setQType(q, t) {
+    q.type = t;
+    q.points = Math.max(1, q.points || 1);
+    if (t === "tf") { q.options = ["صح", "خطأ"]; q.correct = (q.correct === 1 ? 1 : 0); }
+    else if (t === "essay") { q.options = []; q.correct = -1; }
+    else { q.options = ["", "", "", ""]; q.correct = 0; }
+  }
+  function questionCardHTML(q, qi, prefix) {
+    var t = qType(q);
+    var body;
+    if (t === "tf") {
+      body = '<div class="opts-tf">' + ["صح", "خطأ"].map(function (o, oi) {
+        return '<label class="opt-edit tf' + (q.correct === oi ? " correct" : "") + '">' +
+          '<input type="radio" name="' + prefix + 'c' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
+          '<span class="tf-text">' + o + "</span>" +
+          '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+      }).join("") + "</div>" +
+      '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة (اختياري · بيظهر للطالب في المراجعة)">';
+    } else if (t === "essay") {
+      body = '<label class="q-model"><span>الإجابة النموذجية · بتظهر لك وقت التصحيح (اختياري)</span>' +
+        '<textarea class="in-why" data-f="why" rows="3" placeholder="النقاط اللي لازم تكون في إجابة الطالب">' + esc(q.why || "") + "</textarea></label>" +
+        '<p class="q-essay-note">الطالب بيكتب إجابته، وبتوصلك في تاب «التصحيح» تديها درجة.</p>';
+    } else {
+      body = (q.options || []).map(function (o, oi) {
+        return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
+          '<input type="radio" name="' + prefix + 'c' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
+          '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
+          '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+      }).join("") +
+      '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">';
+    }
+    return '<article class="q-edit t-' + t + '" data-q="' + qi + '">' +
+      '<div class="q-edit-head">' +
+        '<span class="ch-badge">' + (qi + 1) + "</span>" +
+        '<input class="in-q" data-f="q" value="' + esc(q.q) + '" placeholder="نص السؤال">' +
+        '<select class="q-type" data-f="type" aria-label="نوع السؤال">' +
+          ["mcq", "tf", "essay"].map(function (k) {
+            return '<option value="' + k + '"' + (t === k ? " selected" : "") + ">" + QTYPES[k] + "</option>";
+          }).join("") +
+        "</select>" +
+        '<label class="q-pts"><input type="number" min="1" max="20" data-f="points" value="' + Math.max(1, q.points || 1) + '" aria-label="درجة السؤال"><span>درجة</span></label>' +
+        '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button>' +
+      "</div>" + body + "</article>";
+  }
+  function qFieldApply(q, card, target) {
+    var f = target.getAttribute("data-f") || (target.getAttribute("data-act") === "q-correct" ? "correct" : "");
+    if (f === "correct") {
+      q.correct = Number(target.value);
+      $$(".opt-edit", card).forEach(function (row, i) {
+        row.classList.toggle("correct", i === q.correct);
+        var tag = row.querySelector(".opt-tag");
+        if (tag) tag.textContent = i === q.correct ? "الصح" : "";
+      });
+      return "correct";
+    }
+    if (f === "q") q.q = target.value;
+    else if (f === "why") q.why = target.value;
+    else if (f === "points") q.points = Math.max(1, Number(target.value) || 1);
+    else if (f === "opt") q.options[Number(target.getAttribute("data-i"))] = target.value;
+    return f;
+  }
+
   function renderQuestions() {
     var box = $("#questions");
     var l = qPick.lessonId ? findLesson(qPick.chapterId, qPick.lessonId) : null;
     if (!l) { box.innerHTML = '<div class="panel"><p>مفيش دروس في الباب ده لسه.</p></div>'; return; }
     l.questions = l.questions || [];
-    box.innerHTML = l.questions.map(function (q, qi) {
-      return '<article class="q-edit" data-q="' + qi + '">' +
-        '<div class="q-edit-head"><span class="ch-badge">' + (qi + 1) + "</span>" +
-          '<input class="in-q" data-f="q" value="' + esc(q.q) + '" placeholder="نص السؤال">' +
-          '<button type="button" class="ic danger" data-act="q-del" title="حذف">✕</button></div>' +
-        q.options.map(function (o, oi) {
-          return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
-            '<input type="radio" name="c' + qi + '" value="' + oi + '" data-act="q-correct"' + (q.correct === oi ? " checked" : "") + '>' +
-            '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
-            '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
-        }).join("") +
-        '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">' +
-      "</article>";
-    }).join("") + '<button type="button" class="add-lesson" id="add-question">+ إضافة سؤال</button>';
+    box.innerHTML = l.questions.map(function (q, qi) { return questionCardHTML(q, qi, "lq"); }).join("") +
+      '<button type="button" class="add-lesson" id="add-question">+ إضافة سؤال</button>' +
+      '<p class="q-type-hint">تقدر تخلط الأنواع في نفس الامتحان: اختيار من متعدد، صح أو خطأ، وسؤال مقالي بيتصحح بإيدك.</p>';
 
-    box.addEventListener("change", onQuestionChange);
-    box.addEventListener("click", onQuestionClick);
+    if (!box.__bound) {
+      box.__bound = true;
+      box.addEventListener("change", onQuestionChange);
+      box.addEventListener("click", onQuestionClick);
+    }
     $("#add-question").addEventListener("click", function () {
-      l.questions.push({ q: "", options: ["", "", "", ""], correct: 0, why: "" });
+      l.questions.push(blankQ());
       persist(); renderQuestions();
     });
     renderOpenPanel();
@@ -440,7 +500,7 @@
     EM.data = d;
     var box = $("#exam-editor");
     box.hidden = false;
-    var qs = d.questions && d.questions.length ? d.questions : [{ q: "", options: ["", "", "", ""], correct: 0, why: "" }];
+    var qs = d.questions && d.questions.length ? d.questions : [blankQ()];
     d.questions = qs;
     var lessonOpts = '<option value="">بدون درس</option>' + state.chapters.map(function (c) {
       return (c.lessons || []).map(function (l) {
@@ -492,7 +552,7 @@
       if (on) paintStudentPicker();
     });
     $("#ex-add-q").addEventListener("click", function () {
-      EM.data.questions.push({ q: "", options: ["", "", "", ""], correct: 0, why: "" });
+      EM.data.questions.push(blankQ());
       renderExamQuestions();
     });
     $("#exam-save").addEventListener("click", saveExam);
@@ -504,38 +564,16 @@
     var box = $("#ex-q-list");
     if (!box) return;
     var qs = EM.data.questions;
-    box.innerHTML = qs.map(function (q, qi) {
-      return '<article class="q-edit" data-q="' + qi + '">' +
-        '<div class="q-edit-head"><span class="ch-badge">' + (qi + 1) + "</span>" +
-          '<input class="in-q" data-f="q" value="' + esc(q.q) + '" placeholder="نص السؤال">' +
-          '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button></div>' +
-        q.options.map(function (o, oi) {
-          return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
-            '<input type="radio" name="ec' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
-            '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
-            '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
-        }).join("") +
-        '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">' +
-        "</article>";
-    }).join("");
+    box.innerHTML = qs.map(function (q, qi) { return questionCardHTML(q, qi, "ex"); }).join("") +
+      '<p class="q-type-hint">كل سؤال تختار نوعه: اختيار من متعدد، صح أو خطأ، أو مقالي. المقالي بيتصحح من تاب «التصحيح».</p>';
     $("#ex-q-count").textContent = qs.length;
     box.onchange = function (e) {
       var card = e.target.closest(".q-edit");
       if (!card) return;
       var q = EM.data.questions[Number(card.getAttribute("data-q"))];
-      var f = e.target.getAttribute("data-f");
-      if (f === "correct") {
-        q.correct = Number(e.target.value);
-        Array.prototype.forEach.call(card.querySelectorAll(".opt-edit"), function (row, i) {
-          row.classList.toggle("correct", i === q.correct);
-          var tag = row.querySelector(".opt-tag");
-          if (tag) tag.textContent = i === q.correct ? "الصح" : "";
-        });
-        return;
-      }
-      if (f === "q") q.q = e.target.value;
-      else if (f === "why") q.why = e.target.value;
-      else if (f === "opt") q.options[Number(e.target.getAttribute("data-i"))] = e.target.value;
+      if (!q) return;
+      if (e.target.getAttribute("data-f") === "type") { setQType(q, e.target.value); renderExamQuestions(); return; }
+      qFieldApply(q, card, e.target);
     };
     box.onclick = function (e) {
       var b = e.target.closest("[data-f='del']");
@@ -593,8 +631,21 @@
     var hint = $("#exam-hint");
     var title = ($("#ex-title").value || "").trim();
     if (!title) title = autoExamTitle();
-    var qs = (d.questions || []).filter(function (q) { return (q.q || "").trim() && (q.options || []).filter(function (o) { return (o || "").trim(); }).length >= 2; });
-    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل بإجابتين."; hint.classList.add("show"); return; }
+    var qs = (d.questions || []).filter(function (q) {
+      if (!(q.q || "").trim()) return false;
+      var t = qType(q);
+      if (t === "essay" || t === "tf") return true;
+      return (q.options || []).filter(function (o) { return (o || "").trim(); }).length >= 2;
+    }).map(function (q) {
+      var t = qType(q);
+      return {
+        q: q.q, type: t, points: Math.max(1, q.points || 1),
+        options: t === "essay" ? [] : (t === "tf" ? ["صح", "خطأ"] : q.options),
+        correct: t === "essay" ? -1 : (t === "tf" ? (q.correct === 1 ? 1 : 0) : Number(q.correct) || 0),
+        why: q.why || ""
+      };
+    });
+    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return; }
     var payload = {
       id: d.id || "", title: title, note: ($("#ex-note").value || "").trim(),
       lesson_id: $("#ex-lesson").value || "",
@@ -792,26 +843,19 @@
     var card = e.target.closest(".q-edit");
     if (!card) return;
     var q = l.questions[Number(card.getAttribute("data-q"))];
-    var f = e.target.getAttribute("data-f");
-    if (e.target.getAttribute("data-act") === "q-correct") {
-      q.correct = Number(e.target.value);
-      // تحديث العلامة في المكان من غير إعادة رسم (عشان الكتابة اللي في النص ما تضيعش)
-      $$(".opt-edit", card).forEach(function (row, i) {
-        row.classList.toggle("correct", i === q.correct);
-        var tag = row.querySelector(".opt-tag");
-        if (tag) tag.textContent = i === q.correct ? "الصح" : "";
-      });
+    if (!q) return;
+    if (e.target.getAttribute("data-f") === "type") {
+      setQType(q, e.target.value);
       persist();
+      renderQuestions();
       return;
     }
-    if (f === "q") q.q = e.target.value;
-    else if (f === "why") q.why = e.target.value;
-    else if (f === "opt") q.options[Number(e.target.getAttribute("data-i"))] = e.target.value;
+    qFieldApply(q, card, e.target);
     persist();
   }
 
   function onQuestionClick(e) {
-    var b = e.target.closest("[data-act='q-del']");
+    var b = e.target.closest("[data-act='q-del'],[data-f='del']");
     if (!b) return;
     var l = findLesson(qPick.chapterId, qPick.lessonId);
     var card = e.target.closest(".q-edit");
@@ -859,6 +903,71 @@
     persist("رجعنا النسخة الأصلية");
     renderChapters(); fillPickers(); renderQuestions();
   });
+
+  /* ---------- تصحيح المقالي ---------- */
+  function refreshGradeBadge() {
+    if (!dbOn()) return;
+    window.REMOTE.adminPendingEssays(DB.pw).then(function (rows) {
+      paintGradeBadge((rows || []).length);
+    }).catch(function () {});
+  }
+  function paintGradeBadge(n) {
+    var b = $("#grade-badge");
+    if (!b) return;
+    b.textContent = n;
+    b.hidden = !n;
+  }
+  function loadGrading() {
+    var box = $("#grade-list");
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = '<div class="panel"><p>التصحيح محتاج اتصال بالسيرفر.</p></div>'; return; }
+    box.innerHTML = '<p class="muted">بنجيب الإجابات…</p>';
+    window.REMOTE.adminPendingEssays(DB.pw).then(function (rows) {
+      rows = rows || [];
+      paintGradeBadge(rows.length);
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-grade"><div class="eg-ic">' + "✓" + "</div>" +
+          "<h3>مفيش إجابات مستنية التصحيح</h3>" +
+          "<p>أول ما طالب يسلّم سؤال مقالي، هتلاقيه هنا وبتديه درجة.</p></div>";
+        return;
+      }
+      box.innerHTML = rows.map(function (r, i) {
+        return '<article class="grade-card" data-i="' + i + '">' +
+          '<div class="gc-top"><div class="gc-who"><b>' + esc(r.who) + "</b>" +
+            (r.code ? ' <span class="gc-code" dir="ltr">' + esc(r.code) + "</span>" : "") +
+            '<p class="gc-meta">' + esc(r.title) + " · سؤال " + (r.index + 1) + " · " + esc(fmtWhen(r.at)) + "</p></div>" +
+            '<span class="gc-max" dir="ltr">' + r.points + " درجة</span></div>" +
+          '<p class="gc-q">' + esc(r.question) + "</p>" +
+          '<div class="gc-answer">' + esc(r.text) + "</div>" +
+          '<div class="gc-form">' +
+            '<label class="gc-score"><span>الدرجة من ' + r.points + "</span>" +
+              '<input type="number" min="0" max="' + r.points + '" value="' + r.points + '" dir="ltr"></label>' +
+            '<input type="text" class="gc-note" placeholder="ملاحظة للطالب (اختياري)">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-grade="save">حفظ الدرجة</button>' +
+          "</div></article>";
+      }).join("");
+      box.onclick = function (e) {
+        var b = e.target.closest("[data-grade='save']");
+        if (!b) return;
+        var card = b.closest(".grade-card");
+        var r = rows[Number(card.getAttribute("data-i"))];
+        var sc = Number(card.querySelector(".gc-score input").value) || 0;
+        var note = (card.querySelector(".gc-note").value || "").trim();
+        b.disabled = true; b.textContent = "بنحفظ…";
+        window.REMOTE.adminGradeEssay(DB.pw, r.kind, r.row, r.index, sc, note).then(function (res) {
+          if (!res || !res.ok) { b.disabled = false; b.textContent = "حفظ الدرجة"; toast("مقدرناش نحفظ"); return; }
+          card.classList.add("graded");
+          card.querySelector(".gc-form").innerHTML = '<p class="gc-done">' + "✓" + " اتصححت · الدرجة " +
+            '<b dir="ltr">' + res.score + " / " + res.total + "</b>" +
+            (res.pending ? " · فاضل " + res.pending : "") + "</p>";
+          toast("اتحفظت الدرجة");
+          paintGradeBadge(box.querySelectorAll(".grade-card:not(.graded)").length);
+        }).catch(function () {
+          b.disabled = false; b.textContent = "حفظ الدرجة"; toast("مقدرناش نحفظ");
+        });
+      };
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الإجابات.</p>'; });
+  }
 
   function renderSchema() {
     var sample = {
