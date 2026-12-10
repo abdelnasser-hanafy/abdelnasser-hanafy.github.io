@@ -54,6 +54,7 @@
             lessons: les.filter(function (l) { return l.chapter_id === ch.id; }).map(function (l) {
               return {
                 id: l.id, title: l.title, minutes: l.minutes || 15,
+                open: !!l.open_exam, askName: l.ask_name !== false,
                 summary: l.summary || "", body: l.body || [], points: l.points || [],
                 video: { provider: l.video_provider || "youtube", id: l.video_id || "" },
                 file: { url: l.file_url || "" },
@@ -172,5 +173,34 @@
     return rpc("save_result", {
       p_code: code, p_lesson: lessonId, p_score: score, p_total: total, p_answers: answers
     });
+  };
+
+  /* ---------- الامتحان المفتوح ---------- */
+  REMOTE.openExamGet = function (lessonId) {
+    return rpc("open_exam_get", { p_lesson: lessonId }).then(function (r) { return r || {}; });
+  };
+  REMOTE.openExamStart = function (lessonId, name, group) {
+    return rpc("open_exam_start", { p_lesson: lessonId, p_name: name || "", p_group: group || "" }).then(function (r) { return r || {}; });
+  };
+  REMOTE.openExamCheck = function (attempt, index, choice) {
+    return rpc("open_exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
+  };
+  REMOTE.openExamSubmit = function (attempt, answers) {
+    return rpc("open_exam_submit", { p_attempt: attempt, p_answers: answers }).then(function (r) { return r || {}; });
+  };
+  REMOTE.setOpenExam = function (pw, lessonId, on, askName) {
+    return rpc("admin_set_open_exam", { p_password: pw, p_lesson: lessonId, p_open: !!on, p_ask_name: askName !== false });
+  };
+  REMOTE.openResults = function (pw, limit) {
+    return rpc("admin_open_results", { p_password: pw, p_limit: limit || 200 });
+  };
+  REMOTE.openCounts = function (pw) {
+    return rpc("admin_open_counts", { p_password: pw });
+  };
+  REMOTE.deleteOpenResult = function (pw, id) {
+    return rpc("admin_delete_open_result", { p_password: pw, p_id: id });
+  };
+  REMOTE.clearOpenResults = function (pw, lessonId) {
+    return rpc("admin_clear_open_results", { p_password: pw, p_lesson: lessonId || null });
   };
 })();
