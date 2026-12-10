@@ -468,7 +468,7 @@
         var chips = [
           '<span class="em-chip ' + (e.access_mode === "anyone" ? "on" : "") + '">' + (MODES[e.access_mode] || e.access_mode) + "</span>",
           '<span class="em-chip">' + (e.questions === 1 ? "سؤال واحد" : e.questions + " أسئلة") + "</span>",
-          '<span class="em-chip">' + e.duration + " دقيقة</span>",
+          '<span class="em-chip">' + window.durText(e.duration) + "</span>",
           '<span class="em-chip">' + e.attempts + " نتيجة</span>"
         ].join("");
         if (e.opens_at || e.closes_at) chips += '<span class="em-chip">' + (e.opens_at ? "من " + fmtWhen(e.opens_at) : "") + (e.closes_at ? " · لـ " + fmtWhen(e.closes_at) : "") + "</span>";
@@ -510,7 +510,7 @@
       '<p class="em-hint em-hint-top">الاسم بيتنزّل لوحده بالترتيب (الامتحان الأول، التاني، التالت…). غيّره لو عايز اسم تاني.</p>' +
       '<label class="field"><span>وصف قصير (يظهر للطالب تحت الاسم)</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"></label>' +
       '<div class="em-grid">' +
-        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="300" value="' + (d.duration || 15) + '"></label>' +
+        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="300" value="' + (d.duration || 15) + '"><i class="hint" id="ex-duration-hint"></i></label>' +
         '<label class="field"><span>يفتح</span><input type="datetime-local" id="ex-opens" value="' + fmtLocal(d.opens_at) + '"></label>' +
         '<label class="field"><span>يقفل</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"></label>' +
       "</div>" +
@@ -540,6 +540,8 @@
 
     renderExamQuestions();
     paintStudentPicker();
+    paintDurationHint();
+    $("#ex-duration").addEventListener("input", paintDurationHint);
     $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
     $("#ex-mode").addEventListener("change", function (e) {
       var on = e.target.value === "selected";
@@ -553,6 +555,13 @@
     $("#exam-save").addEventListener("click", saveExam);
     if (d.id) loadExamAttempts(d.id);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function paintDurationHint() {
+    var el = $("#ex-duration"), h = $("#ex-duration-hint");
+    if (!el || !h) return;
+    var v = Number(el.value) || 0;
+    h.textContent = v ? "= " + window.durText(v) : "";
   }
 
   function renderExamQuestions() {
