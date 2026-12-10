@@ -424,6 +424,16 @@
     else if (t === "essay") { q.options = []; q.correct = -1; }
     else { q.options = ["", "", "", ""]; q.correct = 0; }
   }
+  function answerSelectHTML(q) {
+    var letters = ["أ", "ب", "ج", "د", "هـ", "و"];
+    var opts = '<option value="-1"' + (!(q.correct >= 0) ? " selected" : "") + '>الإجابة الصحيحة: لسه محددة</option>';
+    (q.options || []).forEach(function (o, i) {
+      var lab = (q.type === "tf") ? (i === 0 ? "صح" : "خطأ") : (letters[i] || String(i + 1));
+      opts += '<option value="' + i + '"' + (q.correct === i ? " selected" : "") + ">الصح: " + lab + "</option>";
+    });
+    return '<select class="q-ans" data-f="correct" aria-label="الإجابة الصحيحة">' + opts + "</select>";
+  }
+
   function questionCardHTML(q, qi, prefix) {
     var t = qType(q);
     var body;
@@ -462,6 +472,7 @@
           }).join("") +
         "</select>" +
         '<label class="q-pts"><input type="number" min="1" max="20" data-f="points" value="' + Math.max(1, q.points || 1) + '" aria-label="درجة السؤال"><span>درجة</span></label>' +
+        (t === "essay" ? "" : answerSelectHTML(q)) +
         '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button>' +
       "</div>" + imgBox + body + "</article>";
   }
@@ -469,6 +480,8 @@
     var f = target.getAttribute("data-f") || (target.getAttribute("data-act") === "q-correct" ? "correct" : "");
     if (f === "correct") {
       q.correct = Number(target.value);
+      var ansSel = card.querySelector("select[data-f='correct']");
+      if (ansSel) ansSel.value = String(q.correct);
       $$(".opt-edit", card).forEach(function (row, i) {
         row.classList.toggle("correct", i === q.correct);
         var tag = row.querySelector(".opt-tag");
@@ -655,13 +668,26 @@
     fr.readAsDataURL(file);
   }
 
+  function paintMissing() {
+    var el = $("#ex-q-missing");
+    if (!el || !EM.data) return;
+    var qs = EM.data.questions || [];
+    var miss = qs.filter(function (q) { return (q.type || "mcq") !== "essay" && !(q.correct >= 0); }).length;
+    el.className = "q-missing" + (miss ? "" : " ok");
+    el.textContent = miss
+      ? "فاضل " + miss + " سؤال من غير إجابة صح — اختارها من القائمة اللي في أول كل سؤال"
+      : "كل الأسئلة ليها إجابة صح ✓";
+  }
+
   function renderExamQuestions() {
     var box = $("#ex-q-list");
     if (!box) return;
     var qs = EM.data.questions;
-    box.innerHTML = qs.map(function (q, qi) { return questionCardHTML(q, qi, "ex"); }).join("") +
+    box.innerHTML = '<div class="q-missing" id="ex-q-missing"></div>' +
+      qs.map(function (q, qi) { return questionCardHTML(q, qi, "ex"); }).join("") +
       '<p class="q-type-hint">كل سؤال تختار نوعه: اختيار من متعدد، صح أو خطأ، أو مقالي. المقالي بيتصحح من تاب «التصحيح».</p>';
     $("#ex-q-count").textContent = qs.length;
+    paintMissing();
     box.onchange = function (e) {
       var card = e.target.closest(".q-edit");
       if (!card) return;
@@ -677,6 +703,7 @@
       }
       if (e.target.getAttribute("data-f") === "type") { setQType(q, e.target.value); renderExamQuestions(); return; }
       qFieldApply(q, card, e.target);
+      paintMissing();
     };
     box.onclick = function (e) {
       var del = e.target.closest("[data-f='img-del']");
