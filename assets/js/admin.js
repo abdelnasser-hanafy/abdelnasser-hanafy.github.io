@@ -195,7 +195,7 @@
             return '<div class="l-row" data-l="' + l.id + '">' +
               '<span class="l-num">' + (li + 1) + "</span>" +
               '<input class="in-lesson" data-act="l-title" value="' + esc(l.title) + '" aria-label="اسم الدرس">' +
-              '<span class="l-meta">' + (l.minutes || 0) + " د · " + ((l.questions || []).length) + " سؤال" +
+              '<span class="l-meta">' + (l.minutes || 0) + " د" +
                 (l.video && l.video.id ? ' · <b class="ok">فيديو</b>' : ' · <b class="miss">مفيش فيديو</b>') + "</span>" +
               '<span class="l-tools">' +
                 '<button type="button" class="ic" data-act="l-up" title="أعلى">↑</button>' +
