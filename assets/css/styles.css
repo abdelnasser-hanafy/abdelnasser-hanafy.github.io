@@ -1032,3 +1032,8 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 .les-fig img{display:block;width:100%;height:auto}
 .qz-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .qz-finish{margin-inline-start:auto;font-size:14px}
+
+/* expired attempt banner */
+.res-expired { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff4e5;
+  border: 1px solid #f3c98b; color: #6b4a12; font-size: 15px; line-height: 1.7; }
+.res-expired b { color: #8a5a00; }
