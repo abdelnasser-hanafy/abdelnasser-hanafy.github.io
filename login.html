@@ -87,6 +87,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/remote.js"></script>
+<script src="assets/js/cheers.js"></script>
 <script src="assets/js/student-auth.js"></script>
 <script>
 (function () {
@@ -145,11 +146,15 @@
       });
       var all = exams.concat(lessons);
       if (!all.length) {
-        body.innerHTML = '<div class="eol-empty">' +
-          '<span class="eol-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg></span>' +
-          '<b>مفيش امتحان النهارده</b>' +
-          '<p>لسه مفيش امتحان متاح. أول ما المعلّم ينزّل امتحان، هتلاقيه هنا على طول.</p>' +
-          '<span class="eol-empty-slogan">الأحياء سهلة… متصعبهاش</span></div>';
+        var C = window.CHEERS || {};
+        body.innerHTML = '<div class="cheer-empty">' +
+          '<p class="ce-eyebrow">الامتحانات</p>' +
+          '<p class="ce-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>' +
+          '<p class="ce-line">' + esc(C.pick ? C.pick(C.idle || [""]) : "") + '</p>' +
+          '<p class="ce-sub">أول ما المعلّم ينزّل امتحان، هتلاقيه هنا.</p>' +
+          '<button class="btn btn-line btn-sm ce-retry" type="button">حدّث الصفحة</button></div>';
+        var rb = body.querySelector(".ce-retry");
+        if (rb) rb.addEventListener("click", function () { location.reload(); });
         return;
       }
       body.innerHTML = all.map(function (x) {
