@@ -902,3 +902,52 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 
 /* تنويه الاسم التلقائي للامتحان */
 .em-hint-top{margin:-4px 0 12px;font-size:11.5px;color:var(--muted);line-height:1.7}
+
+/* ---------- شعار الاسم (wordmark) ---------- */
+.brand-mark.wordmark{width:auto;height:auto;min-height:38px;padding:0 13px;border-radius:12px;
+  display:inline-flex;align-items:center;gap:9px;white-space:nowrap;padding-top:0;
+  background:linear-gradient(150deg,#194571,#0E2744);border:1px solid rgba(232,163,61,.5);
+  box-shadow:inset 0 0 0 1px rgba(232,163,61,.16),0 10px 22px -18px rgba(0,0,0,.9)}
+.brand-mark.wordmark b{font-size:13.5px;font-weight:900;line-height:1.1;letter-spacing:0;
+  background:linear-gradient(180deg,#FDE9C6,#E8A33D 58%,#CB8A2B);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.brand-mark.wordmark i{position:relative;display:block;flex:0 0 auto;width:13px;height:1px;
+  background:linear-gradient(90deg,rgba(232,163,61,0),#E8A33D)}
+.brand-mark.wordmark i:last-child{background:linear-gradient(90deg,#E8A33D,rgba(232,163,61,0))}
+.brand-mark.wordmark i::after{content:"";position:absolute;top:-2px;width:5px;height:5px;
+  background:#E8A33D;transform:rotate(45deg)}
+.brand-mark.wordmark i:first-child::after{left:-1px}
+.brand-mark.wordmark i:last-child::after{right:-1px}
+.brand-mark.big.wordmark{margin:0 auto;padding:13px 20px;min-height:0;border-radius:18px;gap:12px;
+  background:linear-gradient(150deg,#16406C,#0C2138);
+  box-shadow:inset 0 0 0 1px rgba(232,163,61,.22),0 20px 44px -26px rgba(13,35,64,.9)}
+.brand-mark.big.wordmark b{font-size:20px;letter-spacing:.01em}
+.brand-mark.big.wordmark i{width:22px}
+@media (max-width:430px){
+  .brand-mark.wordmark{padding:0 10px;gap:6px;min-height:34px}
+  .brand-mark.wordmark b{font-size:12px}
+  .brand-mark.wordmark i{width:8px}
+  .brand-mark.big.wordmark b{font-size:17.5px}
+  .brand-mark.big.wordmark i{width:16px}
+}
+
+/* ---------- اللوجو ---------- */
+.logo-mark{flex:0 0 auto;display:block;width:36px;height:36px;border-radius:11px;
+  box-shadow:0 10px 20px -14px rgba(0,0,0,.85)}
+.logo-mark svg{display:block;width:100%;height:100%}
+.logo-mark.big{width:64px;height:64px;border-radius:19px;margin:0 auto;
+  box-shadow:0 20px 38px -22px rgba(13,35,64,.9)}
+.brand-text .name{background:linear-gradient(180deg,#FDE9C6,#E8A33D 60%,#CB8A2B);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+  font-weight:900;letter-spacing:.01em;font-size:14.5px}
+.entry-card .logo-name,.logo-name{font-size:22px;margin:14px 0 4px;line-height:1.35;font-weight:900;
+  background:linear-gradient(180deg,#1B4C7E,#0D2340 70%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.entry-card .logo-name{background:linear-gradient(180deg,#FBE3B4,#E8A33D 58%,#C8852A);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+@media (max-width:430px){
+  .logo-mark{width:32px;height:32px;border-radius:10px}
+  .logo-mark.big{width:56px;height:56px;border-radius:17px}
+  .brand-text .name{font-size:12.5px}
+  .entry-card .logo-name{font-size:19px}
+}
