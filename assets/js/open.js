@@ -528,18 +528,24 @@
         b.classList.toggle("is-picked", Number(b.getAttribute("data-oi")) === oi);
       });
       var check = kind === "exam" ? window.REMOTE.examCheck : window.REMOTE.openExamCheck;
+      var qi = cur;
       if (!check || cfg.show_feedback === false) {
-        if (cur < questions.length - 1) setTimeout(function () { if (answers[cur] !== null) { cur++; paint(); } }, 220);
+        if (qi < questions.length - 1) setTimeout(function () { if (cur === qi && answers[qi] !== null) { cur++; paint(); } }, 220);
         return;
       }
-      check(attempt, cur, oi).then(function (r) {
-        if (!r || !r.ok) { if (cur < questions.length - 1) { cur++; paint(); } return; }
-        fb[cur] = r;
-        paint(false);
-        var f = stage.querySelector(".qz-fb");
-        if (f) f.classList.add("pop");
+      check(attempt, qi, oi).then(function (r) {
+        if (!r || !r.ok) {
+          if (cur === qi && qi < questions.length - 1) { cur++; paint(); }
+          return;
+        }
+        fb[qi] = r;
+        if (cur === qi) {
+          paint(false);
+          var f = stage.querySelector(".qz-fb");
+          if (f) f.classList.add("pop");
+        }
       }).catch(function () {
-        if (cur < questions.length - 1) { cur++; paint(); }
+        if (cur === qi && qi < questions.length - 1) { cur++; paint(); }
       });
     });
 
