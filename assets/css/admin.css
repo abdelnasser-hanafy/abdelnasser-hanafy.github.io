@@ -347,3 +347,8 @@ body[data-page="admin"]{background:#F2F5F9}
 
 /* تلميح تحت خانة المدة */
 .field .hint{display:block;margin-top:5px;font-size:12px;font-style:normal;color:#7c8798}
+
+/* قايمة المجموعات في لوحة التحكم */
+.groups-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.grp-row{display:flex;gap:6px;align-items:center}
+.grp-row .grp-name{flex:1;min-width:0}
