@@ -18,12 +18,12 @@
     <p class="auth-sub">منصة الأحياء والجيولوجيا · الصف الثالث الثانوي</p>
     <p class="entry-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>
     <div class="entry-choices">
-      <button type="button" class="entry-btn student" id="entry-student">
+      <button type="button" class="entry-btn student is-soon" id="entry-student" disabled aria-disabled="true">
         <span class="entry-ic" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
         </span>
         <span class="entry-txt"><b>أنا طالب</b><small>دخول بكود الطالب</small></span>
-        <span class="entry-arrow" aria-hidden="true">‹</span>
+        <span class="entry-soon">قريبًا</span>
       </button>
       <button type="button" class="entry-btn openex" id="entry-open">
         <span class="entry-ic" aria-hidden="true">
@@ -32,13 +32,6 @@
         <span class="entry-txt"><b>ادخل على الامتحان</b><small>اختار الامتحان وابدأ باسمك</small></span>
         <span class="entry-arrow" aria-hidden="true">‹</span>
       </button>
-      <a class="entry-btn teacher" href="admin.html">
-        <span class="entry-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 4v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V7l7-4z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg>
-        </span>
-        <span class="entry-txt"><b>أنا المعلّم</b><small>لوحة التحكم بكلمة السر</small></span>
-        <span class="entry-arrow" aria-hidden="true">‹</span>
-      </a>
     </div>
     <div class="entry-openlist" id="entry-openlist" hidden>
       <div class="eol-head">
@@ -123,7 +116,7 @@
     entry.hidden = false; gate.hidden = true;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  if ($("#entry-student")) $("#entry-student").addEventListener("click", openGate);
+  /* زرار الطالب متوقف لحد ما حساب الطالب يتفتح */
 
   /* الامتحانات المفتوحة: قايمة من غير كود */
   function paintOpenExams() {
