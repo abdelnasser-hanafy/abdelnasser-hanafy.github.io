@@ -363,6 +363,112 @@
       l.questions.push({ q: "", options: ["", "", "", ""], correct: 0, why: "" });
       persist(); renderQuestions();
     });
+    renderOpenPanel();
+  }
+
+  /* ---------- الامتحان المفتوح ---------- */
+  function openLinkFor(lessonId) {
+    try { return new URL("open.html?l=" + encodeURIComponent(lessonId), location.href).href; }
+    catch (e) { return "open.html?l=" + lessonId; }
+  }
+  function renderOpenPanel() {
+    var panel = $("#open-exam");
+    if (!panel) return;
+    var l = qPick.lessonId ? findLesson(qPick.chapterId, qPick.lessonId) : null;
+    var toggle = $("#open-toggle"), state = $("#open-state"), row = $("#open-link-row");
+    var listBox = $("#open-attempts");
+    if (!l) { panel.hidden = true; return; }
+    panel.hidden = false;
+    toggle.checked = !!l.open;
+    state.textContent = l.open ? "مفتوح" : "مقفول";
+    state.classList.toggle("on", !!l.open);
+    if (l.open) {
+      row.hidden = false;
+      $("#open-link").value = openLinkFor(l.id);
+      $("#open-visit").href = openLinkFor(l.id);
+    } else {
+      row.hidden = true;
+      $("#open-link").value = "";
+    }
+    if (!dbOn()) {
+      listBox.innerHTML = '<p class="muted">المحاولات بتظهر بعد ما اللوحة تتصل بالسيرفر.</p>';
+      return;
+    }
+    listBox.innerHTML = '<p class="muted">بنجيب المحاولات…</p>';
+    window.REMOTE.openResults(DB.pw, 300).then(function (rows) {
+      rows = (rows || []).filter(function (r) { return r.lesson_id === l.id; });
+      if (!rows.length) {
+        listBox.innerHTML = '<div class="open-attempts-head"><h4>محاولات الامتحان المفتوح</h4>' +
+          '<span class="pill-empty">مفيش محاولات لسه</span></div>' +
+          '<p class="muted">أول ما حد يفتح اللينك ويحل، محاولته تظهر هنا.</p>';
+        return;
+      }
+      var done = rows.filter(function (r) { return r.done; });
+      var avg = done.length ? Math.round(done.reduce(function (a, r) { return a + (r.total ? (r.score / r.total) * 100 : 0); }, 0) / done.length) : 0;
+      listBox.innerHTML = '<div class="open-attempts-head"><h4>محاولات الامتحان المفتوح <span class="cnt" dir="ltr">' + rows.length + "</span></h4>" +
+        (done.length ? '<span class="pill-empty">متوسط ' + avg + "% · " + done.length + " مسلّمة</span>" : "") +
+        '<button class="btn btn-line btn-sm" type="button" id="open-clear">مسح محاولات الدرس</button></div>' +
+        '<div class="oa-scroll"><table class="oa-table"><thead><tr>' +
+          "<th>الاسم</th><th>المجموعة</th><th>الدرجة</th><th>بدأ</th><th>سلّم</th><th>المدة</th><th></th>" +
+        "</tr></thead><tbody>" + rows.map(function (r) {
+          var scoreCell = r.done ? '<b dir="ltr">' + r.score + " / " + r.total + "</b>" : '<span class="tag-open">ما سلّمش</span>';
+          return '<tr data-id="' + r.id + '">' +
+            '<td data-label="الاسم">' + esc(r.name || "—") + "</td>" +
+            '<td data-label="المجموعة">' + esc(r.group_name || "—") + "</td>" +
+            '<td data-label="الدرجة">' + scoreCell + "</td>" +
+            '<td data-label="بدأ">' + fmtWhen(r.started_at) + "</td>" +
+            '<td data-label="سلّم">' + (r.done ? fmtWhen(r.submitted_at) : "—") + "</td>" +
+            '<td data-label="المدة">' + (r.seconds === null || r.seconds === undefined ? "—" : fmtDur(r.seconds)) + "</td>" +
+            '<td><button type="button" class="ic danger" data-oa="del" title="حذف المحاولة">✕ حذف</button></td></tr>';
+        }).join("") + "</tbody></table></div>";
+
+      $("#open-clear").addEventListener("click", function () {
+        if (!confirm("تمسح كل محاولات الامتحان المفتوح للدرس ده؟")) return;
+        window.REMOTE.clearOpenResults(DB.pw, l.id).then(function () { toast("اتمسحت المحاولات"); renderOpenPanel(); })
+          .catch(function () { toast("مقدرناش نمسح المحاولات"); });
+      });
+      listBox.querySelectorAll("[data-oa='del']").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var tr = b.closest("tr"), id = tr.getAttribute("data-id");
+          if (!confirm("تحذف المحاولة دي؟")) return;
+          window.REMOTE.deleteOpenResult(DB.pw, id).then(function () { tr.remove(); toast("اتحذفت المحاولة"); })
+            .catch(function () { toast("مقدرناش نحذف المحاولة"); });
+        });
+      });
+    }).catch(function () {
+      listBox.innerHTML = '<p class="muted">مقدرناش نجيب المحاولات دلوقتي.</p>';
+    });
+  }
+
+  if ($("#open-toggle")) {
+    $("#open-toggle").addEventListener("change", function (e) {
+      var l = qPick.lessonId ? findLesson(qPick.chapterId, qPick.lessonId) : null;
+      if (!l) return;
+      var on = e.target.checked;
+      l.open = on;
+      $("#open-state").textContent = on ? "مفتوح" : "مقفول";
+      $("#open-state").classList.toggle("on", on);
+      if (on) { $("#open-link-row").hidden = false; $("#open-link").value = openLinkFor(l.id); $("#open-visit").href = openLinkFor(l.id); }
+      else { $("#open-link-row").hidden = true; $("#open-link").value = ""; }
+      if (!dbOn()) { toast("محتاج اتصال بالسيرفر عشان التغيير يتحفظ"); return; }
+      window.REMOTE.setOpenExam(DB.pw, l.id, on, true).then(function () {
+        toast(on ? "الامتحان المفتوح اتشغّل" : "الامتحان المفتوح اتقفل");
+      }).catch(function () {
+        l.open = !on; e.target.checked = !on;
+        $("#open-state").textContent = l.open ? "مفتوح" : "مقفول";
+        $("#open-state").classList.toggle("on", !!l.open);
+        $("#open-link-row").hidden = !l.open;
+        toast("مقدرناش نحفظ التغيير");
+      });
+    });
+    $("#open-copy").addEventListener("click", function () {
+      var inp = $("#open-link");
+      if (!inp.value) return;
+      var done = function () { toast("اتنسخ اللينك"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(inp.value).then(done).catch(function () { inp.select(); document.execCommand("copy"); done(); });
+      } else { inp.select(); document.execCommand("copy"); done(); }
+    });
   }
 
   function onQuestionChange(e) {
@@ -736,8 +842,24 @@
           data.push([i + 1, r.code, r.student || "", r.chapter || "", r.lesson || "", r.score, r.total, fmtWhen(r.at)]);
         });
         if (!rows.length) data.push(["—", "", "", "", "", "", "", ""]);
-        window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([{ name: "الدرجات", rows: data }]));
-        toast(rows.length ? "اتنزّل ملف الدرجات" : "مفيش درجات لسه، نزّلنا ملف فاضي");
+        var openRows = [["م", "الاسم", "المجموعة", "الباب", "الدرس", "الدرجة", "من", "وقت البدء", "وقت التسليم", "المدة"]];
+        window.REMOTE.openResults(DB.pw, 2000).then(function (o) {
+          (o || []).forEach(function (r, i) {
+            openRows.push([i + 1, r.name || "", r.group_name || "", r.chapter || "", r.lesson || "",
+              r.done ? r.score : "", r.done ? r.total : "", fmtWhen(r.started_at),
+              r.done ? fmtWhen(r.submitted_at) : "ما سلّمش",
+              (r.seconds === null || r.seconds === undefined) ? "" : fmtDur(r.seconds)]);
+          });
+          if (openRows.length === 1) openRows.push(["—", "", "", "", "", "", "", "", "", ""]);
+          window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([
+            { name: "الدرجات", rows: data },
+            { name: "امتحانات مفتوحة", rows: openRows }
+          ]));
+          toast(rows.length || openRows.length > 1 ? "اتنزّل ملف الدرجات" : "مفيش درجات لسه، نزّلنا ملف فاضي");
+        }).catch(function () {
+          window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([{ name: "الدرجات", rows: data }]));
+          toast("اتنزّل ملف الدرجات");
+        });
       }).catch(function () { toast("مقدرناش ننزّل الدرجات"); });
     });
 
