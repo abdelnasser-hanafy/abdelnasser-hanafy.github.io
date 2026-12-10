@@ -13,7 +13,7 @@ window.SEED = {
   subject: {
     name: "الأحياء والجيولوجيا",
     grade: "الصف الثالث الثانوي",
-    teacher: "Mr. Abdelnasser Hanafy",
+    teacher: "م. عبد الناصر حنفي",
     latin: "Abdelnasser Hanafy"
   },
   chapters: []
@@ -70,7 +70,7 @@ window.DEMO_QUESTIONS = [
 
 /* ---------- واجهة قراءة المحتوى (بتقرا من Content لو فيه تعديل محفوظ) ---------- */
 window.PLATFORM = {
-  teacher: "Mr. Abdelnasser Hanafy",
+  teacher: "م. عبد الناصر حنفي",
   subject: "الأحياء والجيولوجيا",
   grade: "الصف الثالث الثانوي",
   role: "منصة الأحياء والجيولوجيا · الصف الثالث الثانوي",
