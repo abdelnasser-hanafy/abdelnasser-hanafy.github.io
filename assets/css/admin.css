@@ -377,3 +377,6 @@ body[data-page="admin"]{background:#F2F5F9}
 .asst-input textarea{flex:1;border:1px solid #dbe3ee;border-radius:14px;padding:10px 12px;font:inherit;resize:vertical;min-height:52px}
 .asst-gate h3{margin:0 0 8px}
 .asst-foot{font-size:12px;margin-top:8px}
+.q-ans{border:1px solid #dbe3ee;border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;background:#fff;color:#0f2745;max-width:190px}
+.q-missing{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#fff5e6;border:1px solid #f3d9ae;color:#8a5a12;font-size:13px;font-weight:600}
+.q-missing.ok{background:#eaf7ee;border-color:#bfe3c9;color:#1c6b36}
