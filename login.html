@@ -27,6 +27,8 @@
         </div>
       </div>
       <p class="entry-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>
+      <p class="eb-hook" id="eb-hook">مش امتحان… ده يوم تثبت فيه لنفسك إنك فهمت.</p>
+      <p class="eb-sub">خد نفس، اقرا السؤال مرتين، وسيب التصحيح علينا.</p>
       <p class="eb-badge">امتحانات إلكترونية · بتصحح فورًا</p>
     </header>
 
@@ -117,6 +119,19 @@
   else if (window.StudentAuth.current()) { location.replace(next); return; }
 
   var remote = function () { return !!(window.REMOTE && window.REMOTE.reachable); };
+
+  /* كلمة تحفيزية في البنر، بتتغير كل مرة */
+  var HOOKS = [
+    "مش امتحان… ده يوم تثبت فيه لنفسك إنك فهمت.",
+    "اللي ذاكرته هيتكلم عنك دلوقتي.",
+    "سؤال ورا سؤال، وكل واحدة بتقرّبك من الدرجة اللي نفسك فيها.",
+    "متوتر؟ عادي. اقرا السؤال مرتين وهتلاقي الإجابة بتبان.",
+    "مش مطلوب منك تكون الأذكى… مطلوب تركّز وتبدأ."
+  ];
+  (function () {
+    var el = document.getElementById("eb-hook");
+    if (el) el.textContent = HOOKS[Math.floor(Math.random() * HOOKS.length)];
+  })();
 
   /* شاشة أولى: الطالب ولا المعلّم */
   function openGate() {
