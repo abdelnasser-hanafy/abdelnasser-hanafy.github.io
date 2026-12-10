@@ -57,6 +57,7 @@
     <div class="admin-tabs" role="tablist">
       <button type="button" class="atab on" data-tab="content">الأبواب والدروس</button>
       <button type="button" class="atab" data-tab="exams">الامتحانات</button>
+      <button type="button" class="atab" data-tab="alerts">الإشعارات <span class="tab-badge" id="alerts-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
@@ -103,6 +104,13 @@
         <div id="exam-editor" class="em-editor" hidden></div>
       </div>
 
+    </section>
+
+    <section class="tab" id="tab-alerts" hidden>
+      <div class="tab-head"><div><h2>الإشعارات</h2>
+        <p class="tab-sub">كل اللي بيحصل في امتحاناتك: مين بدأ، مين سلّم ودرجته، مين وقته خلص، ومين لسه جوه. الجديد بيتعلّم عليه لوحده أول ما تفتح الخانة.</p></div>
+        <div class="tab-actions"><button type="button" class="btn btn-line btn-sm" id="alerts-refresh">تحديث</button></div></div>
+      <div class="panel" id="alerts-list"><p class="muted">بنجيب الإشعارات…</p></div>
     </section>
 
     <section class="tab" id="tab-grade" hidden>
