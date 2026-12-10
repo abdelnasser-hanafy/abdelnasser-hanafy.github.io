@@ -463,3 +463,11 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 }
 .entry-body .entry-btn.student { margin-top: 12px; }
 .entry-body .entry-openlist { margin-top: 16px; }
+
+/* banner: logo must sit inline, not float over the name */
+.entry-banner .logo-mark.big {
+  width: 54px; height: 54px; border-radius: 16px; margin: 0; flex: 0 0 auto;
+  position: relative; z-index: 2; box-shadow: 0 8px 18px rgba(0,0,0,.25);
+}
+.entry-banner .eb-id { position: relative; z-index: 2; }
+.entry-banner .logo-name { line-height: 1.35; }
