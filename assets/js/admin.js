@@ -637,7 +637,6 @@
       '<button type="button" class="btn btn-line btn-block" id="exam-try" style="margin-top:8px">تجربة</button>' +
         '<p class="em-hint" id="exam-hint"></p></div>' +
       (d.id ? '<div class="em-report" id="exam-report"><p class="muted">بنجهّز التقرير…</p></div>' : "") +
-      (d.id ? '<div class="em-attempts" id="exam-attempts"><p class="muted">بنجيب النتايج…</p></div>' : "") +
     "</div>";
 
     renderExamQuestions();
@@ -677,7 +676,7 @@
         window.open("open.html?e=" + id + "&pv=" + d.token, "_blank");
       }).catch(function () { toast("مش عارف أفتح التجربة، جرّب تاني"); });
     }
-    if (d.id) { loadExamReport(d.id); loadExamAttempts(d.id); }
+    if (d.id) loadExamReport(d.id);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -896,50 +895,35 @@
           : '<p class="rp-note">لسه مفيش إجابات كفاية عشان نظهر أصعب الأسئلة.</p>') +
         (rows.length
           ? '<div class="rp-table"><h6>الطلاب (' + rows.length + ')</h6><div class="oa-scroll"><table class="oa-table">' +
-            '<thead><tr><th>الاسم</th><th>المجموعة</th><th>أفضل درجة</th><th>محاولات</th><th>سلّم</th></tr></thead><tbody>' +
+            '<thead><tr><th>الاسم</th><th>المجموعة</th><th>الكود</th><th>أفضل درجة</th><th>محاولات</th><th>سلّم</th><th></th></tr></thead><tbody>' +
             rows.map(function (x) {
-              return '<tr><td data-label="الاسم">' + esc(x.name || "—") + "</td>" +
+              return '<tr data-name="' + esc(x.name || "") + '" data-group="' + esc(x.group || "") + '">' +
+                '<td data-label="الاسم">' + esc(x.name || "—") + "</td>" +
                 '<td data-label="المجموعة">' + esc(x.group || "—") + "</td>" +
+                '<td data-label="الكود" dir="ltr">' + esc(x.code || "—") + "</td>" +
                 '<td data-label="أفضل درجة"><b dir="ltr">' + (x.best == null ? "—" : x.best + " / " + x.total) + "</b></td>" +
                 '<td data-label="محاولات"><span dir="ltr">' + (x.tries || 1) + "</span>" +
                   (x.auto ? ' <span class="tag-auto">وقت خلص</span>' : "") + "</td>" +
-                '<td data-label="سلّم">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + "</td></tr>";
-            }).join("") + "</tbody></table></div></div>"
+                '<td data-label="سلّم">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + "</td>" +
+                '<td><button type="button" class="ic danger" data-rp="del">✕ حذف</button></td></tr>';
+            }).join("") + "</tbody></table></div>" +
+            '<p class="rp-note">«حذف» بيشيل كل محاولات الطالب ده في الامتحان ده، بعد تأكيد باسمه.</p></div>'
           : '<p class="rp-note">مفيش طالب سلّم لسه.</p>');
       var rf = $("#rp-refresh");
-      if (rf) rf.addEventListener("click", function () { loadExamReport(id); loadExamAttempts(id); });
-    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; });
-  }
-
-  function loadExamAttempts(id) {
-    var box = $("#exam-attempts");
-    if (!box) return;
-    window.REMOTE.adminExamAttempts(DB.pw, id).then(function (rows) {
-      rows = rows || [];
-      if (!rows.length) { box.innerHTML = '<h5>النتايج</h5><p class="muted">مفيش نتايج لسه.</p>'; return; }
-      box.innerHTML = '<h5>النتايج <span class="cnt" dir="ltr">' + rows.length + "</span></h5>" +
-        '<div class="oa-scroll"><table class="oa-table"><thead><tr><th>الاسم</th><th>المجموعة</th><th>الكود</th><th>الدرجة</th><th>بدأ</th><th>سلّم</th><th>المدة</th><th></th></tr></thead><tbody>' +
-        rows.map(function (r) {
-          return '<tr data-id="' + r.id + '">' +
-            '<td data-label="الاسم">' + esc(r.name || "—") + "</td>" +
-            '<td data-label="المجموعة">' + esc(r.group_name || "—") + "</td>" +
-            '<td data-label="الكود" dir="ltr">' + esc(r.code || "—") + "</td>" +
-            '<td data-label="الدرجة">' + (r.done ? "<b dir=\"ltr\">" + r.score + " / " + r.total + "</b>" : '<span class="tag-open">ما سلّمش</span>') + "</td>" +
-            '<td data-label="بدأ">' + fmtWhen(r.started_at) + "</td>" +
-            '<td data-label="سلّم">' + (r.done ? fmtWhen(r.submitted_at) : "—") + "</td>" +
-            '<td data-label="المدة">' + (r.seconds == null ? "—" : fmtDur(r.seconds)) + "</td>" +
-            '<td><button type="button" class="ic danger" data-att="del">✕ حذف</button></td></tr>';
-        }).join("") + "</tbody></table></div>";
+      if (rf) rf.addEventListener("click", function () { loadExamReport(id); });
       box.onclick = function (e) {
-        var b = e.target.closest("[data-att='del']");
+        var b = e.target.closest("[data-rp='del']");
         if (!b) return;
         var tr = b.closest("tr");
-        if (!confirm("تحذف النتيجة دي؟")) return;
-        window.REMOTE.adminDeleteExamAttempt(DB.pw, tr.getAttribute("data-id")).then(function () {
-          tr.remove(); toast("اتحذفت النتيجة");
+        var nm = tr.getAttribute("data-name") || "الطالب";
+        var gp = tr.getAttribute("data-group") || "";
+        if (!confirm("هتحذف كل محاولات «" + nm + (gp ? " · " + gp : "") + "» في الامتحان ده؟ الدرجة بتتشال من التقرير نهائيًا.")) return;
+        window.REMOTE.adminExamStudentAttemptsDelete(DB.pw, id, nm, gp).then(function (r) {
+          toast("اتحذفت محاولات " + nm);
+          loadExamReport(id);
         }).catch(function () { toast("مقدرناش نحذف"); });
       };
-    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب النتايج.</p>'; });
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; });
   }
 
   if ($("#exam-new")) {
