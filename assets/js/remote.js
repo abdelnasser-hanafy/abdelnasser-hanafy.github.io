@@ -189,6 +189,9 @@
   REMOTE.examCheck = function (attempt, index, choice) {
     return rpc("exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
   };
+  REMOTE.examSave = function (attempt, answers, essays) {
+    return rpc("exam_save", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
+  };
   REMOTE.examSubmit = function (attempt, answers, essays) {
     return rpc("exam_submit", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
