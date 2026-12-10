@@ -532,6 +532,7 @@
         var chips = [
           '<span class="em-chip ' + (e.access_mode === "anyone" ? "on" : "") + '">' + (MODES[e.access_mode] || e.access_mode) + "</span>",
           '<span class="em-chip">' + (e.questions === 1 ? "سؤال واحد" : e.questions + " أسئلة") + "</span>",
+          '<span class="em-chip">' + window.marksText(e.marks) + "</span>",
           '<span class="em-chip">' + window.durText(e.duration) + "</span>",
           '<span class="em-chip">' + e.attempts + " نتيجة</span>"
         ].join("");
