@@ -1,6 +1,7 @@
-/* صفحة الامتحان المفتوح
-   أي حد بيفتح اللينك من غير كود، بيكتب اسمه ومجموعته، يمتحن سؤال ورا سؤال، ويشوف درجته.
-   الدرجة بتتحسب على السيرفر وبتتسجل في اللوحة عند المعلّم لوحدها. */
+/* صفحة الامتحان
+   بتشتغل على نوعين: امتحان مستقل (?e=) أو امتحان درس (?l=).
+   أي حد بيفتح اللينك بيكتب اسمه ومجموعته (لو الامتحان مفتوح للكل)، يمتحن سؤال ورا سؤال، ويشوف درجته.
+   الدرجة بتتحسب على السيرفر. */
 
 (function () {
   "use strict";
@@ -8,8 +9,45 @@
   var mount = document.getElementById("open-mount");
   var params = new URLSearchParams(location.search);
   var lessonId = params.get("l") || params.get("lesson") || "";
-  var info = null, attempt = null, questions = [], answers = [], cur = 0;
-  var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "";
+  var examId = params.get("e") || params.get("exam") || "";
+  var kind = examId ? "exam" : (lessonId ? "lesson" : "");
+  var targetId = examId || lessonId;
+
+  var cfg = null, attempt = null, questions = [], answers = [], fb = [], cur = 0;
+  var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
+
+  var SLOGAN = "الأحياء سهلة… متصعبهاش";
+  var CHEERS_START = [
+    "بالتوفيق يا بطل · خد نفس عميق وابدأ.",
+    "إنت جاهز · اقرا السؤال مرتين وبعدين جاوب.",
+    "يلا بينا · " + SLOGAN + ".",
+    "هدوء وركّز · كل سؤال بخطوة.",
+    "ثق في نفسك · إنت ذاكرت وعارف."
+  ];
+  var CHEERS_RESULT = {
+    high: ["ماشاء الله · مستواك ثابت، كمّل كده.", "أداء ممتاز · خليك فاكر إن " + SLOGAN + ".", "شغل نضيف · إنت فهمان الدرس كويس."],
+    mid: ["كويس · شوية مراجعة وتوصل للدرجة الكاملة.", "قريب · راجع الأسئلة اللي تحت وهتلاقي الفرق.", "مستواك في السكة · كمّل بنفس الروح."],
+    low: ["متزعلش · " + SLOGAN + "، راجع الدرس وارجع تاني.", "دي بداية مش نهاية · شوف الشرح تاني وجرّب.", "كل محاولة بتعلّمك حاجة · متسيبش الموضوع."]
+  };
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  function bigAlert(text, kind, hold) {
+    var old = document.getElementById("qz-alert");
+    if (old) old.remove();
+    var el = document.createElement("div");
+    el.id = "qz-alert";
+    el.className = "qz-alert " + (kind || "info");
+    el.setAttribute("role", "alert");
+    el.innerHTML = '<span class="qz-alert-ic" aria-hidden="true">' +
+      (kind === "cheer" ? ICON.check : "!") + "</span><span class=\"qz-alert-txt\">" + esc(text) + "</span>";
+    document.body.appendChild(el);
+    try { if (navigator.vibrate) navigator.vibrate(kind === "cheer" ? 25 : [80, 60, 80]); } catch (e) {}
+    requestAnimationFrame(function () { el.classList.add("in"); });
+    setTimeout(function () {
+      el.classList.remove("in");
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }, hold || 4200);
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -24,6 +62,14 @@
     if (m >= 60) return Math.floor(m / 60) + ":" + two(m % 60) + ":" + two(s);
     return m + ":" + two(s);
   }
+  function when(v) {
+    if (!v) return "";
+    try {
+      var d = new Date(v);
+      return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" }) + " · " +
+        d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
   function msgBox(title, text, action) {
     mount.innerHTML = '<div class="panel open-msg">' +
       '<div class="open-msg-icon" aria-hidden="true">!</div>' +
@@ -37,46 +83,176 @@
     next: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
   };
 
-  if (!lessonId) {
-    msgBox("اللينك ناقص", "اللينك اللي فتحته مش كامل. خد اللينك من المعلّم تاني.");
-    return;
+  function session() {
+    try { return (window.StudentAuth && window.StudentAuth.current && window.StudentAuth.current()) || null; }
+    catch (e) { return null; }
   }
-  if (!window.REMOTE || !window.REMOTE.openExamGet) {
+
+  if (!kind) { renderPick(); return; }
+  if (!window.REMOTE) {
     msgBox("محتاج نت", "الصفحة محتاجة اتصال بالإنترنت عشان تجيب الامتحان. جرّب تحدّث الصفحة.");
     return;
   }
 
   mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
 
-  window.REMOTE.openExamGet(lessonId).then(function (r) {
+  var ready = kind === "exam"
+    ? window.REMOTE.examGet(targetId)
+    : window.REMOTE.openExamGet(targetId);
+
+  ready.then(function (r) {
     if (!r || !r.ok) {
       var reasons = {
-        closed: ["الامتحان مش مفتوح دلوقتي", "المعلّم قفل الامتحان ده. كلّمه لو محتاجه."],
-        empty: ["مفيش أسئلة لسه", "الامتحان ده لسه من غير أسئلة. جرّب تاني بعد شوية."],
-        missing: ["الامتحان مش موجود", "يمكن اللينك قديم. خد اللينك من المعلّم تاني."]
+        closed: ["الامتحان مقفول دلوقتي", "المعلّم قفل الامتحان ده. كلّمه لو محتاجه."],
+        soon: ["الامتحان لسه مفتحش", "الامتحان ده ليه ميعاد. جرّب تفتحه في وقته."],
+        empty: ["مفيش أسئلة لسه", "الامتحان ده لسه من غير أسئلة."],
+        missing: ["الامتحان مش موجود", "يمكن اللينك قديم. خد اللينك من المعلّم تاني."],
+        need_code: ["الامتحان ده بكود", "الامتحان ده مخصوص لطلاب بكود. ادخل بكودك الأول."],
+        bad_code: ["الكود مش صح", "ادخل بكودك من صفحة الدخول وجرّب تاني."],
+        not_allowed: ["الامتحان ده مش لك", "الامتحان ده مخصوص لطلاب معيّنين. كلّم المعلّم."]
       };
       var m = reasons[r && r.reason] || reasons.missing;
       msgBox(m[0], m[1]);
       return;
     }
-    info = r;
-    if (info.ask_name === false) start("", "");
-    else renderIntro();
+    cfg = {
+      kind: kind, id: targetId,
+      title: r.title || "", chapter: r.chapter || "",
+      ask_name: r.ask_name !== false,
+      count: r.count || 0,
+      minutes: r.minutes || 15,
+      show_feedback: r.show_feedback !== false,
+      access_mode: r.access_mode || "anyone",
+      state: r.state || "open",
+      opens_at: r.opens_at || null,
+      closes_at: r.closes_at || null
+    };
+    if (cfg.state === "soon") { renderSoon(); return; }
+    if (cfg.state === "closed") {
+      msgBox("الامتحان انتهى", "وقت الامتحان ده خلص" + (cfg.closes_at ? " (" + when(cfg.closes_at) + ")" : "") +
+        " ومش هينفع تدخله تاني. كلّم المعلّم لو محتاج تعيده.");
+      return;
+    }
+    if (cfg.access_mode !== "anyone" && !session()) {
+      location.replace("login.html?next=" + encodeURIComponent("open.html" + location.search));
+      return;
+    }
+    if (cfg.access_mode === "anyone" && cfg.ask_name) renderIntro();
+    else start("", "");
   }).catch(function () {
     msgBox("مش عارفين نجيب الامتحان", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
   });
+
+  /* ---------- مفيش امتحان محدّد: قايمة الامتحانات المتاحة ---------- */
+  function renderNoExam() {
+    mount.innerHTML = '' +
+      '<div class="open-card">' +
+        '<div class="panel open-state empty">' +
+          '<div class="state-badge empty">مفيش امتحان النهارده</div>' +
+          '<h1>مفيش امتحان متاح دلوقتي</h1>' +
+          '<p class="state-lead">لسه مفيش امتحان متاح. أول ما المعلّم ينزّل امتحان، هيظهر هنا على طول.</p>' +
+          '<p class="state-slogan">' + esc(SLOGAN) + '</p>' +
+          '<div class="open-msg-actions">' +
+            '<button class="btn btn-blue" type="button" id="empty-retry">حدّث الصفحة</button>' +
+            '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    var b = document.getElementById("empty-retry");
+    if (b) b.addEventListener("click", function () { location.reload(); });
+  }
+
+  function renderPick() {
+    if (!window.REMOTE) { renderNoExam(); return; }
+    mount.innerHTML = '<div class="panel"><p class="muted">بنجيب الامتحانات…</p></div>';
+    var free = window.REMOTE.publicExams ? window.REMOTE.publicExams() : Promise.resolve([]);
+    var linked = window.REMOTE.openExams ? window.REMOTE.openExams() : Promise.resolve([]);
+    Promise.all([free, linked]).then(function (res) {
+      var items = (res[0] || []).map(function (x) {
+        return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
+          sub: (x.note ? x.note + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: x.state };
+      }).concat((res[1] || []).map(function (x) {
+        return { href: "open.html?l=" + encodeURIComponent(x.lesson), title: x.title,
+          sub: (x.chapter ? x.chapter + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: "open" };
+      }));
+      if (!items.length) { renderNoExam(); return; }
+      mount.innerHTML = '' +
+        '<div class="open-card">' +
+          '<div class="panel open-pick">' +
+            '<div class="state-badge ok">امتحانات متاحة</div>' +
+            '<h1>اختار الامتحان</h1>' +
+            '<p class="state-lead">الامتحانات دي مش محتاجة كود. اكتب اسمك الثلاثي ومجموعتك وابدأ.</p>' +
+            '<div class="pick-list">' + items.map(function (x) {
+              var soon = x.state === "soon";
+              return '<a class="pick-item' + (soon ? " soon" : "") + '" href="' + esc(soon ? "#" : x.href) + '">' +
+                '<span class="pick-txt"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></span>" +
+                (soon ? '<span class="pick-soon">لسه مفتحش</span>' : '<span class="eol-go" aria-hidden="true">‹</span>') +
+                "</a>";
+            }).join("") + "</div>" +
+            '<p class="state-slogan">' + esc(SLOGAN) + '</p>' +
+            '<a class="btn btn-line btn-block" href="index.html">رجوع للمنصة</a>' +
+          "</div>" +
+        "</div>";
+    }).catch(function () {
+      msgBox("مش عارفين نجيب الامتحانات", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
+    });
+  }
+
+  /* ---------- الامتحان لسه مفتحش: عدّاد تنازلي ---------- */
+  function untilParts(ms) {
+    var t = Math.max(0, Math.floor(ms / 1000));
+    return {
+      d: Math.floor(t / 86400),
+      h: Math.floor((t % 86400) / 3600),
+      m: Math.floor((t % 3600) / 60),
+      s: t % 60
+    };
+  }
+  function renderSoon() {
+    var opens = cfg.opens_at ? new Date(cfg.opens_at).getTime() : 0;
+    mount.innerHTML = '' +
+      '<div class="open-card">' +
+        '<div class="panel open-state soon">' +
+          '<div class="state-badge soon">لسه مفتحش</div>' +
+          "<h1>" + esc(cfg.title) + "</h1>" +
+          (cfg.chapter ? '<p class="open-sub">' + esc(cfg.chapter) + "</p>" : "") +
+          '<p class="state-lead">الامتحان بيفتح ' + esc(when(cfg.opens_at)) + "</p>" +
+          '<div class="state-clock" id="soon-clock" dir="ltr">' +
+            '<div class="u"><b id="u-d">0</b><span>يوم</span></div>' +
+            '<div class="u"><b id="u-h">0</b><span>ساعة</span></div>' +
+            '<div class="u"><b id="u-m">0</b><span>دقيقة</span></div>' +
+            '<div class="u"><b id="u-s">0</b><span>ثانية</span></div>' +
+          "</div>" +
+          '<p class="state-note">سيبه مفتوح، والصفحة هتفتح الامتحان لوحدها أول ما يبدأ.</p>' +
+          '<div class="open-msg-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
+            '<button class="btn btn-blue" type="button" id="soon-retry">جرّب دلوقتي</button></div>' +
+        "</div>" +
+      "</div>";
+    document.getElementById("soon-retry").addEventListener("click", function () { location.reload(); });
+    var d = document.getElementById("u-d"), h = document.getElementById("u-h"),
+        m = document.getElementById("u-m"), sec = document.getElementById("u-s");
+    function paint() {
+      var left = opens - Date.now();
+      if (left <= 0) { location.reload(); return; }
+      var p = untilParts(left);
+      d.textContent = p.d; h.textContent = p.h; m.textContent = p.m; sec.textContent = p.s;
+    }
+    paint();
+    var iv = setInterval(paint, 1000);
+    window.addEventListener("beforeunload", function () { clearInterval(iv); });
+  }
 
   /* ---------- 1) الاسم والمجموعة ---------- */
   function renderIntro() {
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="open-hero">' +
-          '<span class="open-badge">امتحان مفتوح · من غير كود</span>' +
-          "<h1>" + esc(info.title) + "</h1>" +
-          '<p class="open-sub">' + esc(info.chapter) + "</p>" +
+          '<span class="open-badge">امتحان · من غير كود</span>' +
+          "<h1>" + esc(cfg.title) + "</h1>" +
+          '<p class="open-sub">' + esc(cfg.chapter) + "</p>" +
           '<div class="open-facts">' +
-            '<span class="fact"><b dir="ltr">' + info.count + "</b> سؤال</span>" +
-            '<span class="fact"><b dir="ltr">' + info.minutes + "</b> دقيقة تقريبًا</span>" +
+            '<span class="fact"><b dir="ltr">' + cfg.count + "</b> سؤال</span>" +
+            '<span class="fact"><b dir="ltr">' + cfg.minutes + "</b> دقيقة</span>" +
             '<span class="fact">مراجعة بعد التسليم</span>' +
           "</div>" +
         "</div>" +
@@ -119,40 +295,52 @@
   /* ---------- 2) بدء المحاولة ---------- */
   function start(name, group) {
     mount.innerHTML = '<div class="panel"><p class="muted">بنفتح الأسئلة…</p></div>';
-    window.REMOTE.openExamStart(lessonId, name, group).then(function (r) {
+    var who = session();
+    var code = who && who.code ? who.code : "";
+    var call = kind === "exam"
+      ? window.REMOTE.examStart(targetId, name, group, code)
+      : window.REMOTE.openExamStart(targetId, name, group);
+    call.then(function (r) {
       if (!r || !r.ok) {
-        msgBox("مش عارفين نبدأ", r && r.reason === "closed" ? "المعلّم قفل الامتحان ده." : "جرّب تحدّث الصفحة.");
+        var txt = r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
+          r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
+          r && r.reason === "bad_code" ? "كودك مش صح." :
+          r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
+        msgBox("مش عارفين نبدأ", txt);
         return;
       }
       attempt = r.attempt;
-      resName = name; resGroup = group;
+      resName = name || r.name || (who && who.code) || "";
+      resGroup = group || "";
       questions = r.questions || [];
       answers = questions.map(function () { return null; });
+      fb = questions.map(function () { return null; });
       cur = 0;
       startedAt = Date.now();
-      renderQuiz(name, group);
+      endsAt = startedAt + (cfg.minutes || 15) * 60000;
+      if (cfg.closes_at) {
+        var closeMs = new Date(cfg.closes_at).getTime();
+        if (closeMs > startedAt && closeMs < endsAt) endsAt = closeMs;
+      }
+      renderQuiz();
     }).catch(function () {
       msgBox("مش عارفين نبدأ", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
     });
   }
 
-  /* ---------- 3) الأسئلة: سؤال ورا سؤال ---------- */
-  var fb = [];   // تغذية راجعة لكل سؤال بعد ما الطالب يجاوب
-
-  function renderQuiz(name, group) {
+  /* ---------- 3) الأسئلة ---------- */
+  function renderQuiz() {
     var total = questions.length;
-    fb = questions.map(function () { return null; });
-
     mount.innerHTML = '' +
       '<div class="open-card qz">' +
         '<div class="qz-top">' +
           '<div class="qz-id">' +
-            '<span class="qz-badge"><i class="dot"></i> امتحان مفتوح</span>' +
-            '<h1 class="qz-title">' + esc(info.title) + "</h1>" +
-            '<p class="qz-who">' + esc(name) + (group ? " · " + esc(group) : "") + "</p>" +
+            '<span class="qz-badge"><i class="dot"></i> امتحان</span>' +
+            '<h1 class="qz-title">' + esc(cfg.title) + "</h1>" +
+            '<p class="qz-who">' + esc(resName) + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
           "</div>" +
           '<div class="qz-timer" id="qz-timer"><span class="qz-timer-ic">' + ICON.clock + '</span>' +
-            '<span class="qz-timer-val" id="t-val" dir="ltr">0:00</span></div>' +
+            '<span class="qz-timer-val" id="t-val" dir="ltr">' + clock(cfg.minutes * 60) + "</span></div>" +
         "</div>" +
         '<div class="qz-progress">' +
           '<div class="qz-bar"><span id="qz-bar" style="width:0%"></span></div>' +
@@ -177,14 +365,34 @@
     var next = document.getElementById("qz-next");
     var hint = document.getElementById("qz-hint");
     var tval = document.getElementById("t-val");
-    var total = questions.length;
+    var timerBox = document.getElementById("qz-timer");
+    var prevLeft = null;
 
     tick = setInterval(function () {
-      if (tval) tval.textContent = clock((Date.now() - startedAt) / 1000);
+      var left = Math.round((endsAt - Date.now()) / 1000);
+      if (prevLeft === null) prevLeft = left + 1;
+      if (tval) tval.textContent = clock(left);
+      if (timerBox) {
+        timerBox.classList.toggle("warn", left <= 300 && left > 60);
+        timerBox.classList.toggle("crit", left <= 60);
+      }
+      if (prevLeft > 300 && left <= 300 && left > 0) {
+        bigAlert("فاضل ٥ دقايق على آخر الوقت · راجع اللي جاوبته.", "warn", 7000);
+      }
+      if (prevLeft > 60 && left <= 60 && left > 0) {
+        bigAlert("فاضل دقيقة واحدة بس · سلّم حالًا.", "danger", 12000);
+      }
+      prevLeft = left;
+      if (left <= 0) {
+        clearInterval(tick); tick = null;
+        if (!submitted) submit(true);
+      }
     }, 1000);
 
+    bigAlert(pick(CHEERS_START), "cheer", 4500);
+
     function cardHTML() {
-      var q = questions[cur], f = fb[cur], last = cur === total - 1;
+      var q = questions[cur], f = fb[cur], last = cur === questions.length - 1;
       var opts = (q.options || []).map(function (o, oi) {
         var cls = "qz-opt";
         if (f) {
@@ -202,7 +410,7 @@
       if (f) {
         feedback = '<div class="qz-fb ' + (f.correct ? "good" : "bad") + '">' +
           '<div class="qz-fb-head">' + (f.correct ? ICON.check + " إجابة صح" : "✕ إجابة غلط") + "</div>" +
-          (!f.correct && f.answer !== null && q.options[f.answer]
+          (!f.correct && f.answer !== null && f.answer >= 0 && q.options[f.answer]
             ? '<p class="qz-fb-ans">الإجابة الصح: <b>' + esc(q.options[f.answer]) + "</b></p>" : "") +
           (f.why ? '<p class="qz-fb-why">' + esc(f.why) + "</p>" : "") +
           "</div>";
@@ -210,7 +418,7 @@
 
       return '<section class="qz-card" data-q="' + cur + '">' +
         '<div class="qz-card-head">' +
-          '<span class="qz-qnum">السؤال ' + (cur + 1) + " من " + total + "</span>" +
+          '<span class="qz-qnum">السؤال ' + (cur + 1) + " من " + questions.length + "</span>" +
           (last ? '<span class="qz-last">آخر سؤال</span>' : "") +
         "</div>" +
         '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
@@ -222,44 +430,43 @@
     function paint(animate) {
       stage.innerHTML = cardHTML();
       var card = stage.querySelector(".qz-card");
-      if (animate !== false) {
-        requestAnimationFrame(function () { card.classList.add("in"); });
-      } else {
-        card.classList.add("in", "no-anim");
-      }
-      bar.style.width = Math.round(((cur + 1) / total) * 100) + "%";
+      if (animate !== false) requestAnimationFrame(function () { card.classList.add("in"); });
+      else card.classList.add("in", "no-anim");
+      bar.style.width = Math.round(((cur + 1) / questions.length) * 100) + "%";
       now.textContent = cur + 1;
       prev.disabled = cur === 0;
-      var last = cur === total - 1;
+      var last = cur === questions.length - 1;
       next.innerHTML = last ? "سلّم الامتحان" : "التالي " + ICON.next;
       next.classList.toggle("is-submit", last);
       next.disabled = false;
       hint.classList.remove("show");
       Array.prototype.forEach.call(dots.children, function (d, i) {
         d.classList.toggle("is-cur", i === cur);
-        d.classList.toggle("is-done", !!fb[i]);
+        d.classList.toggle("is-done", !!fb[i] || answers[i] !== null);
       });
     }
 
     stage.addEventListener("click", function (e) {
       var opt = e.target.closest(".qz-opt");
-      if (!opt || fb[cur]) return;
+      if (!opt || fb[cur] || submitted) return;
       var oi = Number(opt.getAttribute("data-oi"));
       answers[cur] = oi;
       Array.prototype.forEach.call(stage.querySelectorAll(".qz-opt"), function (b) {
         b.classList.toggle("is-picked", Number(b.getAttribute("data-oi")) === oi);
       });
-      if (!window.REMOTE.openExamCheck) { fb[cur] = { correct: true, answer: -1, why: "" }; return; }
-      window.REMOTE.openExamCheck(attempt, cur, oi).then(function (r) {
-        if (!r || !r.ok) { fb[cur] = { correct: false, answer: -1, why: "" }; paint(false); return; }
+      var check = kind === "exam" ? window.REMOTE.examCheck : window.REMOTE.openExamCheck;
+      if (!check || cfg.show_feedback === false) {
+        if (cur < questions.length - 1) setTimeout(function () { if (answers[cur] !== null) { cur++; paint(); } }, 220);
+        return;
+      }
+      check(attempt, cur, oi).then(function (r) {
+        if (!r || !r.ok) { if (cur < questions.length - 1) { cur++; paint(); } return; }
         fb[cur] = r;
         paint(false);
         var f = stage.querySelector(".qz-fb");
         if (f) f.classList.add("pop");
-        if (cur < total - 1) setTimeout(function () { var nb = document.getElementById("qz-next"); if (nb && fb[cur]) nb.focus(); }, 200);
       }).catch(function () {
-        fb[cur] = { correct: false, answer: -1, why: "" };
-        paint(false);
+        if (cur < questions.length - 1) { cur++; paint(); }
       });
     });
 
@@ -271,7 +478,7 @@
         card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
         return;
       }
-      if (cur === total - 1) { submit(); return; }
+      if (cur === questions.length - 1) { submit(false); return; }
       cur++; paint();
     }
     next.addEventListener("click", goNext);
@@ -286,8 +493,7 @@
     document.addEventListener("keydown", function (e) {
       if (submitted) return;
       if (/^[1-9]$/.test(e.key)) {
-        var oi = Number(e.key) - 1;
-        var b = stage.querySelector('.qz-opt[data-oi="' + oi + '"]');
+        var b = stage.querySelector('.qz-opt[data-oi="' + (Number(e.key) - 1) + '"]');
         if (b && !b.disabled) b.click();
       } else if (e.key === "ArrowLeft") goNext();
       else if (e.key === "ArrowRight") prev.click();
@@ -297,44 +503,46 @@
   }
 
   /* ---------- 4) التسليم ---------- */
-  function submit() {
+  function submit(auto) {
     if (submitted) return;
     submitted = true;
+    if (tick) { clearInterval(tick); tick = null; }
     var next = document.getElementById("qz-next");
-    next.disabled = true;
-    next.innerHTML = "بنسلّم…";
     var hint = document.getElementById("qz-hint");
-    window.REMOTE.openExamSubmit(attempt, answers).then(function (r) {
+    if (next) { next.disabled = true; next.innerHTML = "بنسلّم…"; }
+    if (auto && hint) {
+      hint.textContent = (cfg.closes_at && new Date(cfg.closes_at).getTime() <= Date.now())
+        ? "وقت الامتحان خلص، بنسلّم إجاباتك." : "الوقت خلص، بنسلّم إجاباتك.";
+      hint.classList.add("show");
+    }
+    var call = kind === "exam" ? window.REMOTE.examSubmit : window.REMOTE.openExamSubmit;
+    call(attempt, answers).then(function (r) {
       if (!r || !r.ok) {
         submitted = false;
-        next.disabled = false;
-        next.innerHTML = "سلّم الامتحان";
-        hint.textContent = r && r.reason === "closed" ? "المعلّم قفل الامتحان." : "مش عارفين نسلّم. جرّب تاني.";
-        hint.classList.add("show");
+        if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
+        if (hint) { hint.textContent = "مش عارفين نسلّم. جرّب تاني."; hint.classList.add("show"); }
         return;
       }
       renderResult(r);
     }).catch(function () {
       submitted = false;
-      next.disabled = false;
-      next.innerHTML = "سلّم الامتحان";
-      hint.textContent = "في مشكلة في الاتصال. جرّب تسلّم تاني.";
-      hint.classList.add("show");
+      if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
+      if (hint) { hint.textContent = "في مشكلة في الاتصال. جرّب تسلّم تاني."; hint.classList.add("show"); }
     });
   }
 
   /* ---------- 5) النتيجة ---------- */
   function renderResult(r) {
-    if (tick) { clearInterval(tick); tick = null; }
     var spent = Math.round((Date.now() - startedAt) / 1000);
     var p = pct(r.score, r.total);
     var wrong = r.total - r.score;
-    var wrongList = (r.review || []).map(function (q, qi) {
-      return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, answer: (q.options || [])[q.correct] || "" };
-    }).filter(function (x) { return x.mine !== x.correct; });
     var title = p === 100 ? "تمام، كل الإجابات صح." :
       p >= 80 ? "ممتاز، قريب جدًا من الدرجة الكاملة." :
       p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمّل.";
+    var cheerText = pick(p >= 80 ? CHEERS_RESULT.high : p >= 50 ? CHEERS_RESULT.mid : CHEERS_RESULT.low);
+    var wrongList = (r.review || []).map(function (q, qi) {
+      return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, answer: (q.options || [])[q.correct] || "" };
+    }).filter(function (x) { return x.mine !== x.correct; });
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     mount.innerHTML = '' +
@@ -347,8 +555,9 @@
             '<div class="res-copy">' +
               '<p class="eyebrow">نتيجتك</p>' +
               '<h2 class="res-title">' + esc(title) + "</h2>" +
-              '<p class="res-who">' + esc(resName) + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
-              '<p class="res-who2">' + esc(info.title) + "</p>" +
+              '<p class="res-cheer">' + esc(cheerText) + "</p>" +
+              '<p class="res-who">' + esc(resName || "طالب") + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
+              '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
           (wrongList.length
@@ -374,12 +583,12 @@
                   (q.why ? "<br>" + esc(q.why) : "")) + "</p></div>";
             }).join("") +
           "</div></div>" +
-          '<div class="result-actions"><button class="btn btn-blue" type="button" id="again-btn">امتحان تاني</button></div>' +
-          '<p class="open-foot">النتيجة دي اتسجلت عند المعلّم باسمك.</p>' +
+          '<div class="result-actions"><button class="btn btn-blue" type="button" id="again-btn">امتحان تاني</button>' +
+            '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
+          '<p class="open-foot">النتيجة دي اتسجلت عند المعلّم.</p>' +
         "</div>" +
       "</div>";
 
-    // العدّاد بيطلع لحد الدرجة
     var ring = document.getElementById("ring");
     var num = document.getElementById("s-num");
     var pctEl = document.getElementById("s-pct");
