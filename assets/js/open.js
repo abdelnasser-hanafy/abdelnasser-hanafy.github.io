@@ -574,21 +574,10 @@
 
     function goNext() {
       var isEssay = (questions[cur].type || "mcq") === "essay";
-      if (isEssay && !(essays[cur] || "").trim()) {
-        hint.textContent = "اكتب إجابتك الأول عشان تكمّل.";
+      var skipped = isEssay ? !(essays[cur] || "").trim() : answers[cur] === null;
+      if (skipped) {
+        hint.textContent = "السؤال ده من غير إجابة — هيتحسب غلط لو سلّمت كده. تقدر ترجع له في أي وقت.";
         hint.classList.add("show");
-        var box = stage.querySelector(".qz-essay");
-        if (box) box.focus();
-        var card0 = stage.querySelector(".qz-card");
-        card0.classList.remove("shake"); void card0.offsetWidth; card0.classList.add("shake");
-        return;
-      }
-      if (!isEssay && answers[cur] === null) {
-        hint.textContent = "اختار إجابة الأول عشان تكمّل.";
-        hint.classList.add("show");
-        var card = stage.querySelector(".qz-card");
-        card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-        return;
       }
       if (cur === questions.length - 1) { submit(false); return; }
       cur++; paint();
