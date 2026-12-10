@@ -19,6 +19,7 @@
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
+  var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null;
 
   var SLOGAN = "الأحياء سهلة… متصعبهاش";
   var CHEERS_START = (window.CHEERS && window.CHEERS.start) || [
@@ -386,8 +387,29 @@
       fb = questions.map(function () { return null; });
       essays = {};
       cur = 0;
+      if (r.expired && r.result) { startedAt = Date.now(); renderResult(r.result, true); return; }
+      if (r.answers && r.answers.length) {
+        answers = questions.map(function (q, i) {
+          var v = r.answers[i];
+          return (v === null || v === undefined) ? null : Number(v);
+        });
+      }
+      if (r.essays) {
+        Object.keys(r.essays).forEach(function (k) {
+          var i = Number(k);
+          if (!isNaN(i) && i >= 0 && i < questions.length) essays[i] = r.essays[k] || "";
+        });
+      }
+      if (r.resume) {
+        for (var ri = 0; ri < questions.length; ri++) {
+          var isE = (questions[ri].type || "mcq") === "essay";
+          if (isE ? !(essays[ri] || "").trim() : answers[ri] === null) { cur = ri; break; }
+        }
+      }
+      startLeft = (typeof r.left === "number" && r.left > 0) ? r.left : null;
+      resumed = !!r.resume;
       startedAt = Date.now();
-      endsAt = startedAt + (cfg.minutes || 15) * 60000;
+      endsAt = startedAt + (startLeft !== null ? startLeft : (cfg.minutes || 15) * 60) * 1000;
       if (cfg.closes_at) {
         var closeMs = new Date(cfg.closes_at).getTime();
         if (closeMs > startedAt && closeMs < endsAt) endsAt = closeMs;
@@ -410,7 +432,7 @@
             '<p class="qz-who">' + esc(resName) + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
           "</div>" +
           '<div class="qz-timer" id="qz-timer"><span class="qz-timer-ic">' + ICON.clock + '</span>' +
-            '<span class="qz-timer-val" id="t-val" dir="ltr">' + clock(cfg.minutes * 60) + "</span></div>" +
+            '<span class="qz-timer-val" id="t-val" dir="ltr">' + clock(startLeft !== null ? startLeft : (cfg.minutes || 15) * 60) + "</span></div>" +
         "</div>" +
         '<div class="qz-progress">' +
           '<div class="qz-bar"><span id="qz-bar" style="width:0%"></span></div>' +
@@ -461,6 +483,37 @@
     }, 1000);
 
     bigAlert(pick(CHEERS_START), "cheer", 4500);
+    if (resumed) bigAlert("كمّلت من حيث ما وقفت · الوقت اللي فاضل هو اللي محسوب.", "warn", 6500);
+
+    function pushSave(force) {
+      if (PREVIEW || !attempt || submitted || kind !== "exam" || !window.REMOTE.examSave) return;
+      var t = Date.now();
+      if (!force && t - lastSave < 1200) {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () { pushSave(true); }, 1400);
+        return;
+      }
+      lastSave = t;
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      window.REMOTE.examSave(attempt, answers, essays).then(function (r) {
+        if (!r) return;
+        if (r.reason === "expired" || r.reason === "done") {
+          if (r.result) { submitted = true; if (tick) { clearInterval(tick); tick = null; } renderResult(r.result, true); }
+          return;
+        }
+        if (r.ok && typeof r.left === "number" && !submitted) {
+          var want = Date.now() + r.left * 1000;
+          if (Math.abs(want - endsAt) > 5000) endsAt = want;
+        }
+      }).catch(function () {});
+    }
+    if (kind === "exam" && !PREVIEW && attempt) {
+      beat = setInterval(function () { pushSave(true); }, 20000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) pushSave(true);
+      });
+      window.addEventListener("pagehide", function () { pushSave(true); });
+    }
 
     function cardHTML() {
       var q = questions[cur], f = fb[cur], last = cur === questions.length - 1;
@@ -537,6 +590,7 @@
     stage.addEventListener("input", function (e) {
       if (!e.target.classList || !e.target.classList.contains("qz-essay")) return;
       essays[cur] = e.target.value;
+      pushSave(false);
       var c = document.getElementById("essay-count");
       if (c) c.textContent = e.target.value.length;
       var d = dots.children[cur];
@@ -548,6 +602,7 @@
       if (!opt || fb[cur] || submitted) return;
       var oi = Number(opt.getAttribute("data-oi"));
       answers[cur] = oi;
+      pushSave(true);
       Array.prototype.forEach.call(stage.querySelectorAll(".qz-opt"), function (b) {
         b.classList.toggle("is-picked", Number(b.getAttribute("data-oi")) === oi);
       });
@@ -650,15 +705,33 @@
       hint.classList.add("show");
     }
     var call = kind === "exam" ? window.REMOTE.examSubmit : window.REMOTE.openExamSubmit;
+    var tries = 0;
+    function retryLater() {
+      tries++;
+      submitted = false;
+      if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
+      if (hint) {
+        hint.textContent = "الوقت خلص — بنحاول نسلّم إجاباتك تاني… إجاباتك محفوظة على السيرفر.";
+        hint.classList.add("show");
+      }
+      if (tries <= 10) setTimeout(function () { submit(true); }, 4000);
+    }
+    function done(r) {
+      if (beat) { clearInterval(beat); beat = null; }
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+      renderResult(r, !!r.late || auto);
+    }
     call(attempt, answers, essays).then(function (r) {
       if (!r || !r.ok) {
+        if (auto) { retryLater(); return; }
         submitted = false;
         if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
         if (hint) { hint.textContent = "مش عارفين نسلّم. جرّب تاني."; hint.classList.add("show"); }
         return;
       }
-      renderResult(r);
+      done(r);
     }).catch(function () {
+      if (auto) { retryLater(); return; }
       submitted = false;
       if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
       if (hint) { hint.textContent = "في مشكلة في الاتصال. جرّب تسلّم تاني."; hint.classList.add("show"); }
@@ -666,7 +739,9 @@
   }
 
   /* ---------- 5) النتيجة ---------- */
-  function renderResult(r) {
+  function renderResult(r, expired) {
+    if (beat) { clearInterval(beat); beat = null; }
+    if (tick) { clearInterval(tick); tick = null; }
     var spent = Math.round((Date.now() - startedAt) / 1000);
     var essaysMap = r.essays || {};
     var pending = r.pending || 0;
@@ -718,6 +793,9 @@
               '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
+          (expired
+            ? '<div class="res-expired"><b>الوقت خلص.</b> الامتحان اتسلّم لوحده، والدرجة محسوبة على اللي جاوبته — اللي سيبته فاضي بيتحسب غلط.</div>'
+            : "") +
           (pending
             ? '<div class="res-pending"><span class="rp-ic">' + ICON.clock + "</span><div>" +
               "<b>" + (pending === 1 ? "سؤال مقالي واحد" : pending + " أسئلة مقالية") + " في انتظار تصحيح المعلّم</b>" +
