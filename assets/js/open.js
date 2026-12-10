@@ -372,7 +372,8 @@
           renderIntro(r.message || "اتأكد من اسمك ومجموعتك.", name, group);
           return;
         }
-        var txt = r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
+        var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
+          r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
           r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
           r && r.reason === "bad_code" ? "كودك مش صح." :
           r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
