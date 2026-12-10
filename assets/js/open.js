@@ -140,8 +140,7 @@
       location.replace("login.html?next=" + encodeURIComponent("open.html" + location.search));
       return;
     }
-    if (cfg.access_mode === "anyone" && cfg.ask_name) renderIntro();
-    else start("", "");
+    renderIntro();
   }).catch(function () {
     msgBox("مش عارفين نجيب الامتحان", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
   });
@@ -243,7 +242,21 @@
   }
 
   /* ---------- 1) الاسم والمجموعة ---------- */
-  function renderIntro() {
+  var AR_WORD = /^[\u0621-\u064A]{2,}$/;
+  function nameProblem(v) {
+    var s = String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+    if (!s) return "اكتب اسمك الثلاثي.";
+    if (s.length < 6) return "الاسم قصير. اكتب اسمك الثلاثي كامل.";
+    var w = s.split(" "), i, seen = {};
+    for (i = 0; i < w.length; i++) {
+      if (!AR_WORD.test(w[i])) return "اكتب الاسم بحروف عربية بس، من غير أرقام أو رموز.";
+    }
+    if (w.length < 3) return "الاسم لازم يكون ثلاثي: تلات أسماء على الأقل.";
+    for (i = 0; i < w.length; i++) seen[w[i]] = 1;
+    if (Object.keys(seen).length < 3) return "اكتب اسمك الحقيقي، مش كلمة مكررة.";
+    return "";
+  }
+  function renderIntro(notice, keepName, keepGroup) {
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="open-hero">' +
@@ -257,38 +270,67 @@
           "</div>" +
         "</div>" +
         '<div class="panel open-form">' +
-          '<p class="open-form-note">اكتب اسمك الثلاثي ومجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
-          '<label class="field"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="90"></label>' +
-          '<label class="field"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="مثال: مجموعة أ" maxlength="60"></label>' +
-          '<p class="open-hint" id="f-hint"></p>' +
+          '<p class="open-form-note">اكتب اسمك الثلاثي واختار مجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
+          (notice ? '<p class="open-refuse" id="f-refuse">' + esc(notice) + "</p>" : "") +
+          '<label class="field" id="f-name-wrap"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="60" value="' + esc(keepName || "") + '"><em class="field-err" id="f-name-err"></em></label>' +
+          '<label class="field" id="f-group-wrap"><span>المجموعة</span><select id="f-group"><option value="">اختار مجموعتك</option></select><em class="field-err" id="f-group-err"></em></label>' +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">ابدأ الامتحان</button>' +
+          '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
         '<p class="open-foot">الامتحان ده مش محتاج كود. النتيجة بتظهرلك في الآخر وبتوصل للمعلّم باسمك.</p>' +
       "</div>";
 
     var nameEl = document.getElementById("f-name");
-    var groupEl = document.getElementById("f-group");
+    var nameWrap = document.getElementById("f-name-wrap");
+    var nameErr = document.getElementById("f-name-err");
+    var sel = document.getElementById("f-group");
+    var groupWrap = document.getElementById("f-group-wrap");
+    var groupErr = document.getElementById("f-group-err");
     var hint = document.getElementById("f-hint");
-    setTimeout(function () { if (nameEl) nameEl.focus(); }, 120);
 
-    function parts(v) {
-      return (v || "").trim().split(/\s+/).filter(function (x) { return x.length > 0; }).length;
+    function setErr(wrap, box, txt) {
+      if (!wrap || !box) return;
+      box.textContent = txt || "";
+      box.classList.toggle("show", !!txt);
+      wrap.classList.toggle("bad", !!txt);
     }
+    if (keepName) setTimeout(function () { if (nameEl) nameEl.focus(); }, 120);
+
+    if (window.REMOTE && window.REMOTE.publicGroups) {
+      window.REMOTE.publicGroups().then(function (rows) {
+        (rows || []).forEach(function (g) {
+          var o = document.createElement("option");
+          o.value = g.name; o.textContent = g.name;
+          if (keepGroup && keepGroup === g.name) o.selected = true;
+          sel.appendChild(o);
+        });
+        if (!rows || !rows.length) setErr(groupWrap, groupErr, "مفيش مجموعات متسجلة لسه. كلّم المعلّم يضيف مجموعتك.");
+      }).catch(function () {
+        setErr(groupWrap, groupErr, "مش عارفين نجيب المجموعات. حدّث الصفحة وجرّب تاني.");
+      });
+    } else {
+      setErr(groupWrap, groupErr, "محتاج نت عشان نجيب المجموعات.");
+    }
+
     function go() {
-      var n = (nameEl.value || "").trim(), g = (groupEl.value || "").trim();
-      if (!n || !g || parts(n) < 3) {
-        hint.textContent = !n ? "اكتب اسمك الثلاثي." :
-          (parts(n) < 3 ? "الاسم لازم يكون ثلاثي: ثلاثة أسماء على الأقل." : "اكتب مجموعتك.");
-        hint.classList.add("show");
-        (!n || parts(n) < 3 ? nameEl : groupEl).focus();
-        return;
-      }
-      start(n, g);
+      var pn = nameProblem(nameEl.value);
+      var pg = sel.value ? "" : "اختار مجموعتك من القايمة.";
+      setErr(nameWrap, nameErr, pn);
+      setErr(groupWrap, groupErr, pg);
+      hint.classList.remove("show");
+      if (pn) { nameEl.focus(); return; }
+      if (pg) { sel.focus(); return; }
+      start(nameEl.value.replace(/\s+/g, " ").trim(), sel.value);
     }
     document.getElementById("start-btn").addEventListener("click", go);
-    [nameEl, groupEl].forEach(function (el) {
+    nameEl.addEventListener("input", function () { setErr(nameWrap, nameErr, ""); });
+    nameEl.addEventListener("blur", function () {
+      var v = nameEl.value.trim();
+      if (v) setErr(nameWrap, nameErr, nameProblem(v));
+    });
+    sel.addEventListener("change", function () { setErr(groupWrap, groupErr, ""); });
+    [nameEl, sel].forEach(function (el) {
       el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
-      el.addEventListener("input", function () { hint.classList.remove("show"); });
     });
   }
 
@@ -302,6 +344,10 @@
       : window.REMOTE.openExamStart(targetId, name, group);
     call.then(function (r) {
       if (!r || !r.ok) {
+        if (r && (r.reason === "bad_name" || r.reason === "bad_group")) {
+          renderIntro(r.message || "اتأكد من اسمك ومجموعتك.", name, group);
+          return;
+        }
         var txt = r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
           r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
           r && r.reason === "bad_code" ? "كودك مش صح." :
