@@ -619,7 +619,8 @@
         '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان شغّال</span></label>' +
       "</div>" +
 
-      '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span></div>" +
+      '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
+        '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>" +
         '<div id="ex-q-list"></div>' +
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
       "</div>" +
@@ -718,6 +719,11 @@
       qs.map(function (q, qi) { return questionCardHTML(q, qi, "ex"); }).join("") +
       '<p class="q-type-hint">كل سؤال تختار نوعه: اختيار من متعدد، صح أو خطأ، أو مقالي. المقالي بيتصحح من تاب «التصحيح».</p>';
     $("#ex-q-count").textContent = qs.length;
+    var mk = $("#ex-q-marks");
+    if (mk) {
+      var totalMarks = qs.reduce(function (t, q) { return t + Math.max(1, q.points || 1); }, 0);
+      mk.textContent = totalMarks + " درجة";
+    }
     paintMissing();
     box.onchange = function (e) {
       var card = e.target.closest(".q-edit");
