@@ -424,25 +424,16 @@
     else if (t === "essay") { q.options = []; q.correct = -1; }
     else { q.options = ["", "", "", ""]; q.correct = 0; }
   }
-  function answerSelectHTML(q) {
-    var letters = ["أ", "ب", "ج", "د", "هـ", "و"];
-    var opts = '<option value="-1"' + (!(q.correct >= 0) ? " selected" : "") + '>الإجابة الصحيحة: لسه محددة</option>';
-    (q.options || []).forEach(function (o, i) {
-      var lab = (q.type === "tf") ? (i === 0 ? "صح" : "خطأ") : (letters[i] || String(i + 1));
-      opts += '<option value="' + i + '"' + (q.correct === i ? " selected" : "") + ">الصح: " + lab + "</option>";
-    });
-    return '<select class="q-ans" data-f="correct" aria-label="الإجابة الصحيحة">' + opts + "</select>";
-  }
-
   function questionCardHTML(q, qi, prefix) {
     var t = qType(q);
     var body;
     if (t === "tf") {
-      body = '<div class="opts-tf">' + ["صح", "خطأ"].map(function (o, oi) {
+      body = '<p class="q-ans-hint">اضغط على الدايرة جنب الإجابة الصح</p>' +
+        '<div class="opts-tf">' + ["صح", "خطأ"].map(function (o, oi) {
         return '<label class="opt-edit tf' + (q.correct === oi ? " correct" : "") + '">' +
           '<input type="radio" name="' + prefix + 'c' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
           '<span class="tf-text">' + o + "</span>" +
-          '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+          '<span class="opt-tag">' + (q.correct === oi ? "✓ الصح" : "") + "</span></label>";
       }).join("") + "</div>" +
       '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة (اختياري · بيظهر للطالب في المراجعة)">';
     } else if (t === "essay") {
@@ -450,13 +441,14 @@
         '<textarea class="in-why" data-f="why" rows="3" placeholder="النقاط اللي لازم تكون في إجابة الطالب">' + esc(q.why || "") + "</textarea></label>" +
         '<p class="q-essay-note">الطالب بيكتب إجابته، وبتوصلك في تاب «التصحيح» تديها درجة.</p>';
     } else {
-      body = (q.options || []).map(function (o, oi) {
+      body = '<p class="q-ans-hint">اضغط على الدايرة جنب الإجابة الصح — السؤال اللي من غير إجابة هيفضل في عدّاد فوق</p>' +
+        (q.options || []).map(function (o, oi) {
         return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
           '<input type="radio" name="' + prefix + 'c' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
           '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
-          '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+          '<span class="opt-tag">' + (q.correct === oi ? "✓ الصح" : "") + "</span></label>";
       }).join("") +
-      '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">';
+      '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (اختياري · بيظهر للطالب في المراجعة)">';
     }
     var imgBox = prefix === "ex" ? '<div class="q-img">' +
       (q.image ? '<div class="q-img-thumb"><img src="' + esc(q.image) + '" alt=""><button type="button" class="ic danger" data-f="img-del" title="حذف الصورة">✕</button></div>' : '') +
@@ -472,7 +464,6 @@
           }).join("") +
         "</select>" +
         '<label class="q-pts"><input type="number" min="1" max="20" data-f="points" value="' + Math.max(1, q.points || 1) + '" aria-label="درجة السؤال"><span>درجة</span></label>' +
-        (t === "essay" ? "" : answerSelectHTML(q)) +
         '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button>' +
       "</div>" + imgBox + body + "</article>";
   }
@@ -485,7 +476,7 @@
       $$(".opt-edit", card).forEach(function (row, i) {
         row.classList.toggle("correct", i === q.correct);
         var tag = row.querySelector(".opt-tag");
-        if (tag) tag.textContent = i === q.correct ? "الصح" : "";
+        if (tag) tag.textContent = i === q.correct ? "✓ الصح" : "";
       });
       return "correct";
     }
