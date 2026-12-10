@@ -85,14 +85,14 @@
       <div class="tab-head">
         <div>
           <h2>الامتحانات</h2>
-          <p class="tab-sub">اختار الباب والدرس، وعدّل أسئلة امتحانه.</p>
+          <p class="tab-sub">الامتحانات هنا لوحدها، مش مربوطة بأبواب ولا دروس. لكل امتحان اسمه وأسئلته ووقته، وتختار مين يفتحه.</p>
         </div>
       </div>
       <div class="exams-manager">
         <div class="em-head">
           <div>
-            <h3>امتحانات حرة</h3>
-            <p class="tab-sub">امتحانات مش مربوطة بدروس. لكل واحد اسمه وأسئلته ووقته، وتختار مين يفتحه: أي حد، أي طالب بكود، أو طلاب معيّنين.</p>
+            <h3>كل الامتحانات</h3>
+            <p class="tab-sub">امتحان جديد لكل مجموعة أو حصة. تختار مين يفتحه: أي حد، أي طالب بكود، أو طلاب معيّنين.</p>
           </div>
           <button class="btn btn-primary btn-sm" type="button" id="exam-new">+ امتحان جديد</button>
         </div>
@@ -100,31 +100,6 @@
         <div id="exam-editor" class="em-editor" hidden></div>
       </div>
 
-      <div class="em-sep"><span>امتحان مربوط بدرس</span></div>
-      <div class="picker">
-        <label class="field"><span>الباب</span><select id="q-chapter"></select></label>
-        <label class="field"><span>الدرس</span><select id="q-lesson"></select></label>
-      </div>
-      <div id="questions"></div>
-      <div class="open-exam" id="open-exam">
-        <div class="open-exam-head">
-          <div>
-            <h3>امتحان مفتوح لأي حد</h3>
-            <p class="tab-sub">لما تشغّله، الدرس ده يبقى له لينك جاهز. أي حد يفتحه بيكتب اسمه ومجموعته، يمتحن، ويشوف درجته، والنتيجة بتوصلك هنا لوحدها.</p>
-          </div>
-          <label class="switch" title="تشغيل/قفل الامتحان المفتوح">
-            <input type="checkbox" id="open-toggle">
-            <span class="track" aria-hidden="true"></span>
-            <span class="switch-label" id="open-state">مقفول</span>
-          </label>
-        </div>
-        <div class="open-link-row" id="open-link-row" hidden>
-          <input type="text" id="open-link" readonly dir="ltr" aria-label="لينك الامتحان">
-          <button class="btn btn-line btn-sm" type="button" id="open-copy">نسخ اللينك</button>
-          <a class="btn btn-line btn-sm" id="open-visit" target="_blank" rel="noopener">فتح</a>
-        </div>
-        <div class="open-attempts" id="open-attempts"></div>
-      </div>
     </section>
 
     <section class="tab" id="tab-grade" hidden>
