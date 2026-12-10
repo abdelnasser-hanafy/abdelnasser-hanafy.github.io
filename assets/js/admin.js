@@ -89,8 +89,17 @@
     e.preventDefault();
     var pw = $("#pw").value;
     if (window.REMOTE && window.REMOTE.reachable) {
-      window.REMOTE.adminLogin(pw).then(function (ok) {
-        if (!ok) { $("#login-error").textContent = "كلمة السر غلط. جرّب تاني."; $("#pw").select(); return; }
+      window.REMOTE.adminLogin(pw).then(function (res) {
+        if (res === "locked") {
+          $("#login-error").textContent = "محاولات كتير غلط. جرّب تاني بعد ٥ دقايق.";
+          $("#pw").select();
+          return;
+        }
+        if (res !== "ok" && res !== true) {
+          $("#login-error").textContent = "كلمة السر غلط. جرّب تاني.";
+          $("#pw").select();
+          return;
+        }
         afterLogin(pw);
       }).catch(function () {
         window.Auth.check(pw).then(function (ok) {
