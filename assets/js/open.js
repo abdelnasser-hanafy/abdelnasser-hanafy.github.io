@@ -13,11 +13,11 @@
   var kind = examId ? "exam" : (lessonId ? "lesson" : "");
   var targetId = examId || lessonId;
 
-  var cfg = null, attempt = null, questions = [], answers = [], fb = [], cur = 0;
+  var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
 
   var SLOGAN = "الأحياء سهلة… متصعبهاش";
-  var CHEERS_START = [
+  var CHEERS_START = (window.CHEERS && window.CHEERS.start) || [
     "بالتوفيق يا بطل · خد نفس عميق وابدأ.",
     "إنت جاهز · اقرا السؤال مرتين وبعدين جاوب.",
     "يلا بينا · " + SLOGAN + ".",
@@ -145,19 +145,20 @@
 
   /* ---------- مفيش امتحان محدّد: قايمة الامتحانات المتاحة ---------- */
   function renderNoExam() {
+    var C = window.CHEERS || {};
     mount.innerHTML = '' +
       '<div class="open-card">' +
-        '<div class="panel open-state empty">' +
-          '<div class="state-badge empty">مفيش امتحان النهارده</div>' +
-          '<h1>مفيش امتحان متاح دلوقتي</h1>' +
-          '<p class="state-lead">لسه مفيش امتحان متاح. أول ما المعلّم ينزّل امتحان، هيظهر هنا على طول.</p>' +
-          '<p class="state-slogan">' + esc(SLOGAN) + '</p>' +
-          '<div class="open-msg-actions">' +
-            '<button class="btn btn-blue" type="button" id="empty-retry">حدّث الصفحة</button>' +
-            '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+        '<div class="panel cheer-empty">' +
+          '<p class="ce-eyebrow">الامتحانات</p>' +
+          '<p class="ce-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>' +
+          '<p class="ce-line">' + esc(C.pick ? C.pick(C.idle || [""]) : "") + '</p>' +
+          '<p class="ce-sub">أول ما المعلّم ينزّل امتحان، هتلاقيه هنا.</p>' +
+          '<div class="ce-actions">' +
+            '<button class="btn btn-blue btn-sm" type="button" id="empty-retry">حدّث الصفحة</button>' +
+            '<a class="btn btn-line btn-sm" href="index.html">رجوع للمنصة</a>' +
+          "</div>" +
+        "</div>" +
+      "</div>";
     var b = document.getElementById("empty-retry");
     if (b) b.addEventListener("click", function () { location.reload(); });
   }
@@ -315,6 +316,7 @@
       questions = r.questions || [];
       answers = questions.map(function () { return null; });
       fb = questions.map(function () { return null; });
+      essays = {};
       cur = 0;
       startedAt = Date.now();
       endsAt = startedAt + (cfg.minutes || 15) * 60000;
@@ -393,6 +395,24 @@
 
     function cardHTML() {
       var q = questions[cur], f = fb[cur], last = cur === questions.length - 1;
+      var type = q.type || "mcq";
+      var head = '<div class="qz-card-head">' +
+          '<span class="qz-qnum">السؤال ' + (cur + 1) + " من " + questions.length + "</span>" +
+          '<span class="qz-type t-' + type + '">' +
+            (type === "essay" ? "سؤال مقالي" : type === "tf" ? "صح أو خطأ" : "اختيار من متعدد") + "</span>" +
+          (last ? '<span class="qz-last">آخر سؤال</span>' : "") +
+        "</div>";
+
+      if (type === "essay") {
+        var val = essays[cur] || "";
+        return '<section class="qz-card is-essay" data-q="' + cur + '">' + head +
+          '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
+          '<p class="qz-essay-hint">اكتب إجابتك بأسلوبك. السؤال ده بيتصحح من المعلّم بعد التسليم.</p>' +
+          '<textarea class="qz-essay" id="essay-in" rows="7" maxlength="2000" placeholder="اكتب إجابتك هنا…">' + esc(val) + "</textarea>" +
+          '<div class="qz-essay-foot"><span dir="ltr" id="essay-count">' + val.length + "</span><span>من 2000 حرف</span></div>" +
+          "</section>";
+      }
+
       var opts = (q.options || []).map(function (o, oi) {
         var cls = "qz-opt";
         if (f) {
@@ -416,11 +436,7 @@
           "</div>";
       }
 
-      return '<section class="qz-card" data-q="' + cur + '">' +
-        '<div class="qz-card-head">' +
-          '<span class="qz-qnum">السؤال ' + (cur + 1) + " من " + questions.length + "</span>" +
-          (last ? '<span class="qz-last">آخر سؤال</span>' : "") +
-        "</div>" +
+      return '<section class="qz-card' + (type === "tf" ? " is-tf" : "") + '" data-q="' + cur + '">' + head +
         '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
         '<div class="qz-opts">' + opts + "</div>" +
         feedback +
@@ -442,9 +458,18 @@
       hint.classList.remove("show");
       Array.prototype.forEach.call(dots.children, function (d, i) {
         d.classList.toggle("is-cur", i === cur);
-        d.classList.toggle("is-done", !!fb[i] || answers[i] !== null);
+        d.classList.toggle("is-done", !!fb[i] || answers[i] !== null || !!((essays[i] || "").trim()));
       });
     }
+
+    stage.addEventListener("input", function (e) {
+      if (!e.target.classList || !e.target.classList.contains("qz-essay")) return;
+      essays[cur] = e.target.value;
+      var c = document.getElementById("essay-count");
+      if (c) c.textContent = e.target.value.length;
+      var d = dots.children[cur];
+      if (d) d.classList.toggle("is-done", !!e.target.value.trim());
+    });
 
     stage.addEventListener("click", function (e) {
       var opt = e.target.closest(".qz-opt");
@@ -471,7 +496,17 @@
     });
 
     function goNext() {
-      if (answers[cur] === null) {
+      var isEssay = (questions[cur].type || "mcq") === "essay";
+      if (isEssay && !(essays[cur] || "").trim()) {
+        hint.textContent = "اكتب إجابتك الأول عشان تكمّل.";
+        hint.classList.add("show");
+        var box = stage.querySelector(".qz-essay");
+        if (box) box.focus();
+        var card0 = stage.querySelector(".qz-card");
+        card0.classList.remove("shake"); void card0.offsetWidth; card0.classList.add("shake");
+        return;
+      }
+      if (!isEssay && answers[cur] === null) {
         hint.textContent = "اختار إجابة الأول عشان تكمّل.";
         hint.classList.add("show");
         var card = stage.querySelector(".qz-card");
@@ -487,7 +522,10 @@
       var b = e.target.closest("[data-jump]");
       if (!b) return;
       var i = Number(b.getAttribute("data-jump"));
-      if (i > cur && answers[cur] === null) { hint.textContent = "جاوب السؤال ده الأول."; hint.classList.add("show"); return; }
+      var isEssay = (questions[cur].type || "mcq") === "essay";
+      if (i > cur && (isEssay ? !(essays[cur] || "").trim() : answers[cur] === null)) {
+        hint.textContent = "جاوب السؤال ده الأول."; hint.classList.add("show"); return;
+      }
       cur = i; paint();
     });
     document.addEventListener("keydown", function (e) {
@@ -516,7 +554,7 @@
       hint.classList.add("show");
     }
     var call = kind === "exam" ? window.REMOTE.examSubmit : window.REMOTE.openExamSubmit;
-    call(attempt, answers).then(function (r) {
+    call(attempt, answers, essays).then(function (r) {
       if (!r || !r.ok) {
         submitted = false;
         if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
@@ -534,23 +572,46 @@
   /* ---------- 5) النتيجة ---------- */
   function renderResult(r) {
     var spent = Math.round((Date.now() - startedAt) / 1000);
-    var p = pct(r.score, r.total);
-    var wrong = r.total - r.score;
-    var title = p === 100 ? "تمام، كل الإجابات صح." :
-      p >= 80 ? "ممتاز، قريب جدًا من الدرجة الكاملة." :
-      p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمّل.";
-    var cheerText = pick(p >= 80 ? CHEERS_RESULT.high : p >= 50 ? CHEERS_RESULT.mid : CHEERS_RESULT.low);
-    var wrongList = (r.review || []).map(function (q, qi) {
-      return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, answer: (q.options || [])[q.correct] || "" };
-    }).filter(function (x) { return x.mine !== x.correct; });
+    var essaysMap = r.essays || {};
+    var pending = r.pending || 0;
+    var autoTotal = (r.auto_total === undefined || r.auto_total === null) ? r.total : r.auto_total;
+    var shownTotal = pending ? autoTotal : r.total;
+    var p = shownTotal ? pct(r.score, shownTotal) : 0;
+    var title = pending
+      ? (pending === 1 ? "تسليمك وصل · فاضل سؤال مقالي بيتصحح." : "تسليمك وصل · فاضل " + pending + " أسئلة مقالية بتتصحح.")
+      : p === 100 ? "تمام، كل الإجابات صح." :
+        p >= 80 ? "ممتاز، قريب جدًا من الدرجة الكاملة." :
+        p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمّل.";
+    var cheerText = pick(pending ? CHEERS_RESULT.mid :
+      p >= 80 ? CHEERS_RESULT.high : p >= 50 ? CHEERS_RESULT.mid : CHEERS_RESULT.low);
+    var review = r.review || [];
+    var wrongList = review.map(function (q, qi) {
+      return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, type: q.type || "mcq",
+        answer: (q.options || [])[q.correct] || "" };
+    }).filter(function (x) { return x.type !== "essay" && x.mine !== x.correct; });
     window.scrollTo({ top: 0, behavior: "smooth" });
+
+    function essayBlock(q, qi) {
+      var e = essaysMap[String(qi)] || {};
+      var graded = e.score !== null && e.score !== undefined;
+      var pts = q.points || 1;
+      return '<div class="review-item essay ' + (graded ? "graded" : "pending") + '">' +
+        '<p class="rq"><span class="rq-num">' + (qi + 1) + '</span>' + esc(q.q) +
+          ' <span class="qz-type t-essay">مقالي</span></p>' +
+        '<div class="essay-answer"><span>إجابتك:</span><p>' + (e.text ? esc(e.text) : '<i class="muted">مفيش إجابة</i>') + "</p></div>" +
+        (graded
+          ? '<p class="ans essay-grade">درجة السؤال: <b class="tag-ok" dir="ltr">' + e.score + " / " + pts + "</b>" +
+            (e.note ? "<br><span class=\"essay-note\">ملاحظة المعلّم: " + esc(e.note) + "</span>" : "") + "</p>"
+          : '<p class="ans essay-wait">' + ICON.clock + " في انتظار تصحيح المعلّم</p>") +
+        "</div>";
+    }
 
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="result open-result" aria-live="polite">' +
           '<div class="res-hero">' +
             '<div class="score-ring" id="ring" style="--p:0"><div class="inner">' +
-              '<span class="score-num" dir="ltr" id="s-num">0/' + r.total + "</span>" +
+              '<span class="score-num" dir="ltr" id="s-num">0/' + (shownTotal || r.total) + "</span>" +
               '<span class="score-pct" dir="ltr" id="s-pct">0%</span></div></div>' +
             '<div class="res-copy">' +
               '<p class="eyebrow">نتيجتك</p>' +
@@ -560,20 +621,28 @@
               '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
+          (pending
+            ? '<div class="res-pending"><span class="rp-ic">' + ICON.clock + "</span><div>" +
+              "<b>" + (pending === 1 ? "سؤال مقالي واحد" : pending + " أسئلة مقالية") + " في انتظار تصحيح المعلّم</b>" +
+              "<p>درجتك هتتحدّث لوحدها بعد التصحيح · " + SLOGAN + "</p></div></div>"
+            : "") +
           (wrongList.length
             ? '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
               wrongList.map(function (w) {
                 return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
                   '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p></div>";
               }).join("") + "</div>"
-            : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>') +
+            : (pending ? "" : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>')) +
           '<div class="res-stats">' +
             '<div class="stat ok"><b dir="ltr">' + r.score + '</b><span>صح</span></div>' +
-            '<div class="stat bad"><b dir="ltr">' + wrong + '</b><span>غلط</span></div>' +
+            (pending
+              ? '<div class="stat wait"><b dir="ltr">' + pending + '</b><span>فاضل تصحيح</span></div>'
+              : '<div class="stat bad"><b dir="ltr">' + (r.total - r.score) + '</b><span>غلط</span></div>') +
             '<div class="stat"><b dir="ltr">' + clock(spent) + "</b><span>الوقت</span></div>" +
           "</div>" +
           '<div class="review"><h4>مراجعة الإجابات</h4><div class="review-list">' +
-            (r.review || []).map(function (q, qi) {
+            review.map(function (q, qi) {
+              if ((q.type || "mcq") === "essay") return essayBlock(q, qi);
               var mine = q.mine, ok = mine === q.correct;
               var mineText = (mine === null || mine === undefined || !q.options || !q.options[mine]) ? "مفيش إجابة" : q.options[mine];
               return '<div class="review-item' + (ok ? "" : " bad") + '">' +
@@ -585,7 +654,7 @@
           "</div></div>" +
           '<div class="result-actions"><button class="btn btn-blue" type="button" id="again-btn">امتحان تاني</button>' +
             '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
-          '<p class="open-foot">النتيجة دي اتسجلت عند المعلّم.</p>' +
+          '<p class="open-foot">' + (pending ? "النتيجة الأولية اتسجلت عند المعلّم، والدرجة النهائية بعد التصحيح." : "النتيجة دي اتسجلت عند المعلّم.") + "</p>" +
         "</div>" +
       "</div>";
 
@@ -598,7 +667,7 @@
       var e = 1 - Math.pow(1 - k, 3);
       var shown = Math.round(r.score * e), shownP = Math.round(p * e);
       ring.style.setProperty("--p", shownP);
-      num.textContent = shown + "/" + r.total;
+      num.textContent = shown + "/" + (shownTotal || r.total);
       pctEl.textContent = shownP + "%";
       if (k < 1) requestAnimationFrame(step);
     })(t0);
