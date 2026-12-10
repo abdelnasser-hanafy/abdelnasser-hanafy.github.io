@@ -768,3 +768,33 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
   box-shadow:0 0 0 4px rgba(31,95,174,.12)}
 .res-who{font-size:12.5px;color:var(--ink);font-weight:600}
 .res-who2{font-size:11.5px;color:var(--muted)}
+
+/* ---------- شاشة اختيار الدخول ---------- */
+.entry-card{width:100%;max-width:400px;background:rgba(255,255,255,.98);border:1px solid rgba(255,255,255,.6);
+  border-radius:24px;padding:26px 22px 20px;box-shadow:0 34px 70px -34px rgba(0,0,0,.7);text-align:center;
+  animation:entryIn .45s var(--ease)}
+@keyframes entryIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.entry-card .brand-mark.big{margin:0 auto}
+.entry-card h1{font-size:20px;margin:14px 0 4px;line-height:1.4}
+.entry-card .auth-sub{margin-bottom:18px}
+.entry-choices{display:grid;gap:10px;text-align:right}
+.entry-btn{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;border-radius:18px;
+  border:1.5px solid #E1E8F1;background:#fff;color:var(--ink);font:inherit;cursor:pointer;text-align:right;
+  transition:transform .16s var(--ease),box-shadow .2s var(--ease),border-color .16s var(--ease),background .16s var(--ease)}
+.entry-btn:hover{transform:translateY(-2px);border-color:#BFD6F0;box-shadow:0 16px 30px -22px rgba(13,35,64,.75)}
+.entry-btn:active{transform:translateY(0) scale(.995)}
+.entry-ic{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:var(--blue-soft);color:var(--blue-600)}
+.entry-btn.teacher .entry-ic{background:var(--accent-soft);color:var(--accent-ink)}
+.entry-txt{flex:1 1 auto;min-width:0;display:block}
+.entry-txt b{display:block;font-size:15px;font-weight:800;color:var(--navy)}
+.entry-txt small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.entry-arrow{flex:0 0 auto;color:#B9C6D6;font-size:20px;line-height:1}
+.entry-btn:hover .entry-arrow{color:var(--blue)}
+.entry-foot{margin-top:16px}
+.entry-btn.student{background:linear-gradient(140deg,#F7FBFF,#FFFFFF)}
+.entry-btn.teacher{background:linear-gradient(140deg,#FFFBF3,#FFFFFF)}
+@media(max-width:420px){
+  .entry-card{padding:22px 16px 16px;border-radius:20px}
+  .entry-card h1{font-size:18px}
+}
