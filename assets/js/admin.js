@@ -398,16 +398,16 @@
     window.REMOTE.openResults(DB.pw, 300).then(function (rows) {
       rows = (rows || []).filter(function (r) { return r.lesson_id === l.id; });
       if (!rows.length) {
-        listBox.innerHTML = '<div class="open-attempts-head"><h4>محاولات الامتحان المفتوح</h4>' +
-          '<span class="pill-empty">مفيش محاولات لسه</span></div>' +
+        listBox.innerHTML = '<div class="open-attempts-head"><h4>نتايج الامتحان</h4>' +
+          '<span class="pill-empty">مفيش نتايج لسه</span></div>' +
           '<p class="muted">أول ما حد يفتح اللينك ويحل، محاولته تظهر هنا.</p>';
         return;
       }
       var done = rows.filter(function (r) { return r.done; });
       var avg = done.length ? Math.round(done.reduce(function (a, r) { return a + (r.total ? (r.score / r.total) * 100 : 0); }, 0) / done.length) : 0;
-      listBox.innerHTML = '<div class="open-attempts-head"><h4>محاولات الامتحان المفتوح <span class="cnt" dir="ltr">' + rows.length + "</span></h4>" +
+      listBox.innerHTML = '<div class="open-attempts-head"><h4>نتايج الامتحان <span class="cnt" dir="ltr">' + rows.length + "</span></h4>" +
         (done.length ? '<span class="pill-empty">متوسط ' + avg + "% · " + done.length + " مسلّمة</span>" : "") +
-        '<button class="btn btn-line btn-sm" type="button" id="open-clear">مسح محاولات الدرس</button></div>' +
+        '<button class="btn btn-line btn-sm" type="button" id="open-clear">مسح نتايج الدرس</button></div>' +
         '<div class="oa-scroll"><table class="oa-table"><thead><tr>' +
           "<th>الاسم</th><th>المجموعة</th><th>الدرجة</th><th>بدأ</th><th>سلّم</th><th>المدة</th><th></th>" +
         "</tr></thead><tbody>" + rows.map(function (r) {
@@ -423,7 +423,7 @@
         }).join("") + "</tbody></table></div>";
 
       $("#open-clear").addEventListener("click", function () {
-        if (!confirm("تمسح كل محاولات الامتحان المفتوح للدرس ده؟")) return;
+        if (!confirm("تمسح كل نتايج الامتحان للدرس ده؟")) return;
         window.REMOTE.clearOpenResults(DB.pw, l.id).then(function () { toast("اتمسحت المحاولات"); renderOpenPanel(); })
           .catch(function () { toast("مقدرناش نمسح المحاولات"); });
       });
@@ -837,25 +837,20 @@
     $("#export-grades").addEventListener("click", function () {
       window.REMOTE.resultsExport(DB.pw).then(function (rows) {
         rows = rows || [];
-        var data = [["م", "الكود", "اسم الطالب", "الباب", "الدرس", "الدرجة", "من", "الوقت"]];
-        rows.forEach(function (r, i) {
-          data.push([i + 1, r.code, r.student || "", r.chapter || "", r.lesson || "", r.score, r.total, fmtWhen(r.at)]);
+        var data = [["م", "نوع الدخول", "الكود", "اسم الطالب", "المجموعة", "الباب", "الدرس", "الدرجة", "من", "بدأ", "سلّم", "المدة"]];
+        rows.forEach(function (r) {
+          data.push([data.length, "بكود", r.code, r.student || "", "", r.chapter || "", r.lesson || "",
+            r.score, r.total, "", fmtWhen(r.at), ""]);
         });
-        if (!rows.length) data.push(["—", "", "", "", "", "", "", ""]);
-        var openRows = [["م", "الاسم", "المجموعة", "الباب", "الدرس", "الدرجة", "من", "وقت البدء", "وقت التسليم", "المدة"]];
         window.REMOTE.openResults(DB.pw, 2000).then(function (o) {
-          (o || []).forEach(function (r, i) {
-            openRows.push([i + 1, r.name || "", r.group_name || "", r.chapter || "", r.lesson || "",
+          (o || []).forEach(function (r) {
+            data.push([data.length, "من غير كود", "", r.name || "", r.group_name || "", r.chapter || "", r.lesson || "",
               r.done ? r.score : "", r.done ? r.total : "", fmtWhen(r.started_at),
               r.done ? fmtWhen(r.submitted_at) : "ما سلّمش",
               (r.seconds === null || r.seconds === undefined) ? "" : fmtDur(r.seconds)]);
           });
-          if (openRows.length === 1) openRows.push(["—", "", "", "", "", "", "", "", "", ""]);
-          window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([
-            { name: "الدرجات", rows: data },
-            { name: "امتحانات مفتوحة", rows: openRows }
-          ]));
-          toast(rows.length || openRows.length > 1 ? "اتنزّل ملف الدرجات" : "مفيش درجات لسه، نزّلنا ملف فاضي");
+          window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([{ name: "الدرجات", rows: data }]));
+          toast(rows.length || (o || []).length ? "اتنزّل ملف الدرجات" : "مفيش درجات لسه، نزّلنا ملف فاضي");
         }).catch(function () {
           window.XLSXW.save("abnh-grades.xlsx", window.XLSXW.build([{ name: "الدرجات", rows: data }]));
           toast("اتنزّل ملف الدرجات");
