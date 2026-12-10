@@ -22,6 +22,7 @@
       return r.json();
     });
   }
+  function ownerTok() { try { return sessionStorage.getItem("abnh.assistant.tok") || null; } catch (e) { return null; } }
   function rpc(fn, body) {
     return fetch(base + "/rpc/" + fn, { method: "POST", headers: headers(), body: JSON.stringify(body) })
       .then(function (r) {
@@ -117,7 +118,7 @@
     return rpc("admin_set_code_expiry", { p_password: pw, p_days: days });
   };
   REMOTE.students = function (pw, limit, offset, filter) {
-    return rpc("admin_students", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null });
+    return rpc("admin_students", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null, p_token: ownerTok() });
   };
   /* ---------- الإعلانات والتصدير ---------- */
   REMOTE.announcements = function (limit) {
@@ -156,7 +157,7 @@
     return rpc("student_end_session", { p_token: token });
   };
   REMOTE.studentsActivity = function (pw, limit, offset, filter) {
-    return rpc("admin_students_activity", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null });
+    return rpc("admin_students_activity", { p_password: pw, p_limit: limit, p_offset: offset, p_filter: filter || null, p_token: ownerTok() });
   };
   REMOTE.studentLog = function (pw, code) {
     return rpc("admin_student_log", { p_password: pw, p_code: code, p_limit: 300 });
@@ -197,7 +198,7 @@
   REMOTE.adminExamDelete = function (pw, id) { return rpc("admin_exam_delete", { p_password: pw, p_id: id }); };
   REMOTE.adminExamAttempts = function (pw, id) { return rpc("admin_exam_attempts", { p_password: pw, p_id: id, p_limit: 300 }); };
   REMOTE.adminDeleteExamAttempt = function (pw, id) { return rpc("admin_delete_exam_attempt", { p_password: pw, p_id: id }); };
-  REMOTE.adminStudentsBrief = function (pw) { return rpc("admin_students_brief", { p_password: pw }); };
+  REMOTE.adminStudentsBrief = function (pw) { return rpc("admin_students_brief", { p_password: pw, p_token: ownerTok() }); };
   REMOTE.essayStatus = function (token) { return rpc("student_essay_status", { p_token: token || null }).then(function (r) { return r || []; }); };
   REMOTE.adminPendingEssays = function (pw, limit) { return rpc("admin_pending_essays", { p_password: pw, p_limit: limit || 300 }).then(function (r) { return r || []; }); };
   REMOTE.adminGradeEssay = function (pw, kind, row, index, score, note) {
