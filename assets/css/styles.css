@@ -1011,3 +1011,10 @@ body[data-page="open"] .result{display:block;background:#fff;border:1px solid va
 .field-err.show{display:block}
 .field.bad input,.field.bad select{border-color:var(--bad);background:var(--bad-soft)}
 .open-refuse{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--bad-soft);border:1px solid #EFC9C9;color:#8C2F2F;font-size:13px;font-weight:700}
+
+/* زرار الطالب: قريبًا */
+.entry-btn.is-soon{cursor:default;background:linear-gradient(140deg,#F7FAFE,#FFFFFF)}
+.entry-btn.is-soon:hover{transform:none;border-color:var(--line,#E3EAF3);box-shadow:none}
+.entry-btn.is-soon .entry-ic{background:#EEF2F8;color:#93A2B8}
+.entry-btn.is-soon .entry-txt b{color:#7E8CA1}
+.entry-soon{margin-inline-start:auto;padding:5px 11px;border-radius:999px;background:var(--accent-soft,#FDF1DD);color:var(--accent-ink,#8A5A12);font-size:12px;font-weight:800;white-space:nowrap}
