@@ -1076,3 +1076,12 @@ body.has-pvbar { padding-top: 38px; }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
 html.phone-desktop .view-btn::before { font-size: 30px; }
 @media print { .view-box { display: none; } }
+
+/* ---------- عرض الكمبيوتر: امتحان الطالب ياخد الشاشة ---------- */
+@media (min-width: 820px) {
+  body[data-page="open"] .container { max-width: 1040px; }
+  body[data-page="open"] .open-card { max-width: 100%; }
+  body[data-page="open"] .qz-card { max-width: 100%; }
+  body[data-page="open"] .open-card h1 { font-size: 27px; }
+  body[data-page="open"] .exam-top h1 { font-size: 24px; }
+}
