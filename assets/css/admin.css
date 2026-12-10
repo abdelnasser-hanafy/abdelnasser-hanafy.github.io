@@ -360,3 +360,20 @@ body[data-page="admin"]{background:#F2F5F9}
 .q-img-thumb .ic{position:absolute;top:4px;left:4px;background:rgba(255,255,255,.92)}
 .q-img-add{cursor:pointer;margin:0}
 .q-img-hint{font-size:12px;color:#64748b}
+
+/* المساعد */
+.asst-modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.asst-mode{border:1px solid #dbe3ee;background:#fff;color:#0f2745;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+.asst-mode.on{background:#0f2745;border-color:#0f2745;color:#fff}
+.asst-log{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:14px;min-height:280px;max-height:56vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.asst-msg{display:flex}
+.asst-msg.user{justify-content:flex-start}
+.asst-msg.assistant{justify-content:flex-end}
+.asst-bubble{max-width:86%;padding:10px 13px;border-radius:14px;line-height:1.85;font-size:15px;white-space:normal;word-break:break-word}
+.asst-msg.user .asst-bubble{background:#eef3fb;color:#0f2745;border:1px solid #dbe6f7}
+.asst-msg.assistant .asst-bubble{background:#0f2745;color:#fff}
+.asst-bubble.typing{opacity:.75}
+.asst-input{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.asst-input textarea{flex:1;border:1px solid #dbe3ee;border-radius:14px;padding:10px 12px;font:inherit;resize:vertical;min-height:52px}
+.asst-gate h3{margin:0 0 8px}
+.asst-foot{font-size:12px;margin-top:8px}
