@@ -156,6 +156,7 @@
         window.REMOTE.getCodeExpiry(DB.pw).then(function (d) { $("#expiry-days").value = d; }).catch(function () {});
         loadStudents(true);
       }
+      if (b.getAttribute("data-tab") === "exams") loadExams();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
       }
@@ -364,6 +365,305 @@
       persist(); renderQuestions();
     });
     renderOpenPanel();
+  }
+
+  /* ---------- الامتحانات الحرة ---------- */
+  var EM = { list: [], students: null, editing: null, data: null };
+  var MODES = { anyone: "أي حد", code: "بكود", selected: "طلاب معيّنين" };
+
+  function fmtLocal(v) {
+    if (!v) return "";
+    try {
+      var d = new Date(v), p = function (n) { return (n < 10 ? "0" : "") + n; };
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+    } catch (e) { return ""; }
+  }
+  function examLink(id) {
+    try { return new URL("open.html?e=" + encodeURIComponent(id), location.href).href; }
+    catch (e) { return "open.html?e=" + id; }
+  }
+
+  function loadExams() {
+    var box = $("#exam-list");
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = '<p class="muted">الامتحانات الحرة بتظهر بعد ما اللوحة تتصل بالسيرفر.</p>'; return; }
+    box.innerHTML = '<p class="muted">بنجيب الامتحانات…</p>';
+    window.REMOTE.adminExams(DB.pw).then(function (rows) {
+      EM.list = rows || [];
+      if (!EM.list.length) {
+        box.innerHTML = '<div class="em-empty"><p>مفيش امتحانات حرة لسه.</p><p class="muted">اضغط «امتحان جديد» وتكتب الاسم والأسئلة، وتختار مين يفتحه.</p></div>';
+        return;
+      }
+      box.innerHTML = EM.list.map(function (e) {
+        var chips = [
+          '<span class="em-chip ' + (e.access_mode === "anyone" ? "on" : "") + '">' + (MODES[e.access_mode] || e.access_mode) + "</span>",
+          '<span class="em-chip">' + e.questions + " سؤال</span>",
+          '<span class="em-chip">' + e.duration + " دقيقة</span>",
+          '<span class="em-chip">' + e.attempts + " نتيجة</span>"
+        ].join("");
+        if (e.opens_at || e.closes_at) chips += '<span class="em-chip">' + (e.opens_at ? "من " + fmtWhen(e.opens_at) : "") + (e.closes_at ? " · لـ " + fmtWhen(e.closes_at) : "") + "</span>";
+        if (!e.active) chips += '<span class="em-chip off">موقوف</span>';
+        return '<div class="em-row" data-id="' + e.id + '">' +
+          '<div class="em-row-main"><b>' + esc(e.title || "امتحان من غير اسم") + "</b>" +
+            '<div class="em-chips">' + chips + "</div></div>" +
+          '<div class="em-row-actions">' +
+            '<button type="button" class="btn btn-line btn-sm" data-em="edit">تعديل</button>' +
+            (e.access_mode === "anyone" ? '<button type="button" class="btn btn-line btn-sm" data-em="link">اللينك</button>' : "") +
+            '<button type="button" class="btn btn-line btn-sm" data-em="del">حذف</button>' +
+          "</div></div>";
+      }).join("");
+    }).catch(function () {
+      box.innerHTML = '<p class="muted">مقدرناش نجيب الامتحانات دلوقتي.</p>';
+    });
+  }
+
+  function blankExam() {
+    return { id: "", title: "", note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
+      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: true, questions: [], students: [] };
+  }
+
+  function renderExamEditor(d) {
+    EM.data = d;
+    var box = $("#exam-editor");
+    box.hidden = false;
+    var qs = d.questions && d.questions.length ? d.questions : [{ q: "", options: ["", "", "", ""], correct: 0, why: "" }];
+    d.questions = qs;
+    var lessonOpts = '<option value="">بدون درس</option>' + state.chapters.map(function (c) {
+      return (c.lessons || []).map(function (l) {
+        return '<option value="' + l.id + '"' + (d.lesson_id === l.id ? " selected" : "") + ">" + esc(c.title) + " · " + esc(l.title) + "</option>";
+      }).join("");
+    }).join("");
+
+    box.innerHTML = '<div class="em-form">' +
+      '<div class="em-form-head"><h4>' + (d.id ? "تعديل امتحان" : "امتحان جديد") + "</h4>" +
+        '<button type="button" class="btn btn-line btn-sm" id="exam-cancel">إلغاء</button></div>' +
+      '<label class="field"><span>اسم الامتحان</span><input type="text" id="ex-title" value="' + esc(d.title) + '" placeholder="مثال: امتحان الباب الأول"></label>' +
+      '<label class="field"><span>وصف قصير (يظهر للطالب تحت الاسم)</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"></label>' +
+      '<div class="em-grid">' +
+        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="300" value="' + (d.duration || 15) + '"></label>' +
+        '<label class="field"><span>يفتح</span><input type="datetime-local" id="ex-opens" value="' + fmtLocal(d.opens_at) + '"></label>' +
+        '<label class="field"><span>يقفل</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"></label>' +
+      "</div>" +
+      '<label class="field"><span>مين يفتحه</span><select id="ex-mode">' +
+        '<option value="anyone"' + (d.access_mode === "anyone" ? " selected" : "") + ">أي حد — من غير كود</option>" +
+        '<option value="code"' + (d.access_mode === "code" ? " selected" : "") + ">أي طالب بكوده</option>" +
+        '<option value="selected"' + (d.access_mode === "selected" ? " selected" : "") + ">طلاب معيّنين بس</option>" +
+      "</select></label>" +
+      '<div id="ex-students" class="em-students"' + (d.access_mode === "selected" ? "" : " hidden") + ">" +
+        '<div class="em-students-head"><span>اختار الطلاب</span><span class="cnt" id="ex-students-count" dir="ltr">' + (d.students || []).length + "</span></div>" +
+        '<input type="text" id="ex-student-search" placeholder="دوّر بالكود أو الاسم">' +
+        '<div id="ex-student-list" class="em-student-list"></div>' +
+      "</div>" +
+      '<div class="em-toggles">' +
+        '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد كل سؤال</span></label>' +
+        '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان شغّال</span></label>' +
+      "</div>" +
+      '<label class="field"><span>مربوط بدرس (اختياري)</span><select id="ex-lesson">' + lessonOpts + "</select></label>" +
+      '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span></div>" +
+        '<div id="ex-q-list"></div>' +
+        '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
+      "</div>" +
+      '<div class="em-actions"><button type="button" class="btn btn-primary btn-block" id="exam-save">حفظ الامتحان</button>' +
+        '<p class="em-hint" id="exam-hint"></p></div>' +
+      (d.id ? '<div class="em-attempts" id="exam-attempts"><p class="muted">بنجيب النتايج…</p></div>' : "") +
+    "</div>";
+
+    renderExamQuestions();
+    paintStudentPicker();
+    $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
+    $("#ex-mode").addEventListener("change", function (e) {
+      var on = e.target.value === "selected";
+      $("#ex-students").hidden = !on;
+      if (on) paintStudentPicker();
+    });
+    $("#ex-add-q").addEventListener("click", function () {
+      EM.data.questions.push({ q: "", options: ["", "", "", ""], correct: 0, why: "" });
+      renderExamQuestions();
+    });
+    $("#exam-save").addEventListener("click", saveExam);
+    if (d.id) loadExamAttempts(d.id);
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderExamQuestions() {
+    var box = $("#ex-q-list");
+    if (!box) return;
+    var qs = EM.data.questions;
+    box.innerHTML = qs.map(function (q, qi) {
+      return '<article class="q-edit" data-q="' + qi + '">' +
+        '<div class="q-edit-head"><span class="ch-badge">' + (qi + 1) + "</span>" +
+          '<input class="in-q" data-f="q" value="' + esc(q.q) + '" placeholder="نص السؤال">' +
+          '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button></div>' +
+        q.options.map(function (o, oi) {
+          return '<label class="opt-edit' + (q.correct === oi ? " correct" : "") + '">' +
+            '<input type="radio" name="ec' + qi + '" value="' + oi + '" data-f="correct"' + (q.correct === oi ? " checked" : "") + '>' +
+            '<input type="text" data-f="opt" data-i="' + oi + '" value="' + esc(o) + '" placeholder="اختيار ' + (oi + 1) + '">' +
+            '<span class="opt-tag">' + (q.correct === oi ? "الصح" : "") + "</span></label>";
+        }).join("") +
+        '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (بيظهر للطالب في المراجعة)">' +
+        "</article>";
+    }).join("");
+    $("#ex-q-count").textContent = qs.length;
+    box.onchange = function (e) {
+      var card = e.target.closest(".q-edit");
+      if (!card) return;
+      var q = EM.data.questions[Number(card.getAttribute("data-q"))];
+      var f = e.target.getAttribute("data-f");
+      if (f === "correct") {
+        q.correct = Number(e.target.value);
+        Array.prototype.forEach.call(card.querySelectorAll(".opt-edit"), function (row, i) {
+          row.classList.toggle("correct", i === q.correct);
+          var tag = row.querySelector(".opt-tag");
+          if (tag) tag.textContent = i === q.correct ? "الصح" : "";
+        });
+        return;
+      }
+      if (f === "q") q.q = e.target.value;
+      else if (f === "why") q.why = e.target.value;
+      else if (f === "opt") q.options[Number(e.target.getAttribute("data-i"))] = e.target.value;
+    };
+    box.onclick = function (e) {
+      var b = e.target.closest("[data-f='del']");
+      if (!b) return;
+      var card = e.target.closest(".q-edit");
+      var qi = Number(card.getAttribute("data-q"));
+      if (!confirm("تحذف السؤال ده؟")) return;
+      EM.data.questions.splice(qi, 1);
+      renderExamQuestions();
+    };
+  }
+
+  function paintStudentPicker() {
+    var box = $("#ex-student-list");
+    if (!box || !EM.data) return;
+    var chosen = EM.data.students || [];
+    var term = ($("#ex-student-search") && $("#ex-student-search").value || "").trim().toUpperCase();
+    if (!EM.students) {
+      box.innerHTML = '<p class="muted">بنجيب الطلاب…</p>';
+      window.REMOTE.adminStudentsBrief(DB.pw).then(function (rows) {
+        EM.students = rows || [];
+        paintStudentPicker();
+      }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الطلاب.</p>'; });
+      return;
+    }
+    var list = EM.students.filter(function (s) {
+      if (!term) return true;
+      return (s.code || "").toUpperCase().indexOf(term) >= 0 || (s.name || "").indexOf(term) >= 0;
+    }).slice(0, 60);
+    if (!list.length) { box.innerHTML = '<p class="muted">مفيش طالب بالبحث ده.</p>'; return; }
+    box.innerHTML = list.map(function (s) {
+      var on = chosen.indexOf(s.id) >= 0;
+      return '<label class="em-stu"><input type="checkbox" value="' + s.id + '"' + (on ? " checked" : "") + ">" +
+        '<span class="em-stu-code" dir="ltr">' + esc(s.code) + "</span>" +
+        "<span>" + esc(s.name || "من غير اسم") + "</span></label>";
+    }).join("");
+    box.onchange = function (e) {
+      var id = e.target.value;
+      var arr = EM.data.students || [];
+      if (e.target.checked) { if (arr.indexOf(id) < 0) arr.push(id); }
+      else arr = arr.filter(function (x) { return x !== id; });
+      EM.data.students = arr;
+      var c = $("#ex-students-count");
+      if (c) c.textContent = arr.length;
+    };
+    var search = $("#ex-student-search");
+    if (search && !search.dataset.wired) {
+      search.dataset.wired = "1";
+      search.addEventListener("input", function () { paintStudentPicker(); });
+    }
+  }
+
+  function saveExam() {
+    var d = EM.data;
+    var hint = $("#exam-hint");
+    var title = ($("#ex-title").value || "").trim();
+    if (!title) { hint.textContent = "اكتب اسم الامتحان الأول."; hint.classList.add("show"); return; }
+    var qs = (d.questions || []).filter(function (q) { return (q.q || "").trim() && (q.options || []).filter(function (o) { return (o || "").trim(); }).length >= 2; });
+    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل بإجابتين."; hint.classList.add("show"); return; }
+    var payload = {
+      id: d.id || "", title: title, note: ($("#ex-note").value || "").trim(),
+      lesson_id: $("#ex-lesson").value || "",
+      access_mode: $("#ex-mode").value,
+      ask_name: true,
+      duration: Number($("#ex-duration").value) || 15,
+      opens_at: $("#ex-opens").value || "", closes_at: $("#ex-closes").value || "",
+      show_feedback: $("#ex-feedback").checked, active: $("#ex-active").checked,
+      position: d.position || 0,
+      students: $("#ex-mode").value === "selected" ? (d.students || []) : [],
+      questions: qs
+    };
+    if (!dbOn()) { hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show"); return; }
+    var btn = $("#exam-save");
+    btn.disabled = true; btn.textContent = "بنحفظ…";
+    window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
+      btn.disabled = false; btn.textContent = "حفظ الامتحان";
+      if (!r || !r.ok) { hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show"); return; }
+      toast("اتحفظ الامتحان");
+      EM.data.id = r.id;
+      $("#exam-editor").hidden = true;
+      $("#exam-editor").innerHTML = "";
+      loadExams();
+    }).catch(function () {
+      btn.disabled = false; btn.textContent = "حفظ الامتحان";
+      hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
+    });
+  }
+
+  function loadExamAttempts(id) {
+    var box = $("#exam-attempts");
+    if (!box) return;
+    window.REMOTE.adminExamAttempts(DB.pw, id).then(function (rows) {
+      rows = rows || [];
+      if (!rows.length) { box.innerHTML = '<h5>النتايج</h5><p class="muted">مفيش نتايج لسه.</p>'; return; }
+      box.innerHTML = '<h5>النتايج <span class="cnt" dir="ltr">' + rows.length + "</span></h5>" +
+        '<div class="oa-scroll"><table class="oa-table"><thead><tr><th>الاسم</th><th>المجموعة</th><th>الكود</th><th>الدرجة</th><th>بدأ</th><th>سلّم</th><th>المدة</th><th></th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr data-id="' + r.id + '">' +
+            '<td data-label="الاسم">' + esc(r.name || "—") + "</td>" +
+            '<td data-label="المجموعة">' + esc(r.group_name || "—") + "</td>" +
+            '<td data-label="الكود" dir="ltr">' + esc(r.code || "—") + "</td>" +
+            '<td data-label="الدرجة">' + (r.done ? "<b dir=\"ltr\">" + r.score + " / " + r.total + "</b>" : '<span class="tag-open">ما سلّمش</span>') + "</td>" +
+            '<td data-label="بدأ">' + fmtWhen(r.started_at) + "</td>" +
+            '<td data-label="سلّم">' + (r.done ? fmtWhen(r.submitted_at) : "—") + "</td>" +
+            '<td data-label="المدة">' + (r.seconds == null ? "—" : fmtDur(r.seconds)) + "</td>" +
+            '<td><button type="button" class="ic danger" data-att="del">✕ حذف</button></td></tr>';
+        }).join("") + "</tbody></table></div>";
+      box.onclick = function (e) {
+        var b = e.target.closest("[data-att='del']");
+        if (!b) return;
+        var tr = b.closest("tr");
+        if (!confirm("تحذف النتيجة دي؟")) return;
+        window.REMOTE.adminDeleteExamAttempt(DB.pw, tr.getAttribute("data-id")).then(function () {
+          tr.remove(); toast("اتحذفت النتيجة");
+        }).catch(function () { toast("مقدرناش نحذف"); });
+      };
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب النتايج.</p>'; });
+  }
+
+  if ($("#exam-new")) {
+    $("#exam-new").addEventListener("click", function () { renderExamEditor(blankExam()); });
+    $("#exam-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-em]");
+      if (!b) return;
+      var row = b.closest(".em-row");
+      var id = row.getAttribute("data-id");
+      var act = b.getAttribute("data-em");
+      if (act === "edit") {
+        window.REMOTE.adminExamGet(DB.pw, id).then(function (d) {
+          if (!d || !d.ok) { toast("مقدرناش نفتح الامتحان"); return; }
+          renderExamEditor(d);
+        }).catch(function () { toast("مقدرناش نفتح الامتحان"); });
+      } else if (act === "del") {
+        if (!confirm("تحذف الامتحان ده بكل أسئلته ونتايجه؟")) return;
+        window.REMOTE.adminExamDelete(DB.pw, id).then(function () { toast("اتحذف الامتحان"); loadExams(); })
+          .catch(function () { toast("مقدرناش نحذف"); });
+      } else if (act === "link") {
+        var url = examLink(id);
+        var done = function () { toast("اتنسخ اللينك"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
+        else done();
+      }
+    });
   }
 
   /* ---------- الامتحان المفتوح ---------- */
