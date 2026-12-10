@@ -16,6 +16,7 @@
     <span class="brand-mark big">ع ن</span>
     <h1>منصة الأحياء والجيولوجيا</h1>
     <p class="auth-sub">م. عبد الناصر حنفي · الصف الثالث الثانوي</p>
+    <p class="entry-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>
     <div class="entry-choices">
       <button type="button" class="entry-btn student" id="entry-student">
         <span class="entry-ic" aria-hidden="true">
@@ -131,16 +132,31 @@
       body.innerHTML = '<p class="eol-note">محتاج نت عشان نجيب الامتحانات.</p>';
       return;
     }
-    window.REMOTE.openExams().then(function (list) {
-      list = list || [];
-      if (!list.length) {
-        body.innerHTML = '<p class="eol-note">مفيش امتحانات مفتوحة دلوقتي. المعلّم بيفتحها من لوحة التحكم.</p>';
+    var free = window.REMOTE.publicExams ? window.REMOTE.publicExams() : Promise.resolve([]);
+    var linked = window.REMOTE.openExams ? window.REMOTE.openExams() : Promise.resolve([]);
+    Promise.all([free, linked]).then(function (res) {
+      var exams = (res[0] || []).map(function (x) {
+        return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
+          sub: (x.note ? x.note + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: x.state };
+      });
+      var lessons = (res[1] || []).map(function (x) {
+        return { href: "open.html?l=" + encodeURIComponent(x.lesson), title: x.title,
+          sub: (x.chapter ? x.chapter + " · " : "") + x.count + " سؤال · " + x.minutes + " دقيقة", state: "open" };
+      });
+      var all = exams.concat(lessons);
+      if (!all.length) {
+        body.innerHTML = '<div class="eol-empty">' +
+          '<span class="eol-empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg></span>' +
+          '<b>مفيش امتحان النهارده</b>' +
+          '<p>لسه مفيش امتحان متاح. أول ما المعلّم ينزّل امتحان، هتلاقيه هنا على طول.</p>' +
+          '<span class="eol-empty-slogan">الأحياء سهلة… متصعبهاش</span></div>';
         return;
       }
-      body.innerHTML = list.map(function (x) {
-        return '<a class="eol-item" href="open.html?l=' + encodeURIComponent(x.lesson) + '">' +
-          '<span class="eol-txt"><b>' + esc(x.title) + "</b><small>" + esc(x.chapter) +
-          " · " + x.count + " سؤال · " + x.minutes + " دقيقة</small></span>" +
+      body.innerHTML = all.map(function (x) {
+        var soon = x.state === "soon";
+        return '<a class="eol-item' + (soon ? " soon" : "") + '" href="' + (soon ? "#" : x.href) + '">' +
+          '<span class="eol-txt"><b>' + esc(x.title) + "</b><small>" + esc(x.sub) +
+          (soon ? " · لسه مفتحش" : "") + "</small></span>" +
           '<span class="eol-go" aria-hidden="true">‹</span></a>';
       }).join("");
     }).catch(function () {
