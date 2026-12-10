@@ -335,7 +335,12 @@
     }
 
     var body = document.getElementById("explain-body");
-    if (body) body.innerHTML = l.body.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    if (body) body.innerHTML = l.body.map(function (p) {
+      if (p.indexOf("[img]") === 0) {
+        return '<figure class="les-fig"><img src="' + esc(p.slice(5)) + '" alt="شكل توضيحي" loading="lazy"></figure>';
+      }
+      return "<p>" + esc(p) + "</p>";
+    }).join("");
     var points = document.getElementById("explain-points");
     if (points) points.innerHTML = l.points.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("");
 
