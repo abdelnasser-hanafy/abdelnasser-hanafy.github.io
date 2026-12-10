@@ -15,6 +15,8 @@
       (cur === "desktop" ? "عرض الموبايل" : "عرض الكمبيوتر") + "</button>";
     document.body.appendChild(box);
     document.documentElement.classList.toggle("view-mobile", cur === "mobile");
+    document.documentElement.classList.toggle("view-desktop", cur === "desktop");
+    document.documentElement.classList.toggle("phone-desktop", cur === "desktop" && isPhone());
     document.getElementById("view-toggle").addEventListener("click", function () {
       var next = cur === "desktop" ? "mobile" : "desktop";
       try { localStorage.setItem(KEY, next); } catch (e) {}
