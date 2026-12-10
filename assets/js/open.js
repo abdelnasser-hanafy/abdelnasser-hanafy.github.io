@@ -634,7 +634,10 @@
         if ((q.type || "mcq") === "essay") { pvPend++; pvPendMarks += pts; }
         else if (answers[i] === q.correct) pvScore += pts;
       });
-      renderResult({ ok: true, score: pvScore, total: pvTotal, auto_total: pvTotal - pvPendMarks, pending: pvPend, essays: {}, preview: true });
+      var pvReview = questions.map(function (q, i) {
+        return { q: q.q, options: q.options || [], correct: q.correct, mine: answers[i], type: q.type || "mcq", why: q.why || "" };
+      });
+      renderResult({ ok: true, score: pvScore, total: pvTotal, auto_total: pvTotal - pvPendMarks, pending: pvPend, essays: {}, preview: true, review: pvReview });
       return;
     }
     if (tick) { clearInterval(tick); tick = null; }
