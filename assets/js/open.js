@@ -455,6 +455,7 @@
         var val = essays[cur] || "";
         return '<section class="qz-card is-essay" data-q="' + cur + '">' + head +
           '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
+          (q.image ? '<figure class="qz-fig"><img src="' + esc(q.image) + '" alt="شكل السؤال" loading="lazy"></figure>' : "") +
           '<p class="qz-essay-hint">اكتب إجابتك بأسلوبك. السؤال ده بيتصحح من المعلّم بعد التسليم.</p>' +
           '<textarea class="qz-essay" id="essay-in" rows="7" maxlength="2000" placeholder="اكتب إجابتك هنا…">' + esc(val) + "</textarea>" +
           '<div class="qz-essay-foot"><span dir="ltr" id="essay-count">' + val.length + "</span><span>من 2000 حرف</span></div>" +
@@ -486,6 +487,7 @@
 
       return '<section class="qz-card' + (type === "tf" ? " is-tf" : "") + '" data-q="' + cur + '">' + head +
         '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
+        (q.image ? '<figure class="qz-fig"><img src="' + esc(q.image) + '" alt="شكل السؤال" loading="lazy"></figure>' : "") +
         '<div class="qz-opts">' + opts + "</div>" +
         feedback +
         "</section>";
