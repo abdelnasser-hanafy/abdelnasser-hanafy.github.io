@@ -19,7 +19,7 @@
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
-  var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null;
+  var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
 
   var SLOGAN = "الأحياء سهلة… متصعبهاش";
   var CHEERS_START = (window.CHEERS && window.CHEERS.start) || [
@@ -122,22 +122,18 @@
       return;
     }
     if (PREVIEW) {
+      pvQuestions = r.questions || [];
       cfg = {
-        kind: "exam", id: targetId, title: r.title || "", chapter: "", ask_name: false,
+        kind: "exam", id: targetId, title: r.title || "", chapter: "", ask_name: true,
         count: r.count || 0, marks: r.marks || 0, minutes: r.minutes || 15,
         show_feedback: true, access_mode: "anyone", state: "open"
       };
-      attempt = "preview";
-      questions = r.questions || [];
-      answers = questions.map(function () { return null; });
-      fb = questions.map(function () { return null; });
-      essays = {};
-      cur = 0;
-      startedAt = Date.now();
-      endsAt = startedAt + (cfg.minutes || 15) * 60000;
-      renderQuiz();
-      var pvStage = document.getElementById("qz-stage") || mount;
-      if (pvStage) pvStage.insertAdjacentHTML("afterbegin", '<div class="pv-bar">وضع التجربة — المحاولة دي مش بتتحفظ في نتائج الطلاب</div>');
+      var bar = document.createElement("div");
+      bar.className = "pv-bar pv-bar-fixed";
+      bar.textContent = "وضع التجربة — المحاولة دي مش بتتحفظ في نتائج الطلاب";
+      document.body.appendChild(bar);
+      document.body.classList.add("has-pvbar");
+      renderIntro();
       return;
     }
     cfg = {
@@ -373,8 +369,25 @@
     msgBox("مش عارفين نبدأ", txt);
   }
 
+  function previewStart(name) {
+    var qs = (pvQuestions || []).map(function (q) {
+      var t = q.type || "mcq";
+      return { q: q.q, image: q.image || "", options: t === "essay" ? [] : (q.options || []), type: t,
+        points: Math.max(1, q.points || 1), correct: t === "essay" ? -1 : Number(q.correct),
+        why: q.why || "" };
+    });
+    return Promise.resolve({ ok: true, attempt: null, title: cfg.title, note: "", minutes: cfg.minutes,
+      questions: qs, show_feedback: true, access_mode: "anyone", name: name,
+      left: (cfg.minutes || 15) * 60, deadline: null });
+  }
+
   function start(name, group) {
-    if (PREVIEW || kind !== "exam" || !window.REMOTE.examPrepare) { beginAttempt(name, group); return; }
+    if (PREVIEW) {
+      renderReady({ ok: true, title: cfg.title, count: cfg.count, marks: cfg.marks, minutes: cfg.minutes,
+        name: name, group: group, resume: false, left: null, max_attempts: 0, attempts_used: 0 }, name, group);
+      return;
+    }
+    if (kind !== "exam" || !window.REMOTE.examPrepare) { beginAttempt(name, group); return; }
     mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
     var who = session();
     var code = who && who.code ? who.code : "";
@@ -440,9 +453,10 @@
     mount.innerHTML = '<div class="panel"><p class="muted">بنفتح الأسئلة…</p></div>';
     var who = session();
     var code = who && who.code ? who.code : "";
-    var call = kind === "exam"
-      ? window.REMOTE.examStart(targetId, name, group, code)
-      : window.REMOTE.openExamStart(targetId, name, group);
+    var call = PREVIEW ? previewStart(name)
+      : (kind === "exam"
+        ? window.REMOTE.examStart(targetId, name, group, code)
+        : window.REMOTE.openExamStart(targetId, name, group));
     call.then(function (r) {
       if (!r || !r.ok) { startFailed(r, name, group); return; }
       attempt = r.attempt;
