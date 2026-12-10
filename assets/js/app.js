@@ -471,7 +471,8 @@
       /* لو المحتوى جاي من قاعدة البيانات، النتيجة بتتسجل هناك كمان */
       if (window.REMOTE && window.REMOTE.contentReady) {
         var who = window.StudentAuth && window.StudentAuth.current();
-        if (who) window.REMOTE.saveResult(who.code, loc.lesson.id, score, total, answers).catch(function () {});
+        var tok = (window.StudentAuth && window.StudentAuth.token && window.StudentAuth.token()) || (who && who.token) || null;
+        if (who) window.REMOTE.saveResult(who.code, loc.lesson.id, score, total, answers, tok).catch(function () {});
       }
       logEvent("exam_submit", loc.lesson.id, (Date.now() - startedAt) / 1000, { score: score, total: total });
       paintLastAttempt(loc);
