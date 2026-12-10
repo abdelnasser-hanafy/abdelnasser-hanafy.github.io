@@ -37,7 +37,7 @@
     if (kind === "no_pass") {
       panel('<div class="panel asst-gate">' +
         "<h3>كود المالك — أول مرة</h3>" +
-        "<p>ده كود خاص بيك إنت بس، غير كلمة سر اللوحة. المساعد مش هيقبل أي أمر من غيره. اكتبه من 8 حروف أو أرقام على الأقل، واحفظه في مكان آمن.</p>" +
+        "<p>ده كود خاص بيك إنت بس، غير كلمة سر اللوحة. بساعدك مش هيقبل أي أمر من غيره. اكتبه من 8 حروف أو أرقام على الأقل، واحفظه في مكان آمن.</p>" +
         '<label class="field"><span>كود المالك الجديد</span><input type="password" id="asst-new" autocomplete="new-password"></label>' +
         '<label class="field"><span>تأكيد الكود</span><input type="password" id="asst-new2" autocomplete="new-password"></label>' +
         '<p class="form-error" id="asst-err"></p>' +
@@ -55,8 +55,8 @@
       var lock = info && info.locked_until ? new Date(info.locked_until) : null;
       var msg = lock && lock > new Date()
         ? "المساعد مقفول لحد " + lock.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" }) + " بسبب محاولات غلط."
-        : "اكتب كود المالك عشان المساعد يقبل أوامرك. الكود ده ليك إنت بس، ومحدش يقدر يدّي المساعد أمر من غيره.";
-      panel('<div class="panel asst-gate"><h3>المساعد مقفول</h3><p>' + esc(msg) + "</p>" +
+        : "اكتب كود المالك عشان بساعدك يقبل أوامرك. الكود ده ليك إنت بس، ومحدش يقدر يدّي بساعدك أمر من غيره.";
+      panel('<div class="panel asst-gate"><h3>بساعدك مقفول</h3><p>' + esc(msg) + "</p>" +
         (lock && lock > new Date() ? "" :
           '<label class="field"><span>كود المالك</span><input type="password" id="asst-pass" autocomplete="current-password"></label>' +
           '<p class="form-error" id="asst-err"></p>' +
@@ -91,7 +91,7 @@
       '<div class="asst-log" id="asst-log"></div>' +
       '<div class="asst-input"><textarea id="asst-text" rows="2" placeholder="اكتب طلبك…"></textarea>' +
       '<button class="btn btn-primary" type="button" id="asst-send">إرسال</button></div>' +
-      '<p class="asst-foot muted" id="asst-foot">المساعد بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده.</p>');
+      '<p class="asst-foot muted" id="asst-foot">بساعدك بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده.</p>');
     el("asst-modes").onclick = function (e) {
       var b = e.target.closest("[data-mode]"); if (!b) return;
       st.mode = b.getAttribute("data-mode"); st.msgs = [];
@@ -119,15 +119,15 @@
     callFn().then(function (d) {
       st.busy = false;
       if (d && d.text) { st.msgs.push({ role: "assistant", content: d.text }); }
-      else if (d && d.error === "quota") { st.msgs.push({ role: "assistant", content: d.text || "خلصت حصة المساعد المجانية دلوقتي." }); }
+      else if (d && d.error === "quota") { st.msgs.push({ role: "assistant", content: d.text || "خلصت حصة بساعدك المجانية دلوقتي." }); }
       else if (d && (d.error === "owner" || d.error === "no_pass")) { st.busy = false; clearTok(); return init(); }
       else if (d && d.error === "session") { st.busy = false; clearTok(); return init(); }
-      else if (d && d.error === "minute") { st.msgs.push({ role: "assistant", content: "بسرعة شوية — المساعد بياخد 8 رسايل في الدقيقة. استنى لحظة وجرّب." }); }
+      else if (d && d.error === "minute") { st.msgs.push({ role: "assistant", content: "بسرعة شوية — بساعدك بياخد 8 رسايل في الدقيقة. استنى لحظة وجرّب." }); }
       else if (d && d.error === "day") { st.msgs.push({ role: "assistant", content: "خلصت حصة النهارده (40 رسالة). الحصة بتتجدد بكرة." }); }
-      else { st.msgs.push({ role: "assistant", content: "حصلت مشكلة في الاتصال بالمساعد. جرّب تاني." }); }
+      else { st.msgs.push({ role: "assistant", content: "حصلت مشكلة في الاتصال ببساعدك. جرّب تاني." }); }
       paint();
     }).catch(function () {
-      st.busy = false; st.msgs.push({ role: "assistant", content: "مش عارف أوصل للمساعد دلوقتي. اتأكد من النت وجرّب تاني." }); paint();
+      st.busy = false; st.msgs.push({ role: "assistant", content: "مش عارف أوصل ببساعدك دلوقتي. اتأكد من النت وجرّب تاني." }); paint();
     });
   }
 
@@ -150,13 +150,18 @@
         chatScreen();
       })
       .catch(function () {
-        panel('<div class="panel asst-gate"><h3>محتاج تدخل اللوحة الأول</h3><p>المساعد بيفتح جوه اللوحة وبعد كلمة سرها. سجّل خروج ودخول تاني وجرّب.</p></div>');
+        panel('<div class="panel asst-gate"><h3>محتاج تدخل اللوحة الأول</h3><p>بساعدك بيفتح جوه اللوحة وبعد كلمة سرها. سجّل خروج ودخول تاني وجرّب.</p></div>');
       });
   }
 
   window.ASSISTANT = { init: init };
 
   document.addEventListener("DOMContentLoaded", function () {
+    var openBtn = el("open-asst");
+    if (openBtn) openBtn.addEventListener("click", function () {
+      var b = document.querySelector('.atab[data-tab="assistant"]');
+      if (b) b.click();
+    });
     var tabBtn = document.querySelector('.atab[data-tab="assistant"]');
     if (tabBtn) tabBtn.addEventListener("click", function () { if (!st.ready) init(); });
     var changeForm = el("asst-change-form");
