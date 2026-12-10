@@ -562,14 +562,16 @@
           '<span class="em-chip">' + e.attempts + " نتيجة</span>"
         ].join("");
         if (e.opens_at || e.closes_at) chips += '<span class="em-chip">' + (e.opens_at ? "من " + fmtWhen(e.opens_at) : "") + (e.closes_at ? " · لـ " + fmtWhen(e.closes_at) : "") + "</span>";
-        if (!e.active) chips += '<span class="em-chip off">موقوف</span>';
+        if (!e.active) chips += '<span class="em-chip off">مخفي عن الطلبة</span>';
+        if (e.test) chips += '<span class="em-chip off">اختبار تجريبي</span>';
         return '<div class="em-row" data-id="' + e.id + '">' +
           '<div class="em-row-main"><b>' + esc(e.title || "امتحان من غير اسم") + "</b>" +
             '<div class="em-chips">' + chips + "</div></div>" +
           '<div class="em-row-actions">' +
             '<button type="button" class="btn btn-line btn-sm" data-em="edit">تعديل</button>' +
             (e.access_mode === "anyone" ? '<button type="button" class="btn btn-line btn-sm" data-em="link">اللينك</button>' : "") +
-            '<button type="button" class="btn btn-line btn-sm" data-em="del">حذف</button>' +
+            '<button type="button" class="btn btn-line btn-sm" data-em="toggle">' + (e.active ? "إخفاء" : "إظهار") + '</button>' +
+            '<button type="button" class="btn btn-line btn-sm danger-line" data-em="del">حذف</button>' +
           "</div></div>";
       }).join("");
     }).catch(function () {
@@ -579,7 +581,7 @@
 
   function blankExam() {
     return { id: "", title: autoExamTitle(), note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
-      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: true, questions: [], students: [] };
+      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: false, questions: [], students: [] };
   }
 
   var ORD = ["الأول", "التاني", "التالت", "الرابع", "الخامس", "السادس", "السابع", "التامن", "التاسع", "العاشر",
@@ -616,7 +618,8 @@
       "</div>" +
       '<div class="em-toggles">' +
         '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد كل سؤال</span></label>' +
-        '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان شغّال</span></label>' +
+        '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان ظاهر للطلبة</span></label>' +
+        '<p class="em-hint em-hint-top">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
       "</div>" +
 
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
@@ -898,10 +901,25 @@
           if (!d || !d.ok) { toast("مقدرناش نفتح الامتحان"); return; }
           renderExamEditor(d);
         }).catch(function () { toast("مقدرناش نفتح الامتحان"); });
+      } else if (act === "toggle") {
+        var cur = (EM.list || []).filter(function (x) { return x.id === id; })[0] || {};
+        var makeActive = !cur.active;
+        window.REMOTE.adminExamSetActive(DB.pw, id, makeActive).then(function () {
+          toast(makeActive ? "الامتحان بقى ظاهر للطلبة" : "الامتحان اتخفي عن الطلبة");
+          loadExams();
+        }).catch(function () { toast("مقدرناش نغيّر حالة الامتحان"); });
       } else if (act === "del") {
-        if (!confirm("تحذف الامتحان ده بكل أسئلته ونتايجه؟")) return;
-        window.REMOTE.adminExamDelete(DB.pw, id).then(function () { toast("اتحذف الامتحان"); loadExams(); })
-          .catch(function () { toast("مقدرناش نحذف"); });
+        var row2 = (EM.list || []).filter(function (x) { return x.id === id; })[0] || {};
+        var name = row2.title || "امتحان من غير اسم";
+        if (!confirm("هتحذف «" + name + "» نهائيًا بكل أسئلته. الإجراء ده مش بيرجع. تحذف؟")) return;
+        var keep = false;
+        if (row2.attempts > 0) {
+          keep = !confirm("فيه " + row2.attempts + " نتيجة متسجلة للامتحان ده.\n\nموافق = امسح النتايج مع الامتحان.\nإلغاء = احتفظ بالنتايج في تقاريرك.");
+        }
+        window.REMOTE.adminExamDelete(DB.pw, id, keep).then(function (r) {
+          toast(keep ? "اتحذف من صفحة الطلبة، والنتايج اتحفظت" : "اتحذف الامتحان ونتايجه");
+          loadExams();
+        }).catch(function () { toast("مقدرناش نحذف"); });
       } else if (act === "link") {
         var url = examLink(id);
         var done = function () { toast("اتنسخ اللينك"); };
