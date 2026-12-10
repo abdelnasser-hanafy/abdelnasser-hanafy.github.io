@@ -147,6 +147,10 @@
     if (st && dbOn()) st.textContent = "التعديلات بتتحفظ على السيرفر وتظهر للطلاب";
     if (dbOn()) loadAnnouncements();
     if (dbOn()) refreshGradeBadge();
+    if (dbOn() && window.REMOTE.adminNotifications) {
+      refreshAlertsBadge();
+      if (!window.__alertsTimer) window.__alertsTimer = setInterval(function () { refreshAlertsBadge(); }, 60000);
+    }
   }
 
   $("#logout").addEventListener("click", function () {
@@ -159,7 +163,7 @@
     b.addEventListener("click", function () {
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["content", "exams", "grade", "students", "data", "settings", "assistant"].forEach(function (t) {
+      ["content", "exams", "alerts", "grade", "students", "data", "settings", "assistant"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
@@ -168,6 +172,7 @@
         loadGroups();
       }
       if (b.getAttribute("data-tab") === "exams") loadExams();
+      if (b.getAttribute("data-tab") === "alerts") loadAlerts();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
@@ -541,6 +546,63 @@
     try { return new URL("open.html?e=" + encodeURIComponent(id), location.href).href; }
     catch (e) { return "open.html?e=" + id; }
   }
+
+  /* ---------- الإشعارات ---------- */
+  var ALERT_SEEN_KEY = "abnh.alerts.seen";
+  function alertsSeen() { try { return Number(localStorage.getItem(ALERT_SEEN_KEY) || 0) || 0; } catch (e) { return 0; } }
+  function alertsMarkSeen(ts) { try { localStorage.setItem(ALERT_SEEN_KEY, String(ts || Date.now())); } catch (e) {} }
+
+  function alertLine(x) {
+    var who = esc(x.name || "طالب") + (x.group ? " · " + esc(x.group) : "");
+    var ex = esc(x.exam || "امتحان");
+    if (x.kind === "started") return { ic: "▶", cls: "in", txt: "<b>" + who + "</b> بدأ «" + ex + "»" };
+    if (x.kind === "submitted") return { ic: "✓", cls: "ok", txt: "<b>" + who + "</b> سلّم «" + ex + "»" + (x.total ? ' — <b dir="ltr">' + x.score + " / " + x.total + "</b>" : "") };
+    if (x.kind === "auto") return { ic: "⏱", cls: "warn", txt: "<b>" + who + "</b> وقته خلص في «" + ex + "» واتسلّم لوحده" + (x.total ? ' — <b dir="ltr">' + x.score + " / " + x.total + "</b>" : "") };
+    if (x.kind === "essay") return { ic: "✎", cls: "essay", txt: "إجابة مقالية من <b>" + who + "</b> في «" + ex + "» مستنية درجة" };
+    return { ic: "•", cls: "", txt: who };
+  }
+
+  function paintAlertsBadge(rows) {
+    var badge = $("#alerts-badge");
+    if (!badge) return;
+    var seen = alertsSeen();
+    var n = (rows || []).filter(function (x) { return new Date(x.at).getTime() > seen; }).length;
+    badge.textContent = n > 99 ? "99+" : String(n);
+    badge.hidden = n === 0;
+  }
+
+  function refreshAlertsBadge() {
+    if (!dbOn() || !window.REMOTE.adminNotifications) return;
+    window.REMOTE.adminNotifications(DB.pw, 60).then(paintAlertsBadge).catch(function () {});
+  }
+
+  function loadAlerts() {
+    var box = $("#alerts-list");
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = '<p class="muted">الإشعارات بتشتغل بعد ما اللوحة تتصل بالسيرفر.</p>'; return; }
+    box.innerHTML = '<p class="muted">بنجيب الإشعارات…</p>';
+    window.REMOTE.adminNotifications(DB.pw, 120).then(function (rows) {
+      rows = rows || [];
+      paintAlertsBadge(rows);
+      if (!rows.length) {
+        box.innerHTML = '<div class="alerts-empty"><p>مفيش إشعارات لسه.</p><p class="muted">أول ما طالب يبدأ امتحان أو يسلّمه، هتلاقي الإشعار هنا.</p></div>';
+        alertsMarkSeen(Date.now());
+        return;
+      }
+      box.innerHTML = '<div class="alerts-list">' + rows.map(function (x) {
+        var l = alertLine(x);
+        var fresh = new Date(x.at).getTime() > alertsSeen();
+        return '<div class="alert-row ' + l.cls + (fresh ? " fresh" : "") + '">' +
+          '<span class="al-ic" aria-hidden="true">' + l.ic + "</span>" +
+          '<span class="al-txt">' + l.txt + "</span>" +
+          '<span class="al-time">' + fmtWhen(x.at) + "</span></div>";
+      }).join("") + "</div>";
+      alertsMarkSeen(Date.now());
+      setTimeout(function () { paintAlertsBadge(rows); }, 50);
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الإشعارات.</p>'; });
+  }
+
+  if ($("#alerts-refresh")) $("#alerts-refresh").addEventListener("click", loadAlerts);
 
   function loadExams() {
     var box = $("#exam-list");
