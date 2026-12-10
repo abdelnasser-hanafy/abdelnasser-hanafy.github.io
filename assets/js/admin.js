@@ -342,10 +342,10 @@
     qPick.lessonId = lId;
     if (lId) ls.value = lId;
   }
-  $("#q-chapter").addEventListener("change", function (e) {
+  if ($("#q-chapter")) $("#q-chapter").addEventListener("change", function (e) {
     qPick.chapterId = e.target.value; qPick.lessonId = null; fillPickers(); renderQuestions();
   });
-  $("#q-lesson").addEventListener("change", function (e) {
+  if ($("#q-lesson")) $("#q-lesson").addEventListener("change", function (e) {
     qPick.lessonId = e.target.value; renderQuestions();
   });
 
@@ -417,6 +417,7 @@
 
   function renderQuestions() {
     var box = $("#questions");
+    if (!box) return;
     var l = qPick.lessonId ? findLesson(qPick.chapterId, qPick.lessonId) : null;
     if (!l) { box.innerHTML = '<div class="panel"><p>مفيش دروس في الباب ده لسه.</p></div>'; return; }
     l.questions = l.questions || [];
@@ -466,7 +467,7 @@
       box.innerHTML = EM.list.map(function (e) {
         var chips = [
           '<span class="em-chip ' + (e.access_mode === "anyone" ? "on" : "") + '">' + (MODES[e.access_mode] || e.access_mode) + "</span>",
-          '<span class="em-chip">' + e.questions + " سؤال</span>",
+          '<span class="em-chip">' + (e.questions === 1 ? "سؤال واحد" : e.questions + " أسئلة") + "</span>",
           '<span class="em-chip">' + e.duration + " دقيقة</span>",
           '<span class="em-chip">' + e.attempts + " نتيجة</span>"
         ].join("");
@@ -502,12 +503,6 @@
     box.hidden = false;
     var qs = d.questions && d.questions.length ? d.questions : [blankQ()];
     d.questions = qs;
-    var lessonOpts = '<option value="">بدون درس</option>' + state.chapters.map(function (c) {
-      return (c.lessons || []).map(function (l) {
-        return '<option value="' + l.id + '"' + (d.lesson_id === l.id ? " selected" : "") + ">" + esc(c.title) + " · " + esc(l.title) + "</option>";
-      }).join("");
-    }).join("");
-
     box.innerHTML = '<div class="em-form">' +
       '<div class="em-form-head"><h4>' + (d.id ? "تعديل امتحان" : "امتحان جديد") + "</h4>" +
         '<button type="button" class="btn btn-line btn-sm" id="exam-cancel">إلغاء</button></div>' +
@@ -533,7 +528,7 @@
         '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد كل سؤال</span></label>' +
         '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان شغّال</span></label>' +
       "</div>" +
-      '<label class="field"><span>مربوط بدرس (اختياري)</span><select id="ex-lesson">' + lessonOpts + "</select></label>" +
+
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span></div>" +
         '<div id="ex-q-list"></div>' +
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
@@ -648,7 +643,7 @@
     if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return; }
     var payload = {
       id: d.id || "", title: title, note: ($("#ex-note").value || "").trim(),
-      lesson_id: $("#ex-lesson").value || "",
+      lesson_id: "",
       access_mode: $("#ex-mode").value,
       ask_name: true,
       duration: Number($("#ex-duration").value) || 15,
