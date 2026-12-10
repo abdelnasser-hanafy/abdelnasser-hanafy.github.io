@@ -176,6 +176,9 @@
   };
 
   /* ---------- الامتحان المفتوح ---------- */
+  REMOTE.openExams = function () {
+    return rpc("public_open_exams", {}).then(function (r) { return r || []; });
+  };
   REMOTE.openExamGet = function (lessonId) {
     return rpc("open_exam_get", { p_lesson: lessonId }).then(function (r) { return r || {}; });
   };
