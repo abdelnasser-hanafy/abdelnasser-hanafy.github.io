@@ -87,6 +87,19 @@
           <p class="tab-sub">اختار الباب والدرس، وعدّل أسئلة امتحانه.</p>
         </div>
       </div>
+      <div class="exams-manager">
+        <div class="em-head">
+          <div>
+            <h3>امتحانات حرة</h3>
+            <p class="tab-sub">امتحانات مش مربوطة بدروس. لكل واحد اسمه وأسئلته ووقته، وتختار مين يفتحه: أي حد، أي طالب بكود، أو طلاب معيّنين.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" type="button" id="exam-new">+ امتحان جديد</button>
+        </div>
+        <div id="exam-list" class="em-list"></div>
+        <div id="exam-editor" class="em-editor" hidden></div>
+      </div>
+
+      <div class="em-sep"><span>امتحان مربوط بدرس</span></div>
       <div class="picker">
         <label class="field"><span>الباب</span><select id="q-chapter"></select></label>
         <label class="field"><span>الدرس</span><select id="q-lesson"></select></label>
