@@ -581,7 +581,7 @@
 
   function blankExam() {
     return { id: "", title: autoExamTitle(), note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
-      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: false, questions: [], students: [] };
+      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: false, max_attempts: 0, questions: [], students: [] };
   }
 
   var ORD = ["الأول", "التاني", "التالت", "الرابع", "الخامس", "السادس", "السابع", "التامن", "التاسع", "العاشر",
@@ -611,6 +611,12 @@
         '<option value="code"' + (d.access_mode === "code" ? " selected" : "") + ">أي طالب بكوده</option>" +
         '<option value="selected"' + (d.access_mode === "selected" ? " selected" : "") + ">طلاب معيّنين بس</option>" +
       "</select></label>" +
+      '<label class="field"><span>عدد مرات الإعادة المسموحة</span><select id="ex-max">' +
+        [["0", "من غير حد · الطالب يعيد براحته"], ["1", "مرة واحدة بس"], ["2", "مرتين"], ["3", "3 مرات"],
+         ["5", "5 مرات"], ["10", "10 مرات"]].map(function (o) {
+          return '<option value="' + o[0] + '"' + (Number(d.max_attempts || 0) === Number(o[0]) ? " selected" : "") + ">" + o[1] + "</option>";
+        }).join("") +
+      '</select><i class="hint">بتتحسب المحاولات اللي الطالب سلّمها. المحاولة اللي لسه مفتوحة مش بتتحسب.</i></label>' +
       '<div id="ex-students" class="em-students"' + (d.access_mode === "selected" ? "" : " hidden") + ">" +
         '<div class="em-students-head"><span>اختار الطلاب</span><span class="cnt" id="ex-students-count" dir="ltr">' + (d.students || []).length + "</span></div>" +
         '<input type="text" id="ex-student-search" placeholder="دوّر بالكود أو الاسم">' +
@@ -630,6 +636,7 @@
       '<div class="em-actions"><button type="button" class="btn btn-primary btn-block" id="exam-save">حفظ الامتحان</button>' +
       '<button type="button" class="btn btn-line btn-block" id="exam-try" style="margin-top:8px">تجربة</button>' +
         '<p class="em-hint" id="exam-hint"></p></div>' +
+      (d.id ? '<div class="em-report" id="exam-report"><p class="muted">بنجهّز التقرير…</p></div>' : "") +
       (d.id ? '<div class="em-attempts" id="exam-attempts"><p class="muted">بنجيب النتايج…</p></div>' : "") +
     "</div>";
 
@@ -670,7 +677,7 @@
         window.open("open.html?e=" + id + "&pv=" + d.token, "_blank");
       }).catch(function () { toast("مش عارف أفتح التجربة، جرّب تاني"); });
     }
-    if (d.id) loadExamAttempts(d.id);
+    if (d.id) { loadExamReport(d.id); loadExamAttempts(d.id); }
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -832,6 +839,7 @@
       duration: Number($("#ex-duration").value) || 15,
       opens_at: $("#ex-opens").value || "", closes_at: $("#ex-closes").value || "",
       show_feedback: $("#ex-feedback").checked, active: $("#ex-active").checked,
+      max_attempts: Number(($("#ex-max") || {}).value || 0) || 0,
       position: d.position || 0,
       students: $("#ex-mode").value === "selected" ? (d.students || []) : [],
       questions: qs
@@ -855,6 +863,52 @@
       hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
       return null;
     });
+  }
+
+  function loadExamReport(id) {
+    var box = $("#exam-report");
+    if (!box) return;
+    window.REMOTE.adminExamReport(DB.pw, id).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; return; }
+      var qs = (r.per_question || []).map(function (q) {
+        var base = q.type === "essay" ? q.answered : q.answered;
+        var pct = base ? Math.round((q.correct / base) * 100) : 0;
+        var cls = base === 0 ? "na" : pct >= 70 ? "good" : pct >= 40 ? "mid" : "bad";
+        return { n: q.n, pct: pct, answered: q.answered, correct: q.correct, type: q.type, cls: cls };
+      });
+      var hardest = qs.filter(function (q) { return q.answered > 0 && q.type !== "essay"; })
+        .sort(function (a, b) { return a.pct - b.pct; }).slice(0, 3);
+      var rows = (r.students || []);
+      box.innerHTML = '<div class="rp-head"><h5>تقرير الامتحان</h5>' +
+          '<button type="button" class="btn btn-line btn-sm" id="rp-refresh">تحديث</button></div>' +
+        '<div class="rp-stats">' +
+          '<div class="rp-stat"><b dir="ltr">' + (r.started || 0) + '</b><span>دخلوا</span></div>' +
+          '<div class="rp-stat ok"><b dir="ltr">' + (r.submitted || 0) + '</b><span>سلّموا</span></div>' +
+          '<div class="rp-stat"><b dir="ltr">' + (r.open || 0) + '</b><span>لسه جوه</span></div>' +
+          '<div class="rp-stat gold"><b dir="ltr">' + (r.submitted ? r.avg_pct + "%" : "—") + '</b><span>متوسط الدرجات</span></div>' +
+        '</div>' +
+        (hardest.length
+          ? '<div class="rp-hard"><h6>أصعب 3 أسئلة</h6>' + hardest.map(function (q) {
+              return '<div class="rp-q"><span class="rp-n">س ' + q.n + '</span>' +
+                '<div class="rp-bar"><i class="' + q.cls + '" style="width:' + q.pct + '%"></i></div>' +
+                '<span class="rp-pct" dir="ltr">' + q.pct + '%</span></div>';
+            }).join("") + '<p class="rp-note">النسبة دي نسبة اللي جاوبوا صح من اللي دخلوا السؤال.</p></div>'
+          : '<p class="rp-note">لسه مفيش إجابات كفاية عشان نظهر أصعب الأسئلة.</p>') +
+        (rows.length
+          ? '<div class="rp-table"><h6>الطلاب (' + rows.length + ')</h6><div class="oa-scroll"><table class="oa-table">' +
+            '<thead><tr><th>الاسم</th><th>المجموعة</th><th>أفضل درجة</th><th>محاولات</th><th>سلّم</th></tr></thead><tbody>' +
+            rows.map(function (x) {
+              return '<tr><td data-label="الاسم">' + esc(x.name || "—") + "</td>" +
+                '<td data-label="المجموعة">' + esc(x.group || "—") + "</td>" +
+                '<td data-label="أفضل درجة"><b dir="ltr">' + (x.best == null ? "—" : x.best + " / " + x.total) + "</b></td>" +
+                '<td data-label="محاولات"><span dir="ltr">' + (x.tries || 1) + "</span>" +
+                  (x.auto ? ' <span class="tag-auto">وقت خلص</span>' : "") + "</td>" +
+                '<td data-label="سلّم">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + "</td></tr>";
+            }).join("") + "</tbody></table></div></div>"
+          : '<p class="rp-note">مفيش طالب سلّم لسه.</p>');
+      var rf = $("#rp-refresh");
+      if (rf) rf.addEventListener("click", function () { loadExamReport(id); loadExamAttempts(id); });
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; });
   }
 
   function loadExamAttempts(id) {
