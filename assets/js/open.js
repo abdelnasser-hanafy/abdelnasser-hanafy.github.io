@@ -81,8 +81,8 @@
           "</div>" +
         "</div>" +
         '<div class="panel open-form">' +
-          '<p class="open-form-note">اكتب اسمك ومجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
-          '<label class="field"><span>الاسم</span><input type="text" id="f-name" autocomplete="name" placeholder="اسمك زي ما هو في المدرسة" maxlength="80"></label>' +
+          '<p class="open-form-note">اكتب اسمك الثلاثي ومجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
+          '<label class="field"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="90"></label>' +
           '<label class="field"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="مثال: مجموعة أ" maxlength="60"></label>' +
           '<p class="open-hint" id="f-hint"></p>' +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">ابدأ الامتحان</button>' +
@@ -95,12 +95,16 @@
     var hint = document.getElementById("f-hint");
     setTimeout(function () { if (nameEl) nameEl.focus(); }, 120);
 
+    function parts(v) {
+      return (v || "").trim().split(/\s+/).filter(function (x) { return x.length > 0; }).length;
+    }
     function go() {
       var n = (nameEl.value || "").trim(), g = (groupEl.value || "").trim();
-      if (!n || !g) {
-        hint.textContent = !n && !g ? "اكتب اسمك ومجموعتك الأول." : (!n ? "اكتب اسمك." : "اكتب مجموعتك.");
+      if (!n || !g || parts(n) < 3) {
+        hint.textContent = !n ? "اكتب اسمك الثلاثي." :
+          (parts(n) < 3 ? "الاسم لازم يكون ثلاثي: ثلاثة أسماء على الأقل." : "اكتب مجموعتك.");
         hint.classList.add("show");
-        (!n ? nameEl : groupEl).focus();
+        (!n || parts(n) < 3 ? nameEl : groupEl).focus();
         return;
       }
       start(n, g);
