@@ -13,13 +13,32 @@
 </head>
 <body data-page="login">
 
-<div class="auth-wrap">
+<div class="auth-wrap entry-wrap">
   <div class="entry-card" id="entry">
-    <span class="logo-mark big"><svg viewBox="0 0 48 48" role="img" aria-label="م. عبدالناصر حنفي" focusable="false"><rect x="1.2" y="1.2" width="45.6" height="45.6" rx="13" fill="#0F2B4C"/><rect x="4.2" y="4.2" width="39.6" height="39.6" rx="10.6" fill="none" stroke="#E8A33D" stroke-width="1" opacity=".55"/><path d="M33.4 10.2l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5z" fill="#E8A33D" opacity=".9"/><text x="24" y="32.8" text-anchor="middle" font-family="Cairo, system-ui, sans-serif" font-size="25" font-weight="900" fill="#F2B75C">ع</text></svg></span>
-    <h1 class="logo-name">م. عبدالناصر حنفي</h1>
-    <p class="auth-sub">منصة الأحياء والجيولوجيا · الصف الثالث الثانوي</p>
-    <p class="entry-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>
-    <div class="entry-choices">
+
+    <header class="entry-banner">
+      <div class="eb-glow" aria-hidden="true"></div>
+      <div class="eb-dots" aria-hidden="true"></div>
+      <div class="eb-top">
+        <span class="logo-mark big"><svg viewBox="0 0 48 48" role="img" aria-label="م. عبدالناصر حنفي" focusable="false"><rect x="1.2" y="1.2" width="45.6" height="45.6" rx="13" fill="#0F2B4C"/><rect x="4.2" y="4.2" width="39.6" height="39.6" rx="10.6" fill="none" stroke="#E8A33D" stroke-width="1" opacity=".55"/><path d="M33.4 10.2l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5z" fill="#E8A33D" opacity=".9"/><text x="24" y="32.8" text-anchor="middle" font-family="Cairo, system-ui, sans-serif" font-size="25" font-weight="900" fill="#F2B75C">ع</text></svg></span>
+        <div class="eb-id">
+          <h1 class="logo-name">م. عبدالناصر حنفي</h1>
+          <p class="auth-sub">منصة الأحياء والجيولوجيا · الصف الثالث الثانوي</p>
+        </div>
+      </div>
+      <p class="entry-slogan"><span>الأحياء سهلة</span><i aria-hidden="true"></i><span>متصعبهاش</span></p>
+      <p class="eb-badge">امتحانات إلكترونية · بتصحح فورًا</p>
+    </header>
+
+    <div class="entry-body">
+      <h2 class="entry-h">يلا نبدأ الامتحان</h2>
+      <p class="entry-p">اكتب اسمك الثلاثي واختار مجموعتك، والامتحان يفتح على طول.</p>
+
+      <button type="button" class="entry-cta" id="entry-open">
+        <span>ادخل على الامتحان</span>
+        <span class="entry-cta-ic" aria-hidden="true">‹</span>
+      </button>
+
       <button type="button" class="entry-btn student is-soon" id="entry-student" disabled aria-disabled="true">
         <span class="entry-ic" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
@@ -27,23 +46,17 @@
         <span class="entry-txt"><b>أنا طالب</b><small>دخول بكود الطالب</small></span>
         <span class="entry-soon">قريبًا</span>
       </button>
-      <button type="button" class="entry-btn openex" id="entry-open">
-        <span class="entry-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/></svg>
-        </span>
-        <span class="entry-txt"><b>ادخل على الامتحان</b><small>اختار الامتحان وابدأ باسمك</small></span>
-        <span class="entry-arrow" aria-hidden="true">‹</span>
-      </button>
-    </div>
-    <div class="entry-openlist" id="entry-openlist" hidden>
-      <div class="eol-head">
-        <button type="button" class="eol-back" id="openlist-back" aria-label="رجوع">›</button>
-        <div><b>امتحانات مفتوحة</b><small>مش محتاجة كود · اكتب اسمك ومجموعتك وابدأ</small></div>
-      </div>
-      <div class="eol-body" id="openlist-body"><p class="eol-note">بنجيب الامتحانات…</p></div>
-    </div>
 
-    <p class="auth-note entry-foot">الامتحان المفتوح بس هو اللي بيتفتح من غير كود · الفيديوهات والشرح والملفات بكود الطالب.</p>
+      <div class="entry-openlist" id="entry-openlist" hidden>
+        <div class="eol-head">
+          <button type="button" class="eol-back" id="openlist-back" aria-label="رجوع">›</button>
+          <div><b>امتحانات مفتوحة</b><small>مش محتاجة كود · اكتب اسمك ومجموعتك وابدأ</small></div>
+        </div>
+        <div class="eol-body" id="openlist-body"><p class="eol-note">بنجيب الامتحانات…</p></div>
+      </div>
+
+      <p class="auth-note entry-foot">الامتحان المفتوح بس هو اللي بيتفتح من غير كود · الفيديوهات والشرح والملفات بكود الطالب.</p>
+    </div>
   </div>
 
   <form class="auth-card" id="gate" autocomplete="off" novalidate hidden>
@@ -162,13 +175,28 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function showOpenList() {
+    var entry = $("#entry"), list = $("#entry-openlist");
+    if (!entry || !list) return;
+    entry.classList.add("show-list");
+    list.hidden = false;
+    paintOpenExams();
+    try { list.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+  }
   if ($("#entry-open")) {
     $("#entry-open").addEventListener("click", function () {
-      var entry = $("#entry"), list = $("#entry-openlist");
-      if (!entry || !list) return;
-      entry.classList.add("show-list");
-      list.hidden = false;
-      paintOpenExams();
+      var btn = $("#entry-open");
+      if (!window.REMOTE || !window.REMOTE.publicExams) { showOpenList(); return; }
+      if (btn) btn.classList.add("is-busy");
+      window.REMOTE.publicExams().then(function (rows) {
+        if (btn) btn.classList.remove("is-busy");
+        var open = (rows || []).filter(function (x) { return x.state === "open"; });
+        if (open.length === 1) { location.href = "open.html?e=" + encodeURIComponent(open[0].exam); return; }
+        showOpenList();
+      }).catch(function () {
+        if (btn) btn.classList.remove("is-busy");
+        showOpenList();
+      });
     });
     $("#openlist-back").addEventListener("click", function () {
       var entry = $("#entry"), list = $("#entry-openlist");
