@@ -1074,7 +1074,10 @@ body.has-pvbar { padding-top: 38px; }
 html.phone-desktop .view-btn { font-size: 30px; padding: 20px 30px; gap: 12px; }
 html.phone-desktop .view-btn::before { font-size: 30px; }
 @media (min-width: 820px) {
+  /* وضع الموبايل على شاشة كبيرة: كل العناصر الثابتة تفضل جوّه العمود */
   html.view-mobile .view-box { inset-inline-start: auto; inset-inline-end: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
+  html.view-mobile .qz-alert { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(406px, calc(100% - 24px)); }
+  html.view-mobile .qz-alert.in { transform: translateX(-50%); }
 }
 @media print { .view-box { display: none; } }
 
