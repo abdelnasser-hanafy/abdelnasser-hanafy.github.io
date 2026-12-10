@@ -1,37 +1,24 @@
-/* تكبير وتصغير النص للطالب — بيشتغل على الموبايل والكمبيوتر، ويفضل محفوظ */
+/* تبديل عرض الصفحة: موبايل / كمبيوتر — للطالب */
 (function () {
   "use strict";
-  var KEY = "abnh.zoom";
-  var MIN = 0.9, MAX = 1.5, STEP = 0.1;
-  function read() {
-    try { var v = Number(localStorage.getItem(KEY)); return isFinite(v) && v ? v : 1; } catch (e) { return 1; }
-  }
-  function apply(z) {
-    z = Math.min(MAX, Math.max(MIN, Math.round(z * 10) / 10));
-    var root = document.documentElement;
-    root.style.zoom = z === 1 ? "" : String(z);
-    try { localStorage.setItem(KEY, String(z)); } catch (e) {}
-    var lbl = document.getElementById("zoo-val");
-    if (lbl) lbl.textContent = Math.round(z * 100) + "%";
-    return z;
-  }
+  var KEY = "abnh.view";
+  function isPhone() { return Math.min(screen.width || 0, window.innerWidth || 0) < 820; }
+  function saved() { try { var v = localStorage.getItem(KEY); return (v === "mobile" || v === "desktop") ? v : null; } catch (e) { return null; } }
+  var cur = saved() || (isPhone() ? "mobile" : "desktop");
+
   function build() {
-    if (document.getElementById("zoom-box")) return;
+    if (document.getElementById("view-box")) return;
     var box = document.createElement("div");
-    box.className = "zoom-box";
-    box.id = "zoom-box";
-    box.innerHTML =
-      '<button type="button" class="zoom-btn" id="zoo-in" aria-label="تكبير النص" title="تكبير النص">أ+</button>' +
-      '<span class="zoom-val" id="zoo-val" dir="ltr"></span>' +
-      '<button type="button" class="zoom-btn" id="zoo-out" aria-label="تصغير النص" title="تصغير النص">أ−</button>';
+    box.className = "view-box";
+    box.id = "view-box";
+    box.innerHTML = '<button type="button" class="view-btn" id="view-toggle">' +
+      (cur === "desktop" ? "عرض الموبايل" : "عرض الكمبيوتر") + "</button>";
     document.body.appendChild(box);
-    var z = read();
-    apply(z);
-    box.addEventListener("click", function (e) {
-      var b = e.target.closest(".zoom-btn");
-      if (!b) return;
-      var cur = read();
-      apply(b.id === "zoo-in" ? cur + STEP : cur - STEP);
+    document.documentElement.classList.toggle("view-mobile", cur === "mobile");
+    document.getElementById("view-toggle").addEventListener("click", function () {
+      var next = cur === "desktop" ? "mobile" : "desktop";
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+      location.reload();
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
