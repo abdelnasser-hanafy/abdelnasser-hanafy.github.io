@@ -1078,6 +1078,7 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
   html.view-mobile .view-box { inset-inline-start: auto; inset-inline-end: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
   html.view-mobile .qz-alert { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(406px, calc(100% - 24px)); }
   html.view-mobile .qz-alert.in { transform: translateX(-50%); }
+  html.view-mobile body.has-pvbar .qz-alert { top: 47px; }
 }
 @media print { .view-box { display: none; } }
 
@@ -1092,7 +1093,7 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
   /* زرار تبديل العرض: شريحة على شمال الهيدر، بعيد عن الفوتر */
   html:not(.view-mobile) body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; inset-inline-start: auto; inset-inline-end: 20px; }
   /* لو فيه شريط تجربة فوق، الشريحتين ينزلوا تحتيه */
-  body.has-pvbar .qz-alert, body.has-pvbar .view-box { top: 47px; }
+  html:not(.view-mobile) body.has-pvbar .qz-alert, html:not(.view-mobile) body.has-pvbar .view-box { top: 47px; }
   /* صفحة الامتحان: مساحة أقل تحت عشان الفوتر يبان كامل */
   body[data-page="open"] .open-wrap { padding-bottom: 24px; }
   body[data-page="open"] .container { max-width: 1040px; }
