@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0D2340">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D2340'/%3E%3Ctext x='32' y='44' font-size='30' font-family='sans-serif' font-weight='700' fill='%23E8A33D' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
+<title>لوحة التحكم | م. عبد الناصر حنفي</title>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body data-page="admin">
+
+<!-- تسجيل الدخول -->
+<section class="auth-wrap" id="login">
+  <form class="auth-card" id="login-form" autocomplete="off">
+    <span class="brand-mark big">ع ن</span>
+    <h1>لوحة التحكم</h1>
+    <p class="auth-sub">الدخول للمعلّم بس. الطلاب بيدخلوا المنصة بكود كل طالب.</p>
+    <label class="field">
+      <span>كلمة السر</span>
+      <input type="password" id="pw" name="pw" placeholder="••••••••" autocomplete="current-password" required>
+    </label>
+    <p class="auth-error" id="login-error"></p>
+    <button class="btn btn-primary btn-block" type="submit">دخول</button>
+    <p class="auth-note">القفل ده على الجهاز ده لحد ما نربط قاعدة البيانات، وبعدها الحماية الحقيقية بتبقى على السيرفر.</p>
+    <a class="auth-back" href="index.html">رجوع للمنصة</a>
+  </form>
+</section>
+
+<!-- اللوحة -->
+<div id="panel" hidden>
+  <header class="admin-header">
+    <div class="container admin-bar">
+      <div class="admin-brand">
+        <span class="brand-mark">ع ن</span>
+        <div>
+          <p class="ab-name">لوحة التحكم</p>
+          <p class="ab-sub" id="admin-sub">الأحياء والجيولوجيا · الصف الثالث الثانوي</p>
+        </div>
+      </div>
+      <div class="admin-actions">
+        <a class="btn btn-line btn-sm" href="index.html" target="_blank" rel="noopener">عرض المنصة</a>
+        <button class="btn btn-line btn-sm" type="button" id="logout">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container admin-body">
+    <div class="save-bar" id="save-bar">
+      <span id="save-state">التعديلات بتتحفظ في المتصفح ده بس</span>
+      <span class="save-dot" id="save-dot"></span>
+    </div>
+
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="atab on" data-tab="content">الأبواب والدروس</button>
+      <button type="button" class="atab" data-tab="exams">الامتحانات</button>
+      <button type="button" class="atab" data-tab="students">الطلاب</button>
+      <button type="button" class="atab" data-tab="data">البيانات</button>
+      <button type="button" class="atab" data-tab="settings">الإعدادات</button>
+    </div>
+
+    <section class="tab" id="tab-content">
+      <div class="tab-head">
+        <div>
+          <h2>الأبواب والدروس</h2>
+          <p class="tab-sub">ضيف أو عدّل أو رتّب. التغيير بيظهر في المنصة على طول.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" id="add-chapter">+ باب جديد</button>
+      </div>
+      <div id="chapter-editor"></div>
+      <div class="chapters" id="chapters"></div>
+      <div class="panel announce-panel">
+        <h3>إعلان لكل الطلاب</h3>
+        <p>اكتب الإعلان وده يظهر فوق لوحة كل الطلاب أول ما يدخلوا. بضغطة واحدة.</p>
+        <label class="field"><span>نص الإعلان</span><textarea id="announce-body" rows="3" placeholder="مثال: امتحان الباب الأول يوم الخميس الساعة 8 بالليل."></textarea></label>
+        <button class="btn btn-primary btn-block" type="button" id="announce-send">نشر الإعلان للطلاب</button>
+        <div id="announce-list" class="announce-list"></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-exams" hidden>
+      <div class="tab-head">
+        <div>
+          <h2>الامتحانات</h2>
+          <p class="tab-sub">اختار الباب والدرس، وعدّل أسئلة امتحانه.</p>
+        </div>
+      </div>
+      <div class="picker">
+        <label class="field"><span>الباب</span><select id="q-chapter"></select></label>
+        <label class="field"><span>الدرس</span><select id="q-lesson"></select></label>
+      </div>
+      <div id="questions"></div>
+    </section>
+
+    <section class="tab" id="tab-students" hidden>
+      <div class="tab-head"><div><h2>الطلاب والأكواد</h2>
+        <p class="tab-sub">الكود بيشتغل أول دخول بس، وبعد كده الطالب بيدخل بالكود وكلمة السر بتاعته. تقدر تجدد أي كود وقت ما تحب، والقديم بيموت.</p></div></div>
+      <div class="data-grid">
+        <div class="panel">
+          <h3>صلاحية الأكواد</h3>
+          <p>الكود اللي لسه متستخدمش بيقف عن الشغل بعد المدة دي. صفر يعني من غير تاريخ.</p>
+          <label class="field"><span>المدة بالأيام</span><input type="number" id="expiry-days" min="0" step="1" value="30"></label>
+          <button class="btn btn-primary btn-block" type="button" id="save-expiry">حفظ المدة</button>
+          <button class="btn btn-line btn-block" type="button" id="regen-all">توليد أكواد جديدة لكل الأكواد اللي لسه متستخدمتش</button>
+          <button class="btn btn-blue btn-block" type="button" id="export-codes">تنزيل أكواد اللي لسه متستخدمتش (CSV)</button>
+        </div>
+        <div class="panel">
+          <h3>الطلاب</h3>
+          <p>دوّر بالكود أو برقم الطالب، وتقدر تجدد كود طالب واحد لوحده.</p>
+          <label class="field"><span>بحث</span><input type="text" id="student-q" dir="ltr" placeholder="228U-375Q أو 1"></label>
+          <div id="students-list" class="students-list"></div>
+          <button class="btn btn-line btn-block" type="button" id="students-more">عرض المزيد</button>
+        </div>
+      </div>
+      <div class="panel log-panel" id="student-log-panel" hidden>
+        <div class="log-head">
+          <div><h3 id="log-title">سجل الطالب</h3><p class="tab-sub" id="log-sub"></p></div>
+          <button class="btn btn-line btn-sm" type="button" id="log-close">إغلاق</button>
+        </div>
+        <div id="log-list" class="log-list"></div>
+        <div class="log-actions">
+          <button class="btn btn-line" type="button" id="log-clear">مسح سجلات الطالب ونتايجه</button>
+          <button class="btn btn-danger" type="button" id="log-delete">حذف الطالب بالكامل</button>
+        </div>
+      </div>
+      <div class="panel export-panel">
+        <h3>تنزيل البيانات Excel</h3>
+        <p>ملف واحد بيفتح على الكمبيوتر والموبايل، فيه شيت للدرجات وشيت لسجل النشاط.</p>
+        <div class="export-row">
+          <button class="btn btn-blue" type="button" id="export-grades">تنزيل الدرجات (Excel)</button>
+          <button class="btn btn-line" type="button" id="export-activity">تنزيل سجل النشاط (Excel)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-data" hidden>
+      <div class="tab-head"><div><h2>البيانات</h2>
+        <p class="tab-sub">نفس شكل البيانات اللي هيتحوّل لقاعدة البيانات بعدين.</p></div></div>
+      <div class="data-grid">
+        <div class="panel">
+          <h3>تصدير نسخة</h3>
+          <p>نزّل ملف JSON فيه كل المحتوى. ده اللي هيتحمّل على قاعدة البيانات وقت الربط، وهو نفسه نسخة احتياطية.</p>
+          <button class="btn btn-blue btn-block" type="button" id="export-json">تنزيل ملف المحتوى</button>
+        </div>
+        <div class="panel">
+          <h3>استيراد نسخة</h3>
+          <p>اختار ملف JSON كان متصدّر من هنا، وهيستبدل المحتوى الحالي.</p>
+          <label class="btn btn-line btn-block file-btn">اختار ملف<input type="file" id="import-file" accept="application/json,.json" hidden></label>
+        </div>
+        <div class="panel">
+          <h3>إرجاع النسخة الأصلية</h3>
+          <p>يمسح كل التعديلات ويرجّع المحتوى الافتراضي (3 أبواب و9 دروس).</p>
+          <button class="btn btn-line btn-block" type="button" id="reset-json">إرجاع الافتراضي</button>
+        </div>
+        <div class="panel">
+          <h3>أكواد الطلاب</h3>
+          <p>ملف الأكواد اللي بيتوزّع على الطلاب (CSV فيه عمود الكود code). الطالب بيدخل بكوده أول مرة ويختار كلمة سر، وبعد كده بيدخل بالكود وكلمة السر.</p>
+          <p class="codes-count" id="codes-count">لسه مفيش أكواد مستوردة</p>
+          <label class="btn btn-line btn-block file-btn">استيراد ملف الأكواد<input type="file" id="codes-file" accept=".csv,text/csv" hidden></label>
+          <button class="btn btn-line btn-block" type="button" id="codes-clear">مسح الأكواد</button>
+        </div>
+      </div>
+      <div class="panel schema">
+        <h3>شكل الجدول اللي هيتبني عليه قاعدة البيانات</h3>
+        <pre id="schema-preview"></pre>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-settings" hidden>
+      <div class="tab-head"><div><h2>الإعدادات</h2>
+        <p class="tab-sub">اسم المادة والصف، وكلمة سر اللوحة.</p></div></div>
+      <div class="data-grid">
+        <form class="panel" id="meta-form">
+          <h3>بيانات المنصة</h3>
+          <label class="field"><span>اسم المادة</span><input type="text" id="meta-name"></label>
+          <label class="field"><span>الصف</span><input type="text" id="meta-grade"></label>
+          <label class="field"><span>اسم المعلّم</span><input type="text" id="meta-teacher"></label>
+          <button class="btn btn-blue btn-block" type="submit">حفظ</button>
+        </form>
+        <form class="panel" id="pw-form">
+          <h3>كلمة سر اللوحة</h3>
+          <label class="field"><span>كلمة السر الحالية</span><input type="password" id="pw-old" autocomplete="current-password"></label>
+          <label class="field"><span>كلمة السر الجديدة</span><input type="password" id="pw-new" autocomplete="new-password"></label>
+          <label class="field"><span>تأكيد الجديدة</span><input type="password" id="pw-confirm" autocomplete="new-password"></label>
+          <p class="form-error" id="pw-error"></p>
+          <button class="btn btn-blue btn-block" type="submit">تغيير كلمة السر</button>
+        </form>
+      </div>
+      <div class="panel note-panel">
+        <h3>الطلاب بعدين</h3>
+        <p>كل طالب هيدخل بكود منّك، والكود هو اللي بيربط تقدمه ودرجاته باسمه. الأكواد والنتايج مش متفعّلة في النسخة دي، لكن الشكل محفوظ في ملف المحتوى والنتايج.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/remote.js"></script>
+<script src="assets/js/student-auth.js"></script>
+<script src="assets/js/xlsx.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>
