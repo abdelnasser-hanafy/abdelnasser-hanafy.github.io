@@ -137,7 +137,7 @@
     return rpc("admin_results_export", { p_password: pw });
   };
   REMOTE.activityExport = function (pw) {
-    return rpc("admin_activity_export", { p_password: pw, p_limit: 20000 });
+    return rpc("admin_activity_export", { p_password: pw, p_limit: 20000, p_token: ownerTok() });
   };
 
   /* ---------- جلسة الطالب وسجل النشاط ---------- */
