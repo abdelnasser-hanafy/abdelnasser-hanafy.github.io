@@ -165,6 +165,7 @@
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
         window.REMOTE.getCodeExpiry(DB.pw).then(function (d) { $("#expiry-days").value = d; }).catch(function () {});
         loadStudents(true);
+        loadGroups();
       }
       if (b.getAttribute("data-tab") === "exams") loadExams();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
@@ -173,6 +174,69 @@
       }
     });
   });
+
+  /* ---------- المجموعات ---------- */
+  function groupsMsg(t, bad) {
+    var el = $("#groups-error");
+    if (!el) return;
+    el.textContent = t || "";
+    el.style.color = bad ? "var(--bad)" : "var(--ok)";
+  }
+  function loadGroups() {
+    var box = $("#groups-list");
+    if (!box || !dbOn()) return;
+    box.innerHTML = '<p class="muted">بنجيب المجموعات…</p>';
+    window.REMOTE.adminGroups(DB.pw).then(function (rows) {
+      if (!rows || !rows.length) {
+        box.innerHTML = '<p class="muted">مفيش مجموعات لسه. اكتب اسم المجموعة تحت واضغط «إضافة المجموعة».</p>';
+        return;
+      }
+      box.innerHTML = rows.map(function (g) {
+        return '<div class="grp-row" data-id="' + g.id + '">' +
+          '<input type="text" class="grp-name" value="' + esc(g.name) + '" maxlength="40">' +
+          '<button type="button" class="btn btn-line btn-sm" data-grp="save">حفظ</button>' +
+          '<button type="button" class="btn btn-line btn-sm" data-grp="del">حذف</button>' +
+        "</div>";
+      }).join("");
+    }).catch(function () {
+      box.innerHTML = '<p class="form-error">مش عارفين نجيب المجموعات.</p>';
+    });
+  }
+  function bindGroups() {
+    var box = $("#groups-list");
+    if (box) {
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-grp]");
+        if (!b) return;
+        var row = b.closest(".grp-row");
+        var id = row.getAttribute("data-id");
+        var name = row.querySelector(".grp-name").value;
+        var act = b.getAttribute("data-grp");
+        if (act === "del") {
+          if (!confirm("تحذف المجموعة دي؟")) return;
+          window.REMOTE.adminGroupDelete(DB.pw, id).then(function () { loadGroups(); groupsMsg("اتحذفت.", false); })
+            .catch(function () { groupsMsg("مش عارفين نحذف.", true); });
+          return;
+        }
+        window.REMOTE.adminGroupSave(DB.pw, id, name).then(function (r) {
+          if (r && r.ok === false) { groupsMsg(r.message || "الاسم مش مقبول.", true); return; }
+          loadGroups(); groupsMsg("اتحفظت.", false);
+        }).catch(function () { groupsMsg("مش عارفين نحفظ.", true); });
+      });
+    }
+    var add = $("#group-add");
+    if (add) {
+      add.addEventListener("click", function () {
+        var el = $("#group-new");
+        var name = (el.value || "").trim();
+        if (!name) { groupsMsg("اكتب اسم المجموعة الأول.", true); el.focus(); return; }
+        window.REMOTE.adminGroupSave(DB.pw, null, name).then(function (r) {
+          if (r && r.ok === false) { groupsMsg(r.message || "الاسم مش مقبول.", true); return; }
+          el.value = ""; loadGroups(); groupsMsg("اتضافت.", false);
+        }).catch(function () { groupsMsg("مش عارفين نضيف.", true); });
+      });
+    }
+  }
 
   /* ---------- الأبواب والدروس ---------- */
   function renderChapters() {
@@ -1159,6 +1223,7 @@
   }
 
   if ($("#tab-students")) {
+    bindGroups();
     $("#save-expiry").addEventListener("click", function () {
       var d = parseInt($("#expiry-days").value, 10);
       if (isNaN(d) || d < 0) { toast("اكتب عدد أيام صحيح"); return; }
