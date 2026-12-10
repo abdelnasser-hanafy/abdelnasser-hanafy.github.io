@@ -198,6 +198,7 @@
   REMOTE.adminExamDelete = function (pw, id) { return rpc("admin_exam_delete", { p_password: pw, p_id: id }); };
   REMOTE.adminExamAttempts = function (pw, id) { return rpc("admin_exam_attempts", { p_password: pw, p_id: id, p_limit: 300 }); };
   REMOTE.adminDeleteExamAttempt = function (pw, id) { return rpc("admin_delete_exam_attempt", { p_password: pw, p_id: id }); };
+  REMOTE.previewGet = function (id, tok) { return rpc("preview_exam", { p_token: tok, p_exam: id }); };
   REMOTE.adminStudentsBrief = function (pw) { return rpc("admin_students_brief", { p_password: pw, p_token: ownerTok() }); };
   REMOTE.essayStatus = function (token) { return rpc("student_essay_status", { p_token: token || null }).then(function (r) { return r || []; }); };
   REMOTE.adminPendingEssays = function (pw, limit) { return rpc("admin_pending_essays", { p_password: pw, p_limit: limit || 300 }).then(function (r) { return r || []; }); };
