@@ -325,6 +325,9 @@
     var spent = Math.round((Date.now() - startedAt) / 1000);
     var p = pct(r.score, r.total);
     var wrong = r.total - r.score;
+    var wrongList = (r.review || []).map(function (q, qi) {
+      return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, answer: (q.options || [])[q.correct] || "" };
+    }).filter(function (x) { return x.mine !== x.correct; });
     var title = p === 100 ? "تمام، كل الإجابات صح." :
       p >= 80 ? "ممتاز، قريب جدًا من الدرجة الكاملة." :
       p >= 60 ? "كويس، راجع الأسئلة اللي تحت." : "محتاج ترجع للشرح تاني قبل ما تكمّل.";
@@ -344,6 +347,13 @@
               '<p class="res-who2">' + esc(info.title) + "</p>" +
             "</div>" +
           "</div>" +
+          (wrongList.length
+            ? '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
+              wrongList.map(function (w) {
+                return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
+                  '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p></div>";
+              }).join("") + "</div>"
+            : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>') +
           '<div class="res-stats">' +
             '<div class="stat ok"><b dir="ltr">' + r.score + '</b><span>صح</span></div>' +
             '<div class="stat bad"><b dir="ltr">' + wrong + '</b><span>غلط</span></div>' +
