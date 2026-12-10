@@ -137,7 +137,7 @@
     Promise.all([free]).then(function (res) {
       var all = (res[0] || []).map(function (x) {
         return { href: "open.html?e=" + encodeURIComponent(x.exam), title: x.title,
-          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + x.minutes + " دقيقة", state: x.state };
+          sub: (x.note ? x.note + " · " : "") + (x.count === 1 ? "سؤال واحد" : x.count + " أسئلة") + " · " + window.durText(x.minutes), state: x.state };
       });
       if (!all.length) {
         var C = window.CHEERS || {};
