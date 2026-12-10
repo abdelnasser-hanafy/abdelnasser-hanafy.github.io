@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0D2340">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D2340'/%3E%3Ctext x='32' y='44' font-size='30' font-family='sans-serif' font-weight='700' fill='%23E8A33D' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
+<title>دخول الطالب · الأحياء والجيولوجيا</title>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body data-page="login">
+
+<div class="auth-wrap">
+  <form class="auth-card" id="gate" autocomplete="off" novalidate>
+    <span class="brand-mark big">ع ن</span>
+    <h1>دخول الطالب</h1>
+    <p class="auth-sub" id="gate-sub">اكتب كود الطالب اللي خدته من المعلّم.</p>
+    <p class="auth-code" id="gate-code" hidden dir="ltr"></p>
+
+    <label class="field" id="f-code">
+      <span>كود الطالب</span>
+      <input id="code" name="code" dir="ltr" inputmode="latin" maxlength="9"
+             placeholder="XXXX-XXXX" autocomplete="username" autocapitalize="characters" spellcheck="false">
+    </label>
+
+    <div id="step-new" hidden>
+      <label class="field"><span>كلمة السر الجديدة</span>
+        <input type="password" id="pw1" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل"></label>
+      <label class="field"><span>تأكيد كلمة السر</span>
+        <input type="password" id="pw2" autocomplete="new-password" placeholder="اكتبها تاني"></label>
+      <p class="auth-note note-start">ده أول دخول بس. بعد كده بتدخل بكودك وكلمة السر دي.</p>
+    </div>
+
+    <div id="step-pass" hidden>
+      <label class="field"><span>كلمة السر</span>
+        <input type="password" id="pw" autocomplete="current-password" placeholder="كلمة السر بتاعتك"></label>
+      <p class="auth-note note-start">نسيت كلمة السر؟ كلّم المعلّم.</p>
+    </div>
+
+    <p class="auth-error" id="err" role="alert"></p>
+    <button class="btn btn-primary btn-block" id="go" type="submit">متابعة</button>
+    <a class="auth-back" href="#" id="back" hidden>تغيير الكود</a>
+    <p class="auth-note" id="mode-note"></p>
+    <a class="auth-teacher" href="admin.html">دخول المعلّم</a>
+  </form>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/remote.js"></script>
+<script src="assets/js/student-auth.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var step = "code", code = "";
+  var qs = new URLSearchParams(location.search);
+  var next = qs.get("next") || "index.html";
+  if (next.indexOf("http") === 0 || next.indexOf("//") === 0) next = "index.html";
+
+  if (qs.get("out") === "1") {
+    var outTok = window.StudentAuth.token && window.StudentAuth.token();
+    if (outTok && window.REMOTE && window.REMOTE.endSession) {
+      try { window.REMOTE.endSession(outTok); } catch (e) {}
+    }
+    window.StudentAuth.signOut();
+    try { history.replaceState(null, "", "login.html"); } catch (e) {}
+  }
+  else if (window.StudentAuth.current()) { location.replace(next); return; }
+
+  var remote = function () { return !!(window.REMOTE && window.REMOTE.reachable); };
+
+  /* بيفتح جلسة على السيرفر (بتسجل وقت الدخول) وبعدين بيدخل */
+  function enter(code, pw, go) {
+    var plain = function () { window.StudentAuth.signIn(code); go(); };
+    if (!remote() || !window.REMOTE.startSession) { plain(); return; }
+    window.REMOTE.startSession(code, pw).then(function (s) {
+      window.StudentAuth.signIn(code, s && s.token);
+      go();
+    }).catch(function () { plain(); });
+  }
+  function paintMode() {
+    if (remote()) { $("#mode-note").textContent = ""; return; }
+    $("#mode-note").textContent = window.StudentAuth.hasCodes()
+      ? "" : "نسخة معاينة: أي كود بالشكل XXXX-XXXX بيتقبل لحد ما المعلّم يستورد ملف الأكواد.";
+  }
+  if (window.REMOTE && window.REMOTE.load) window.REMOTE.load().then(paintMode, paintMode);
+
+  if (!window.StudentAuth.hasCodes()) {
+    $("#mode-note").textContent = "نسخة معاينة: أي كود بالشكل XXXX-XXXX بيتقبل لحد ما المعلّم يستورد ملف الأكواد.";
+  }
+
+  var codeInput = $("#code");
+  codeInput.addEventListener("input", function () {
+    var n = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    this.value = n.length > 4 ? n.slice(0, 4) + "-" + n.slice(4) : n;
+  });
+
+  function localCode(c) {
+    var err = $("#err");
+    if (!window.StudentAuth.exists(c)) { err.textContent = "الكود ده مش موجود. راجع الكود أو كلّم المعلّم."; return; }
+    code = c;
+    show(window.StudentAuth.hasPassword(c) ? "pass" : "new");
+  }
+
+  function show(s) {
+    step = s;
+    $("#step-new").hidden = s !== "new";
+    $("#step-pass").hidden = s !== "pass";
+    $("#f-code").hidden = s !== "code";
+    $("#back").hidden = s === "code";
+    $("#go").textContent = s === "code" ? "متابعة" : s === "new" ? "حفظ ودخول" : "دخول";
+    $("#gate-sub").textContent = s === "code"
+      ? "اكتب كود الطالب اللي خدته من المعلّم."
+      : s === "new" ? "أول دخول لكودك، اختار كلمة سر تحفظها." : "اكتب كلمة السر بتاعتك.";
+    $("#err").textContent = "";
+    var chip = $("#gate-code");
+    if (chip) {
+      chip.hidden = s === "code" || !code;
+      chip.textContent = code;
+    }
+    var f = s === "new" ? $("#pw1") : s === "pass" ? $("#pw") : codeInput;
+    setTimeout(function () { try { f.focus(); } catch (e) {} }, 60);
+  }
+
+  $("#back").addEventListener("click", function (e) { e.preventDefault(); $("#err").textContent = ""; show("code"); });
+
+  $("#gate").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("#err"); err.textContent = "";
+
+    if (step === "code") {
+      var c = window.StudentAuth.format(codeInput.value);
+      codeInput.value = c;
+      if (!window.StudentAuth.validShape(c)) { err.textContent = "الكود شكله XXXX-XXXX. راجع الكود تاني."; return; }
+      if (remote()) {
+        $("#go").disabled = true;
+        window.REMOTE.login(c, null).then(function (r) {
+          $("#go").disabled = false;
+          if (!r.found) { err.textContent = "الكود ده مش موجود. راجع الكود أو كلّم المعلّم."; return; }
+          if (r.expiresAt && !r.ok) {
+            var d = new Date(r.expiresAt).toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", year: "numeric" });
+            err.textContent = "الكود ده انتهت صلاحيته (" + d + "). كلّم المعلّم يجدد لك كود.";
+            return;
+          }
+          code = c;
+          show(r.needsPassword ? "new" : "pass");
+        }).catch(function () {
+          $("#go").disabled = false;
+          localCode(c);
+        });
+        return;
+      }
+      localCode(c);
+      return;
+    }
+
+    if (step === "new") {
+      var p1 = $("#pw1").value, p2 = $("#pw2").value;
+      if (p1.length < 6) { err.textContent = "كلمة السر لازم 6 حروف أو أرقام على الأقل."; return; }
+      if (p1 !== p2) { err.textContent = "التأكيد مش زي كلمة السر."; return; }
+      var finish = function () { enter(code, p1, function () { location.replace(next); }); };
+      if (remote()) {
+        $("#go").disabled = true;
+        window.REMOTE.setPassword(code, p1).then(function () { $("#go").disabled = false; finish(); })
+          .catch(function (e) {
+            $("#go").disabled = false;
+            var m = String(e && e.message || "");
+            err.textContent = m.indexOf("already used") > -1 ? "الكود ده اتستخدم قبل كده. سجّل دخول بكلمة السر بتاعتك."
+              : m.indexOf("expired") > -1 ? "الكود ده انتهت صلاحيته. كلّم المعلّم يجدد لك كود."
+              : "حصلت مشكلة في الحفظ. جرّب تاني.";
+          });
+        return;
+      }
+      window.StudentAuth.setPassword(code, p1).then(finish);
+      return;
+    }
+
+    var pw = $("#pw").value;
+    if (!pw) { err.textContent = "اكتب كلمة السر."; return; }
+    var after = function (ok) {
+      if (!ok) { err.textContent = "كلمة السر غلط. جرّب تاني أو كلّم المعلّم."; return; }
+      enter(code, pw, function () { location.replace(next); });
+    };
+    if (remote()) {
+      $("#go").disabled = true;
+      window.REMOTE.login(code, pw).then(function (r) { $("#go").disabled = false; after(r.ok); })
+        .catch(function () {
+          $("#go").disabled = false;
+          window.StudentAuth.check(code, pw).then(after);
+        });
+      return;
+    }
+    window.StudentAuth.check(code, pw).then(after);
+  });
+
+  show("code");
+})();
+</script>
+</body>
+</html>
