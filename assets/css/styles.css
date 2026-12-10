@@ -1080,11 +1080,15 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
 /* ---------- عرض الكمبيوتر: امتحان الطالب ياخد الشاشة ---------- */
 @media (min-width: 820px) {
   /* شريط التشجيع ميغطيش اللوجو: يتحول لكارت صغير تحت الهيدر على الشمال */
-  /* شريط التشجيع يبقى شريحة جوّه الهيدر على الشمال، مش فوق اللوجو ولا فوق المحتوى */
-  .qz-alert { inset-inline-start: auto; inset-inline-end: 20px; top: 9px; max-width: 420px; border-radius: 14px;
+  /* شريط التشجيع: شريحة في نص الهيدر، مش فوق اللوجو ولا فوق المحتوى */
+  .qz-alert { inset-inline: 0; margin-inline: auto; width: max-content; max-width: 420px; top: 9px; border-radius: 14px;
     padding: 9px 13px; box-shadow: 0 12px 26px -14px rgba(4,16,31,.65); border: 1px solid rgba(255,255,255,.16); }
   .qz-alert.in { transform: none; }
   .qz-alert.cheer { background: linear-gradient(140deg,#14497C,#1F6BB0); }
+  /* زرار تبديل العرض: شريحة على شمال الهيدر، بعيد عن الفوتر */
+  body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; inset-inline-start: auto; inset-inline-end: 20px; }
+  /* صفحة الامتحان: مساحة أقل تحت عشان الفوتر يبان كامل */
+  body[data-page="open"] .open-wrap { padding-bottom: 24px; }
   body[data-page="open"] .container { max-width: 1040px; }
   body[data-page="open"] .open-card { max-width: 100%; }
   body[data-page="open"] .qz-card { max-width: 100%; }
