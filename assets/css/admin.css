@@ -501,3 +501,18 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .rp-pct { flex: 0 0 auto; font-size: 12px; color: #40566C; min-width: 38px; text-align: left; }
 .rp-note { margin: 6px 0 0; font-size: 11.5px; color: #7A8B9C; }
 .tag-auto { display: inline-block; margin-inline-start: 4px; padding: 1px 7px; border-radius: 999px; background: #FFF4E5; color: #8A5A00; font-size: 10.5px; border: 1px solid #F3C98B; }
+
+/* ---------- teacher notifications ---------- */
+.alerts-list { display: flex; flex-direction: column; gap: 2px; }
+.alert-row { display: flex; align-items: center; gap: 10px; padding: 11px 10px; border-radius: 12px; }
+.alert-row + .alert-row { border-top: 1px solid #EFF3F8; }
+.alert-row.fresh { background: #F4F9FF; }
+.al-ic { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; background: #EEF3F9; color: #40566C; }
+.alert-row.ok .al-ic { background: #E6F5EC; color: #1D7A45; }
+.alert-row.in .al-ic { background: #EAF2FD; color: #1D5FA8; }
+.alert-row.warn .al-ic { background: #FFF4E5; color: #8A5A00; }
+.alert-row.essay .al-ic { background: #F3EDFF; color: #5B3EA8; }
+.al-txt { flex: 1 1 auto; font-size: 13.5px; line-height: 1.7; color: #24384C; }
+.al-time { flex: 0 0 auto; font-size: 11.5px; color: #7A8B9C; }
+.alerts-empty { text-align: center; padding: 22px 10px; }
