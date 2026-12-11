@@ -1091,7 +1091,10 @@
         var shown = notIn.slice(0, 40);
         notBlock = '<div class="an-not"><h6>ما دخلوش الامتحان (' + notIn.length + ')</h6><div class="an-not-list">' +
           shown.map(function (x) {
-            return '<span class="an-not-row">' + esc(x.name || "من غير اسم") + ' <b dir="ltr">' + esc(x.code || "") + '</b></span>';
+            var nm = (x.name || "").trim();
+            return nm
+              ? '<span class="an-not-row">' + esc(nm) + ' <b dir="ltr">' + esc(x.code || "") + '</b></span>'
+              : '<span class="an-not-row"><b dir="ltr">' + esc(x.code || "") + '</b> من غير اسم</span>';
           }).join("") +
           (notIn.length > shown.length ? '<span class="an-not-more">و ' + (notIn.length - shown.length) + ' كمان · كلهم في ملف Excel</span>' : "") +
           '</div></div>';
