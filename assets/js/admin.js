@@ -882,7 +882,7 @@
       '<p class="em-hint em-hint-top">الاسم بيتنزّل لوحده بالترتيب (الامتحان الأول، التاني، التالت…). غيّره لو عايز اسم تاني.</p>' +
       '<label class="field"><span>وصف قصير (يظهر للطالب تحت الاسم)</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"></label>' +
       '<div class="em-grid">' +
-        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="300" value="' + (d.duration || 15) + '"><i class="hint" id="ex-duration-hint"></i></label>' +
+        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="180" value="' + (d.duration || 15) + '"><i class="hint" id="ex-duration-hint"></i></label>' +
         '<label class="field"><span>يفتح</span><input type="datetime-local" id="ex-opens" value="' + fmtLocal(d.opens_at) + '"></label>' +
         '<label class="field"><span>يقفل</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"></label>' +
       "</div>" +
