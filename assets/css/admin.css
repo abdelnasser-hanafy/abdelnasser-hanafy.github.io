@@ -588,3 +588,4 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .bank-opts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .bank-opt { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #eef2f8; color: #3d4c66; }
 .bank-opt.on { background: #fdf3d4; color: #7a5a00; font-weight: 700; }
+.an-not-more { font-size: 12px; color: #5b6b85; background: #eef2f8; border-radius: 999px; padding: 4px 10px; }
