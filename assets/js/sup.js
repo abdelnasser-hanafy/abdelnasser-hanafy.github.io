@@ -4,7 +4,7 @@
   "use strict";
 
   var KEY = "abnh_sup_session";
-  var S = { sess: "", name: "", exam: null, tab: "exam", analysis: null, results: [] };
+  var S = { sess: "", name: "", exam: null, tab: "mon", analysis: null, results: [] };
   var main = document.getElementById("sup-main");
   var titleEl = document.getElementById("sup-title");
   var subEl = document.getElementById("sup-sub");
@@ -146,11 +146,11 @@
     main.innerHTML =
       '<div class="sup-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
         "<div><b style='font-size:14px'>" + esc(e.title) + "</b><div class='muted' style='font-size:12px'>" +
-        e.questions.length + " سؤال · " + e.duration + " دقيقة · " + (e.active ? "ظاهر للطلبة" : "مخفي") + "</div></div>" +
+        e.questions.length + " سؤال · " + e.duration + " دقيقة · " + (e.active ? "ظاهر للطلبة" : "مخفي") +
+        " · متابعة فقط</div></div>" +
         "<button type='button' class='btn btn-line btn-sm' id='sup-reload'>تحديث</button>" +
       "</div>" +
       '<div class="sup-tabs">' +
-        '<button type="button" data-tab="exam" class="' + (S.tab === "exam" ? "on" : "") + '">الامتحان</button>' +
         '<button type="button" data-tab="mon" class="' + (S.tab === "mon" ? "on" : "") + '">المراقبة</button>' +
         '<button type="button" data-tab="xls" class="' + (S.tab === "xls" ? "on" : "") + '">الأكسيل</button>' +
       "</div>" +
@@ -159,9 +159,8 @@
     Array.prototype.forEach.call(document.querySelectorAll(".sup-tabs [data-tab]"), function (b) {
       b.addEventListener("click", function () { S.tab = b.getAttribute("data-tab"); renderApp(); });
     });
-    if (S.tab === "exam") renderExamTab();
-    else if (S.tab === "mon") renderMonitor();
-    else renderExcelTab();
+    if (S.tab === "xls") renderExcelTab();
+    else renderMonitor();
   }
 
   function renderExamTab() {
