@@ -10,7 +10,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261214f">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261214g">
 </head>
 <body data-page="admin">
 
@@ -63,6 +63,7 @@
       <button type="button" class="atab" data-tab="alerts">الإشعارات <span class="tab-badge" id="alerts-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
+      <button type="button" class="atab" data-tab="weekly">التقرير الأسبوعي</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
       <button type="button" class="atab" data-tab="settings">الإعدادات</button>
       <button type="button" class="atab" data-tab="assistant">بساعدك</button>
@@ -191,6 +192,22 @@
       </div>
     </section>
 
+    <section class="tab" id="tab-weekly" hidden>
+      <div class="tab-head">
+        <div><h2>التقرير الأسبوعي</h2>
+          <p class="tab-sub">مين غاب، مين درجاته نزلت، ومين مستواه ثابت. الصفحة دي بتفتحها وقت ما تحب · مفيش إشعارات بتوصل منها.</p></div>
+        <div class="tab-actions">
+          <select id="wr-days" class="wr-days">
+            <option value="7">آخر 7 أيام</option>
+            <option value="14">آخر 14 يوم</option>
+            <option value="30">آخر 30 يوم</option>
+          </select>
+          <button type="button" class="btn btn-line btn-sm" id="wr-refresh">تحديث</button>
+        </div>
+      </div>
+      <div id="wr-body"><p class="muted">بنجهّز التقرير…</p></div>
+    </section>
+
     <section class="tab" id="tab-data" hidden>
       <div class="tab-head"><div><h2>البيانات</h2>
         <p class="tab-sub">نفس شكل البيانات اللي هيتحوّل لقاعدة البيانات بعدين.</p></div></div>
@@ -297,7 +314,7 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261214d"></script>
+<script src="assets/js/remote.js?v=20261214e"></script>
 <script src="assets/js/pw.js?v=20261214c"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
@@ -305,7 +322,7 @@
 <script src="assets/js/poster.js?v=20261212e"></script>
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
-<script src="assets/js/admin.js?v=20261214e"></script>
+<script src="assets/js/admin.js?v=20261214f"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
