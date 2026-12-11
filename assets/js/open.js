@@ -495,8 +495,10 @@
     if (kind === "video") {
       var id = ytId(url);
       if (id) {
-        return '<figure class="qz-media qz-video"><iframe src="https://www.youtube.com/embed/' + id +
-          '" title="فيديو السؤال" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></figure>';
+        return '<button type="button" class="qz-vcard" data-yt="' + id + '" aria-label="تشغيل الفيديو">' +
+          '<img class="qz-vthumb" src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">' +
+          '<span class="qz-vplay" aria-hidden="true">▶</span>' +
+          '<span class="qz-vlabel">' + esc(m.name || "شاهد الفيديو") + "</span></button>";
       }
       return '<a class="qz-media-link" href="' + esc(url) + '" target="_blank" rel="noopener">▶ شاهد الفيديو' +
         (m.name ? " · " + esc(m.name) : "") + "</a>";
@@ -541,6 +543,24 @@
       "</div>";
 
     var stage = document.getElementById("qz-stage");
+    if (stage && !stage.__vcard) {
+      stage.__vcard = true;
+      stage.addEventListener("click", function (e) {
+        var c = e.target.closest ? e.target.closest(".qz-vcard") : null;
+        if (!c) return;
+        var id = c.getAttribute("data-yt");
+        if (!id) return;
+        var fig = document.createElement("figure");
+        fig.className = "qz-media qz-video";
+        var ifr = document.createElement("iframe");
+        ifr.src = "https://www.youtube.com/embed/" + id + "?autoplay=1&rel=0";
+        ifr.title = "فيديو";
+        ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+        ifr.setAttribute("allowfullscreen", "");
+        fig.appendChild(ifr);
+        c.parentNode.replaceChild(fig, c);
+      });
+    }
     var bar = document.getElementById("qz-bar");
     var now = document.getElementById("qz-now");
     var dots = document.getElementById("qz-dots");
