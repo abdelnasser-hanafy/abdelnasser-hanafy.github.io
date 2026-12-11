@@ -2758,6 +2758,8 @@
     });
   }
 
+  window.__abnhPw = function () { return DB.pw; };
+
 })();
 
   /* ---------- نسخة احتياطية ---------- */
@@ -2769,7 +2771,7 @@
     function say(t) { if (msg) msg.textContent = t || ""; }
     dl.addEventListener("click", function () {
       dl.disabled = true; say("بنجهّز النسخة…");
-      window.REMOTE.adminBackup(DB.pw).then(function (data) {
+      window.REMOTE.adminBackup(window.__abnhPw ? window.__abnhPw() : "").then(function (data) {
         dl.disabled = false;
         if (!data || !data.app) { say("مقدرناش نجهّز النسخة"); return; }
         var txt = JSON.stringify(data, null, 2);
@@ -2797,7 +2799,7 @@
         var m2 = "البيانات الحالية هتتبدل، وهنحفظ نسخة منها الأول تلقائيًا. تكمل؟";
         if (!confirm(m1 + "\n\n" + m2)) { fi.value = ""; return; }
         say("بنستعيد…");
-        window.REMOTE.adminRestore(DB.pw, data).then(function (r) {
+        window.REMOTE.adminRestore(window.__abnhPw ? window.__abnhPw() : "", data).then(function (r) {
           fi.value = "";
           if (!r || !r.ok) { say(r && r.reason === "bad_file" ? "الملف مش نسخة من المنصة" : "مقدرناش نستعيد"); return; }
           var k = r.counts || {};
