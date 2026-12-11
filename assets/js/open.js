@@ -21,6 +21,7 @@
   if (linkTok && !examId) { kind = "exam"; }
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
+  var reviewMode = false;
 
   /* ترتيب الأسئلة: لو الامتحان بترتيب عشوائي، كل طالب بيشوف ترتيب مختلف.
      الإجابات بتتحفظ في مكانها الأصلي (slot) عشان التصحيح والتقارير تفضل مظبوطة. */
@@ -201,8 +202,9 @@
     };
     if (cfg.state === "soon") { renderSoon(); return; }
     if (cfg.state === "closed") {
-      msgBox("الامتحان انتهى", "وقت الامتحان ده خلص" + (cfg.closes_at ? " (" + when(cfg.closes_at) + ")" : "") +
-        " ومش هينفع تدخله تاني. كلّم المعلّم لو محتاج تعيده.");
+      reviewMode = true;
+      renderIntro("الامتحان ده انتهى" + (cfg.closes_at ? " (" + when(cfg.closes_at) + ")" : "") +
+        " · اكتب اسمك ومجموعتك تشوف الأسئلة اللي غلطت فيها والإجابة الصح.");
       return;
     }
     if (cfg.access_mode !== "anyone" && !session()) {
@@ -344,7 +346,7 @@
           (notice ? '<p class="open-refuse" id="f-refuse">' + esc(notice) + "</p>" : "") +
           '<label class="field" id="f-name-wrap"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="60" value="' + esc(keepName || "") + '"><em class="field-err" id="f-name-err"></em></label>' +
           '<label class="field" id="f-group-wrap"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="اكتب مجموعتك" maxlength="120" value="' + esc(keepGroup || "") + '"><em class="field-err" id="f-group-err"></em></label>' +
-          '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">متابعة</button>' +
+          '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">' + (reviewMode ? "اعرض مراجعتي" : "متابعة") + '</button>' +
           '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
         '<p class="open-foot">الامتحان ده مش محتاج كود. النتيجة بتظهرلك في الآخر وبتوصل للمعلّم باسمك.</p>' +
@@ -374,7 +376,10 @@
       hint.classList.remove("show");
       if (pn) { nameEl.focus(); return; }
       if (pg) { groupEl.focus(); return; }
-      start(nameEl.value.replace(/\s+/g, " ").trim(), groupEl.value.replace(/\s+/g, " ").trim());
+      var pn2 = nameEl.value.replace(/\s+/g, " ").trim();
+      var pg2 = groupEl.value.replace(/\s+/g, " ").trim();
+      if (reviewMode) { renderReview(pn2, pg2, ""); return; }
+      start(pn2, pg2);
     }
     document.getElementById("start-btn").addEventListener("click", go);
     nameEl.addEventListener("input", function () { setErr(nameWrap, nameErr, ""); });
