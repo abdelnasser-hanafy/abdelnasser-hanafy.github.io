@@ -9,6 +9,26 @@
 
   var CFG = window.SUPABASE;
   var REMOTE = { mode: "local", ready: false, contentReady: false, reachable: false, content: null, error: null };
+  /* ---------- المشرف ---------- */
+  REMOTE.supInviteOpen = function (t) { return rpc("sup_invite_open", { p_token: t }); };
+  REMOTE.supAccept = function (t, name, code) { return rpc("sup_accept", { p_token: t, p_name: name, p_code: code }); };
+  REMOTE.supMe = function (sess) { return rpc("sup_me", { p_session: sess }); };
+  REMOTE.supLoginCode = function (code) { return rpc("sup_login_code", { p_code: code }); };
+  REMOTE.supExamGet = function (sess) { return rpc("sup_exam_get", { p_session: sess }); };
+  REMOTE.supExamSave = function (sess, exam) { return rpc("sup_exam_save", { p_session: sess, p_exam: exam }); };
+  REMOTE.supAnalysis = function (sess) { return rpc("sup_analysis", { p_session: sess }); };
+  REMOTE.supResults = function (sess) { return rpc("sup_results", { p_session: sess }); };
+  REMOTE.adminSupInvite = function (pw, examId) { return rpc("admin_sup_invite", { p_password: pw, p_exam: examId }); };
+  REMOTE.adminSupInvites = function (pw) { return rpc("admin_sup_invites", { p_password: pw }); };
+  REMOTE.adminSupRevoke = function (pw, token) { return rpc("admin_sup_revoke", { p_password: pw, p_token: token }); };
+  REMOTE.adminSupPending = function (pw) { return rpc("admin_sup_pending", { p_password: pw }); };
+  REMOTE.adminSupApprove = function (pw, id) { return rpc("admin_sup_approve", { p_password: pw, p_id: id }); };
+  REMOTE.adminSupReject = function (pw, id) { return rpc("admin_sup_reject", { p_password: pw, p_id: id }); };
+  REMOTE.adminSupList = function (pw) { return rpc("admin_sup_list", { p_password: pw }); };
+  REMOTE.adminSupStatus = function (pw, id, st) { return rpc("admin_sup_status", { p_password: pw, p_id: id, p_status: st }); };
+  REMOTE.adminSupRemove = function (pw, id) { return rpc("admin_sup_remove", { p_password: pw, p_id: id }); };
+  REMOTE.adminSupLog = function (pw) { return rpc("admin_sup_log", { p_password: pw }); };
+
   window.REMOTE = REMOTE;
   if (!CFG || !CFG.url || !CFG.key) return;
 
