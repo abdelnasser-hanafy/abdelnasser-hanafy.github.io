@@ -2901,7 +2901,7 @@
     var curExam = "", timer = null, busy = false, seenFirst = "";
 
     function pw() { try { if (window.__abnhPw) return window.__abnhPw() || ""; } catch (e) {} try { if (typeof DB !== "undefined" && DB && DB.pw) return DB.pw; } catch (e) {} return ""; }
-    function say(m) { try { if (typeof toast === "function") { toast(m); return; } } catch (e) {} }
+    function say(m) { try { if (typeof toast === "function") { say(m); return; } } catch (e) {} }
 
     function esc2(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -2955,11 +2955,11 @@
         "</div>";
       var cp = document.getElementById("lv-copy");
       if (cp) cp.addEventListener("click", function () {
-        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("الرسالة اتنسخت"); }).catch(function () { toast("مقدرناش ننسخ"); });
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { say("الرسالة اتنسخت"); }).catch(function () { say("مقدرناش ننسخ"); });
       });
       var wa = document.getElementById("lv-wa");
       if (wa) wa.addEventListener("click", function () { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); });
-      if (seenFirst && seenFirst !== key) toast("أول طالب سلّم: " + (f.name || ""));
+      if (seenFirst && seenFirst !== key) say("أول طالب سلّم: " + (f.name || ""));
       seenFirst = key;
     }
 
@@ -3021,10 +3021,10 @@
         busy = false;
         try { paint(d); } catch (e) { try { console.error("LIVEFAIL", e && e.message); } catch (x) {} }
         if (atEl) atEl.textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG-u-nu-latn");
-        if (!quiet) toast("اتحدّث");
+        if (!quiet) say("اتحدّث");
       }).catch(function () {
         busy = false;
-        if (!quiet) toast("مقدرناش نجيب المتابعة");
+        if (!quiet) say("مقدرناش نجيب المتابعة");
       });
     }
 
@@ -3038,20 +3038,20 @@
         var v = prompt("تزوّد كام دقيقة لـ «" + (eb.getAttribute("data-name") || "الطالب") + "»؟", "15");
         if (v === null) return;
         var mins = parseInt(v, 10);
-        if (!mins || mins <= 0) { toast("اكتب عدد دقايق صحيح"); return; }
+        if (!mins || mins <= 0) { say("اكتب عدد دقايق صحيح"); return; }
         window.REMOTE.adminAttemptAddTime(pw(), eb.getAttribute("data-att"), mins).then(function (r) {
-          toast(r && r.ok ? "اتزودت " + mins + " دقيقة" : "مقدرناش نزوّد الوقت");
+          say(r && r.ok ? "اتزودت " + mins + " دقيقة" : "مقدرناش نزوّد الوقت");
           load(true);
-        }).catch(function () { toast("مقدرناش نزوّد الوقت"); });
+        }).catch(function () { say("مقدرناش نزوّد الوقت"); });
         return;
       }
       var ub = e.target.closest("[data-lv='unlock']");
       if (ub) {
         ub.disabled = true;
         window.REMOTE.adminExamUnlock(pw(), ub.getAttribute("data-att")).then(function (res) {
-          toast(res && res.ok ? "اتفتحت المحاولة" : "مقدرناش نفتحها");
+          say(res && res.ok ? "اتفتحت المحاولة" : "مقدرناش نفتحها");
           load(true);
-        }).catch(function () { ub.disabled = false; toast("مقدرناش نفتحها"); });
+        }).catch(function () { ub.disabled = false; say("مقدرناش نفتحها"); });
       }
     });
 
