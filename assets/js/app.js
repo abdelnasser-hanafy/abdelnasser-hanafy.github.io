@@ -728,5 +728,5 @@
     else start();
   });
 
-  window.__abnhBooted = true;
+  window.__abnhBooted = "app";
 })();
