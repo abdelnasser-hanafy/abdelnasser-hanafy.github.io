@@ -2405,6 +2405,29 @@
     $("#log-title").textContent = "سجل الطالب " + code;
     $("#log-sub").textContent = "كل دخول وخروج وفتح درس وامتحان، بالتاريخ والوقت.";
     $("#log-list").innerHTML = '<p class="muted">بنجيب السجل…</p>';
+    var exBox = $("#log-exams");
+    if (exBox) exBox.innerHTML = '<p class="muted">بنجيب امتحاناته…</p>';
+    if (exBox && window.REMOTE.studentHistory) {
+      window.REMOTE.studentHistory(DB.pw, code).then(function (h) {
+        if (!h || !h.ok) { exBox.innerHTML = ""; return; }
+        var list = h.exams || [];
+        if (!list.length) { exBox.innerHTML = '<p class="muted">الطالب ده لسه ما دخلش أي امتحان.</p>'; return; }
+        exBox.innerHTML =
+          '<div class="sh-head"><h4>امتحاناته</h4>' +
+            '<span class="sh-avg" dir="ltr">' + (h.count || 0) + ' امتحان · متوسط ' + (h.avg || 0) + '%</span></div>' +
+          list.map(function (x) {
+            var pct = x.pct == null ? "—" : x.pct + "%";
+            var cls = x.pct == null ? "" : (x.pct >= 75 ? " ok" : (x.pct >= 50 ? " mid" : " bad"));
+            return '<div class="sh-row">' +
+              '<div class="sh-main"><b>' + esc(x.exam || "") + '</b>' +
+                '<span>' + fmtWhen(x.at) + (x.done ? "" : " · لسه جواه") + (x.archived ? " · مؤرشف" : "") + '</span></div>' +
+              '<div class="sh-meta">' +
+                '<span class="sh-pct' + cls + '" dir="ltr">' + pct + '</span>' +
+                '<span dir="ltr">' + (x.score || 0) + " / " + (x.total || 0) + '</span>' +
+              '</div></div>';
+          }).join("");
+      }).catch(function () { if (exBox) exBox.innerHTML = ""; });
+    }
     $("#student-log-panel").scrollIntoView({ behavior: "smooth", block: "start" });
     window.REMOTE.studentLog(DB.pw, code).then(function (rows) {
       rows = rows || [];
