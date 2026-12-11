@@ -39,8 +39,16 @@
     if (ok) ok.addEventListener("click", function () { bar.parentNode && bar.parentNode.removeChild(bar); });
   }
 
+  var NEED = { open: "exam", admin: "admin", login: "login", home: "app", lesson: "app", chapter: "app", sup: "sup" };
+  function bootedOk() {
+    var page = document.documentElement.getAttribute("data-page") || "";
+    var need = NEED[page];
+    if (!need) return !!window.__abnhBooted;
+    return window.__abnhBooted === need;
+  }
+
   function check() {
-    if (window.__abnhBooted) { try { sessionStorage.removeItem(TRIED); } catch (e) {} return; }
+    if (bootedOk()) { try { sessionStorage.removeItem(TRIED); } catch (e) {} return; }
     if (navigator.onLine === false) return;
     var tried = "";
     try { tried = sessionStorage.getItem(TRIED) || ""; } catch (e) {}
