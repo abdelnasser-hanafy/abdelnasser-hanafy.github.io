@@ -261,6 +261,7 @@
   };
   REMOTE.adminBackup = function (pw) { return rpc("admin_backup", { p_password: pw }); };
   REMOTE.adminRestore = function (pw, data) { return rpc("admin_restore", { p_password: pw, p_data: data }); };
+  REMOTE.adminLiveMonitor = function (pw, exam) { return rpc("admin_live_monitor", { p_password: pw, p_exam: exam || null }); };
   REMOTE.adminAllExamResults = function (pw) {
     return rpc("admin_all_exam_results", { p_password: pw });
   };
