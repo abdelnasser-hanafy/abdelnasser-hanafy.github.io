@@ -22,6 +22,23 @@
       return r.json();
     });
   }
+  /* معرّف الجهاز: بيمنع إن محاولة الطالب تتكرر لو دوس مرتين أو النت قطع ورجع */
+  var memDevice = "";
+  function deviceId() {
+    var k = "abnh.device", v = "";
+    try { v = localStorage.getItem(k) || ""; } catch (e) { v = ""; }
+    if (!v) {
+      v = memDevice;
+      if (!v) {
+        v = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
+        memDevice = v;
+        try { localStorage.setItem(k, v); } catch (e) {}
+      }
+    }
+    return v;
+  }
+  REMOTE.device = deviceId;
+
   function ownerTok() { try { return sessionStorage.getItem("abnh.assistant.tok") || null; } catch (e) { return null; } }
   function rpc(fn, body) {
     return fetch(base + "/rpc/" + fn, { method: "POST", headers: headers(), body: JSON.stringify(body) })
@@ -184,10 +201,10 @@
     return rpc("exam_get", { p_exam: id }).then(function (r) { return r || {}; });
   };
   REMOTE.examPrepare = function (id, name, group, code) {
-    return rpc("exam_prepare", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null }).then(function (r) { return r || {}; });
+    return rpc("exam_prepare", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null, p_client: deviceId() }).then(function (r) { return r || {}; });
   };
   REMOTE.examStart = function (id, name, group, code) {
-    return rpc("exam_start", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null }).then(function (r) { return r || {}; });
+    return rpc("exam_start", { p_exam: id, p_name: name || "", p_group: group || "", p_code: code || null, p_client: deviceId() }).then(function (r) { return r || {}; });
   };
   REMOTE.examCheck = function (attempt, index, choice) {
     return rpc("exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
@@ -233,7 +250,7 @@
     return rpc("open_exam_get", { p_lesson: lessonId }).then(function (r) { return r || {}; });
   };
   REMOTE.openExamStart = function (lessonId, name, group) {
-    return rpc("open_exam_start", { p_lesson: lessonId, p_name: name || "", p_group: group || "" }).then(function (r) { return r || {}; });
+    return rpc("open_exam_start", { p_lesson: lessonId, p_name: name || "", p_group: group || "", p_client: deviceId() }).then(function (r) { return r || {}; });
   };
   REMOTE.openExamCheck = function (attempt, index, choice) {
     return rpc("open_exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
