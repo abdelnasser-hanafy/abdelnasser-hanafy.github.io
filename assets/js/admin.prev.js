@@ -3115,7 +3115,7 @@
     };
     window.__liveStop = function () { if (timer) { clearInterval(timer); timer = null; } };
   })();
-
-
-  window.__abnhBooted = "admin";
 })();
+
+/* علامة إن السكربت الأساسي اشتغل (بيستخدمها guard.js للرجوع التلقائي) */
+window.__abnhBooted = true;
