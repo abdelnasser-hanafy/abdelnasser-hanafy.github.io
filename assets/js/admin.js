@@ -131,6 +131,7 @@
     try { loadStudents(true); } catch (e) {}
     try { loadGrading(); } catch (e) {}
     try { loadGroups(); } catch (e) {}
+    try { loadSupPending(); loadSupList(); loadSupInvites(); loadSupLog(); } catch (e) {}
     setTimeout(function () {
       if (btn) { btn.disabled = false; btn.textContent = "تحديث الكل"; }
       toast("اتحدّث كله");
@@ -140,6 +141,8 @@
   function openPanel() {
     $("#login").hidden = true;
     $("#panel").hidden = false;
+    try { loadSupPending(); } catch (e) {}
+    if (!window.__supTimer) window.__supTimer = setInterval(function () { try { loadSupPending(); } catch (e) {} }, 60000);
     if (window.REMOTE && window.REMOTE.reachable) {
       window.REMOTE.load().then(function (c) {
         if (c) window.Content.save(c);
@@ -191,6 +194,7 @@
       }
       if (b.getAttribute("data-tab") === "exams") loadExams();
       if (b.getAttribute("data-tab") === "alerts") loadAlerts();
+      if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
       if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
@@ -2117,4 +2121,198 @@
 
   boot();
   paintCodes();
+
+  /* ---------- المشرفون ---------- */
+  var SUP = { invites: [], list: [], pending: [], log: [] };
+
+  function supBase() {
+    try { return new URL("sup.html", location.href).href.split("?")[0]; }
+    catch (e) { return "sup.html"; }
+  }
+
+  function supInviteText(token, examTitle) {
+    return "دعوة مراقبة امتحان «" + examTitle + "» على منصة م. عبدالناصر حنفي:\n" +
+      supBase() + "?t=" + token + "\n\n" +
+      "اللينك شغال مرة واحدة بس ومدته 24 ساعة. افتحه واكتب اسمك واضغط «موافق»، وبعد ما المعلّم يوافق هتقدر تدخل.";
+  }
+
+  function loadSupPending() {
+    var box = document.getElementById("sup-pending");
+    if (!box || !DB.pw) return;
+    window.REMOTE.adminSupPending(DB.pw).then(function (rows) {
+      SUP.pending = Array.isArray(rows) ? rows : [];
+      if (!SUP.pending.length) { box.hidden = true; box.innerHTML = ""; return; }
+      box.hidden = false;
+      box.innerHTML = '<div class="sup-pend">' +
+        '<div class="sup-pend-head"><b>طلبات مشرفين مستنية موافقتك (' + SUP.pending.length + ')</b>' +
+        '<span>مفيش حد بيدخل غير لما توافق</span></div>' +
+        SUP.pending.map(function (p) {
+          return '<div class="sup-pend-row" data-pid="' + p.id + '">' +
+            '<div class="sup-pend-info"><b>' + esc(p.name) + '</b>' +
+              '<span>بيطلب مراقبة: ' + esc(p.exam_title || "—") + '</span></div>' +
+            '<div class="sup-pend-actions">' +
+              '<button type="button" class="btn btn-blue btn-sm" data-sup="ok">موافق</button>' +
+              '<button type="button" class="btn btn-line btn-sm" data-sup="no">رفض</button>' +
+            '</div></div>';
+        }).join("") + "</div>";
+      Array.prototype.forEach.call(box.querySelectorAll("[data-sup]"), function (b) {
+        b.addEventListener("click", function () {
+          var row = b.closest("[data-pid]");
+          var id = row.getAttribute("data-pid");
+          var act = b.getAttribute("data-sup");
+          var call = act === "ok" ? window.REMOTE.adminSupApprove : window.REMOTE.adminSupReject;
+          call(DB.pw, id).then(function (r) {
+            if (!r || !r.ok) { toast("مقدرناش ننفذ الطلب"); return; }
+            toast(act === "ok" ? "اتوافق عليه · بقى يقدر يدخل" : "الطلب اترفض");
+            loadSupPending(); loadSupList(); loadSupLog();
+          }).catch(function () { toast("مقدرناش ننفذ الطلب"); });
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function loadSupList() {
+    var box = document.getElementById("sup-list");
+    if (!box || !DB.pw) return;
+    window.REMOTE.adminSupList(DB.pw).then(function (rows) {
+      SUP.list = Array.isArray(rows) ? rows : [];
+      if (!SUP.list.length) { box.innerHTML = '<p class="muted" style="font-size:13px">مفيش مشرفين لسه.</p>'; return; }
+      box.innerHTML = '<h4 style="margin:14px 0 8px;font-size:14px">المشرفون</h4>' +
+        SUP.list.map(function (s) {
+          var st = s.status === "active" ? "شغال" : s.status === "suspended" ? "موقوف" : "مستني موافقة";
+          var cls = s.status === "active" ? "on" : "off";
+          return '<div class="sup-row-item" data-sid="' + s.id + '">' +
+            '<div class="sup-row-main"><b>' + esc(s.name) + '</b>' +
+              '<span>' + esc(s.exam_title || "—") + ' · ' + st +
+              (s.last_seen ? ' · آخر دخول ' + fmtWhen(s.last_seen) : '') + '</span></div>' +
+            '<div class="sup-row-actions">' +
+              (s.status === "active" ? '<button type="button" class="btn btn-line btn-sm" data-sact="suspend">إيقاف</button>' : '') +
+              (s.status === "suspended" ? '<button type="button" class="btn btn-line btn-sm" data-sact="resume">تشغيل</button>' : '') +
+              '<button type="button" class="btn btn-line btn-sm danger-line" data-sact="remove">إزالة</button>' +
+            '</div></div>';
+        }).join("");
+      Array.prototype.forEach.call(box.querySelectorAll("[data-sact]"), function (b) {
+        b.addEventListener("click", function () {
+          var row = b.closest("[data-sid]");
+          var id = row.getAttribute("data-sid");
+          var act = b.getAttribute("data-sact");
+          if (act === "remove") {
+            if (!confirm("هتشيل المشرف نهائيًا وكل صلاحياته. الإجراء ده مش بيرجع. تأكد؟")) return;
+            window.REMOTE.adminSupRemove(DB.pw, id).then(function (r) {
+              toast(r && r.ok ? "اتشال المشرف" : "مقدرناش نشيله");
+              loadSupList(); loadSupLog(); loadSupPending();
+            }).catch(function () { toast("مقدرناش نشيله"); });
+            return;
+          }
+          var st = act === "suspend" ? "suspended" : "active";
+          window.REMOTE.adminSupStatus(DB.pw, id, st).then(function (r) {
+            toast(r && r.ok ? (st === "suspended" ? "اتوقف · صلاحيته اتقطعت فورًا" : "اتشغّل تاني") : "مقدرناش نغيّر الحالة");
+            loadSupList(); loadSupLog();
+          }).catch(function () { toast("مقدرناش نغيّر الحالة"); });
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function loadSupInvites() {
+    var out = document.getElementById("sup-invite-out");
+    if (!out || !DB.pw) return;
+    window.REMOTE.adminSupInvites(DB.pw).then(function (rows) {
+      SUP.invites = Array.isArray(rows) ? rows : [];
+      var live = SUP.invites.filter(function (i) { return !i.used_at && !i.revoked && !i.expired; });
+      if (!live.length) { out.innerHTML = ""; return; }
+      out.innerHTML = '<div class="sup-invite-live">' + live.map(function (i) {
+        return '<div class="sup-inv-row" data-tok="' + esc(i.token) + '">' +
+          '<span>دعوة مفتوحة · ' + esc(i.exam_title || "") + ' · تنتهي ' + fmtWhen(i.expires_at) + '</span>' +
+          '<button type="button" class="btn btn-line btn-sm" data-iv="copy">نسخ</button>' +
+          '<button type="button" class="btn btn-line btn-sm" data-iv="wa">واتساب</button>' +
+          '<button type="button" class="btn btn-line btn-sm danger-line" data-iv="revoke">إلغاء</button>' +
+        '</div>';
+      }).join("") + "</div>";
+      Array.prototype.forEach.call(out.querySelectorAll("[data-iv]"), function (b) {
+        b.addEventListener("click", function () {
+          var row = b.closest("[data-tok]");
+          var tok = row.getAttribute("data-tok");
+          var inv = SUP.invites.filter(function (x) { return x.token === tok; })[0] || {};
+          var act = b.getAttribute("data-iv");
+          var text = supInviteText(tok, inv.exam_title || "");
+          if (act === "copy") {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("اتنسخت الدعوة"); }).catch(function () { toast("مقدرناش ننسخ"); });
+            return;
+          }
+          if (act === "wa") { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank"); return; }
+          if (act === "revoke") {
+            window.REMOTE.adminSupRevoke(DB.pw, tok).then(function () {
+              toast("الدعوة اتلغت"); loadSupInvites(); loadSupLog();
+            }).catch(function () { toast("مقدرناش نلغي الدعوة"); });
+          }
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function loadSupLog() {
+    var box = document.getElementById("sup-log");
+    if (!box || !DB.pw) return;
+    window.REMOTE.adminSupLog(DB.pw, 30).then(function (rows) {
+      SUP.log = Array.isArray(rows) ? rows : [];
+      if (!SUP.log.length) { box.innerHTML = ""; return; }
+      box.innerHTML = '<h4 style="margin:14px 0 8px;font-size:14px">سجل المشرفين</h4><div class="sup-log">' +
+        SUP.log.map(function (l) {
+          return '<div class="sup-log-row"><b>' + esc(l.name || "") + '</b> · ' + esc(l.action) +
+            (l.detail ? ' · ' + esc(l.detail) : "") + ' <span dir="ltr">' + fmtWhen(l.at) + '</span></div>';
+        }).join("") + "</div>";
+    }).catch(function () {});
+  }
+
+  function loadSupExams() {
+    var sel = document.getElementById("sup-exam-pick");
+    if (!sel) return;
+    window.REMOTE.adminExams(DB.pw).then(function (list) {
+      var arr = Array.isArray(list) ? list : (list && list.exams) || [];
+      sel.innerHTML = arr.map(function (e) {
+        return '<option value="' + e.id + '">' + esc(e.title || "امتحان") + "</option>";
+      }).join("") || '<option value="">مفيش امتحانات</option>';
+    }).catch(function () {});
+  }
+
+  function initSup() {
+    var btn = document.getElementById("sup-invite-btn");
+    if (!btn) return;
+    loadSupExams();
+    loadSupInvites();
+    loadSupList();
+    loadSupLog();
+    loadSupPending();
+    btn.addEventListener("click", function () {
+      var sel = document.getElementById("sup-exam-pick");
+      var eid = sel ? sel.value : "";
+      if (!eid) { toast("اختار الامتحان الأول"); return; }
+      window.REMOTE.adminSupInvite(DB.pw, eid).then(function (r) {
+        if (!r || !r.ok) { toast("مقدرناش نعمل الدعوة"); return; }
+        loadSupInvites(); loadSupLog();
+        var title = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
+        var text = supInviteText(r.token, title);
+        var out = document.getElementById("sup-invite-out");
+        if (out) out.insertAdjacentHTML("afterbegin", '<div class="sup-invite-card" id="sup-fresh">' +
+          '<b>الدعوة جاهزة</b><div class="sup-invite-text">' + esc(text).replace(/\n/g, "<br>") + "</div>" +
+          '<div class="sup-row-actions" style="margin-top:8px">' +
+            '<button type="button" class="btn btn-blue btn-sm" id="sup-wa">ابعت على واتساب</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="sup-copy">انسخ</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="sup-copylink">انسخ اللينك</button>' +
+          "</div></div>");
+        document.getElementById("sup-wa").addEventListener("click", function () {
+          window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+        });
+        document.getElementById("sup-copy").addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast("اتنسخت"); }).catch(function () {});
+        });
+        document.getElementById("sup-copylink").addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(supBase() + "?t=" + r.token).then(function () { toast("اتنسخ لينك الدعوة"); }).catch(function () {});
+        });
+        toast("الدعوة اتعملت · شغالة 24 ساعة");
+      }).catch(function () { toast("مقدرناش نعمل الدعوة"); });
+    });
+  }
+
 })();
