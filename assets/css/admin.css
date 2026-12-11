@@ -701,3 +701,22 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 #backup-panel h3 { margin: 0 0 8px; font-size: 15px; color: #0d2340; }
 #backup-panel .em-head-actions { margin: 10px 0 8px; }
 #bk-msg { min-height: 18px; color: #1b8a5a; font-weight: 700; }
+
+/* ---------- متابعة الامتحان لايف ---------- */
+.lv-at { margin: 8px 0 0; font-size: 12px; color: #7a8798; }
+.lv-sub { margin: 10px 0 0; font-size: 12.5px; color: #5b6b7f; }
+.lv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.lv-head h3 { margin: 0; font-size: 14.5px; color: #0d2340; }
+.lv-cnt { font-size: 12px; background: #eef4fb; color: #24527d; border-radius: 999px; padding: 2px 9px; }
+.lv-row { background: #fff; }
+.lv-first { border: 1px solid #bfe6d0; background: #f2fbf6; border-radius: 16px; padding: 13px 15px; margin: 0 0 14px; }
+.lv-first-h { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.lv-first-h b { font-size: 14px; color: #14663f; }
+.lv-dot { width: 8px; height: 8px; border-radius: 50%; background: #1b8a5a; box-shadow: 0 0 0 4px rgba(27,138,90,.16); }
+.lv-time { margin-inline-start: auto; font-size: 11.5px; color: #4a7d63; }
+.lv-first-p { margin: 0 0 6px; font-size: 13px; color: #1d3b2c; line-height: 1.8; }
+.lv-first-sub { margin: 0 0 8px; font-size: 12.5px; color: #4a7d63; }
+.lv-first-msg { background: #fff; border: 1px dashed #a9d9bf; border-radius: 12px; padding: 10px 12px; font-size: 12.5px;
+  line-height: 1.9; color: #22402f; white-space: normal; }
+.lv-first-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.rp-stat.bad b { color: #b3312f; }
