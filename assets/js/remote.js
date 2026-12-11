@@ -202,6 +202,9 @@
   };
   REMOTE.adminExamLink = function (pw, id) { return rpc("admin_exam_link", { p_password: pw, p_id: id }); };
   REMOTE.adminExamRelink = function (pw, id) { return rpc("admin_exam_relink", { p_password: pw, p_id: id }); };
+  REMOTE.adminExamResults = function (pw, id, limit) {
+    return rpc("admin_exam_results", { p_password: pw, p_id: id, p_limit: limit || 3000 });
+  };
   REMOTE.adminExamQr = function (pw, id, hidden) { return rpc("admin_exam_qr", { p_password: pw, p_id: id, p_hidden: !!hidden }); };
   REMOTE.examGet = function (id) {
     return rpc("exam_get", { p_exam: id }).then(function (r) { return r || {}; });
