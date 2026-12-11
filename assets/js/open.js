@@ -58,7 +58,7 @@
     });
     return out;
   }
-  var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
+  var startedAt = 0, tick = null, submitted = false, resName = "", resShow = "", resGroup = "", endsAt = 0;
   var wmEl = null, guardBound = false, lockedScreen = false, lockHook = null;
   var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
 
@@ -609,6 +609,7 @@
       if (!r || !r.ok) { startFailed(r, name, group); return; }
       attempt = r.attempt;
       resName = name || r.name || (who && who.code) || "";
+      resShow = (r && r.name && r.name !== name) ? r.name : resName;
       resGroup = group || "";
       questions = orderQuestions(r.questions || [], r.attempt || attempt, !!cfg.random_order && kind === "exam" && !PREVIEW);
       answers = questions.map(function () { return null; });
@@ -671,7 +672,7 @@
           '<div class="qz-id">' +
             '<span class="qz-badge"><i class="dot"></i> امتحان</span>' +
             '<h1 class="qz-title">' + esc(cfg.title) + "</h1>" +
-            '<p class="qz-who">' + esc(resName) + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
+            '<p class="qz-who">' + esc(resShow || resName) + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
           "</div>" +
           '<div class="qz-timer" id="qz-timer"><span class="qz-timer-ic">' + ICON.clock + '</span>' +
             '<span class="qz-timer-val" id="t-val" dir="ltr">' + clock(startLeft !== null ? startLeft : (cfg.minutes || 15) * 60) + "</span></div>" +
@@ -740,7 +741,7 @@
       document.body.appendChild(wmEl);
       function wmStamp() {
         var d = new Date();
-        return resName + (resGroup ? " · " + resGroup : "") + " · " +
+        return (resShow || resName) + (resGroup ? " · " + resGroup : "") + " · " +
           d.toLocaleDateString("ar-EG-u-nu-latn") + " · " +
           d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
       }
@@ -1206,7 +1207,7 @@
               '<p class="eyebrow">نتيجتك</p>' +
               '<h2 class="res-title">' + esc(title) + "</h2>" +
               '<p class="res-cheer">' + esc(cheerText) + "</p>" +
-              '<p class="res-who">' + esc(resName || "طالب") + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
+              '<p class="res-who">' + esc(resShow || resName || "طالب") + (resGroup ? " · " + esc(resGroup) : "") + "</p>" +
               '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
