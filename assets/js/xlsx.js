@@ -61,9 +61,33 @@
     return String(s === null || s === undefined ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function sheetXml(rows) {
+  function autoWidths(rows) {
+    var w = [];
+    rows.forEach(function (row) {
+      row.forEach(function (v, ci) {
+        var len = String(v === null || v === undefined ? "" : v).length;
+        if (!w[ci] || len > w[ci]) w[ci] = len;
+      });
+    });
+    return w.map(function (n) { return Math.min(42, Math.max(10, (n || 10) + 2)); });
+  }
+  function sheetXml(rows, sheet) {
+    sheet = sheet || {};
+    var widths = (sheet.widths && sheet.widths.length) ? sheet.widths : autoWidths(rows);
+    var freeze = sheet.freeze !== false;
     var out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    if (freeze) {
+      out += '<sheetViews><sheetView workbookViewId="0">' +
+        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
+        '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>';
+    }
+    if (widths.length) {
+      out += '<cols>' + widths.map(function (w, i) {
+        return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+      }).join("") + '</cols>';
+    }
+    out += '<sheetData>';
     rows.forEach(function (row, ri) {
       out += '<row r="' + (ri + 1) + '">';
       row.forEach(function (v, ci) {
@@ -116,7 +140,7 @@
       files.push({ name: "xl/_rels/workbook.xml.rels", data: enc(rels) });
 
       sheets.forEach(function (s, i) {
-        files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: enc(sheetXml(s.rows)) });
+        files.push({ name: "xl/worksheets/sheet" + (i + 1) + ".xml", data: enc(sheetXml(s.rows, s)) });
       });
       return zip(files);
     },
