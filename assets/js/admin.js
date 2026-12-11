@@ -1551,7 +1551,8 @@
                 '<td data-label="محاولات"><span dir="ltr">' + (x.tries || 1) + "</span>" +
                   (x.auto ? ' <span class="tag-auto">وقت خلص</span>' : "") + "</td>" +
                 '<td data-label="سلّم">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + "</td>" +
-                '<td class="rp-cell-act"><button type="button" class="ic" data-rp="card">كارت نتيجة</button>' +
+                '<td class="rp-cell-act"><button type="button" class="ic" data-rp="hist">سجله</button>' +
+                  '<button type="button" class="ic" data-rp="card">كارت نتيجة</button>' +
                   '<button type="button" class="ic danger" data-rp="del">✕ حذف</button></td></tr>';
             }).join("") + "</tbody></table></div>" +
             '<p class="rp-note">«حذف» بيشيل كل محاولات الطالب ده في الامتحان ده، بعد تأكيد باسمه.</p></div>'
@@ -1570,6 +1571,12 @@
           var nmc = trc.getAttribute("data-name") || "";
           var row = rows.filter(function (x) { return (x.name || "") === nmc; })[0];
           if (row) openPrint(resultCardHTML(row, r.title || "امتحان", (EM.data && EM.data.duration) || 0), "جهزنا كارت النتيجة");
+          return;
+        }
+        var hb = e.target.closest("[data-rp='hist']");
+        if (hb) {
+          var trh = hb.closest("tr");
+          openLog(null, trh.getAttribute("data-name") || "", trh.getAttribute("data-group") || "");
           return;
         }
         var eb = e.target.closest("[data-rp='extra']");
@@ -2399,16 +2406,18 @@
   /* ---------- سجل الطالب ---------- */
   var LOG = { code: null };
 
-  function openLog(code) {
+  function openLog(code, name, group) {
     LOG.code = code;
     $("#student-log-panel").hidden = false;
-    $("#log-title").textContent = "سجل الطالب " + code;
-    $("#log-sub").textContent = "كل دخول وخروج وفتح درس وامتحان، بالتاريخ والوقت.";
+    $("#log-title").textContent = "سجل الطالب " + (name || code || "");
+    $("#log-sub").textContent = name
+      ? "امتحاناته ودرجاته" + (group ? " · " + group : "") + "، وكل نشاطه على المنصة."
+      : "كل دخول وخروج وفتح درس وامتحان، بالتاريخ والوقت.";
     $("#log-list").innerHTML = '<p class="muted">بنجيب السجل…</p>';
     var exBox = $("#log-exams");
     if (exBox) exBox.innerHTML = '<p class="muted">بنجيب امتحاناته…</p>';
     if (exBox && window.REMOTE.studentHistory) {
-      window.REMOTE.studentHistory(DB.pw, code).then(function (h) {
+      window.REMOTE.studentHistory(DB.pw, code || null, name || null, group || null).then(function (h) {
         if (!h || !h.ok) { exBox.innerHTML = ""; return; }
         var list = h.exams || [];
         if (!list.length) { exBox.innerHTML = '<p class="muted">الطالب ده لسه ما دخلش أي امتحان.</p>'; return; }
@@ -2429,7 +2438,8 @@
       }).catch(function () { if (exBox) exBox.innerHTML = ""; });
     }
     $("#student-log-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-    window.REMOTE.studentLog(DB.pw, code).then(function (rows) {
+    if (!code) { $("#log-list").innerHTML = '<p class="muted">سجل النشاط التفصيلي بيظهر للطلاب اللي ليهم كود.</p>'; }
+    else window.REMOTE.studentLog(DB.pw, code).then(function (rows) {
       rows = rows || [];
       if (!rows.length) { $("#log-list").innerHTML = '<p class="muted">مفيش نشاط مسجل للطالب ده لسه.</p>'; return; }
       $("#log-list").innerHTML = rows.map(function (e) {
@@ -2523,6 +2533,7 @@
 
     $("#log-clear").addEventListener("click", function () {
       if (!LOG.code) return;
+      if (!LOG.code) { toast("الحذف متاح للطلاب اللي ليهم كود"); return; }
       if (!window.confirm("هتمسح كل سجلات الطالب " + LOG.code + " ودرجاته. الكود وكلمة السر بتاعته هيفضلوا شغالين. تكمل؟")) return;
       window.REMOTE.clearStudent(DB.pw, LOG.code).then(function () {
         toast("اتمسحت سجلات الطالب");
