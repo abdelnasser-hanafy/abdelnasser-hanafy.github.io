@@ -1509,6 +1509,8 @@
       box.innerHTML = '<div class="rp-head"><h5>تقرير الامتحان</h5>' +
           '<div class="rp-head-actions">' +
             '<button type="button" class="btn btn-line btn-sm" id="rp-pdf">PDF للنتايج</button>' +
+            '<select class="rp-group-pick" id="rp-group-pick"></select>' +
+            '<button type="button" class="btn btn-line btn-sm" id="rp-pdf-groups">PDF للمجموعات</button>' +
             '<button type="button" class="btn btn-line btn-sm" id="rp-refresh">تحديث</button>' +
           '</div></div>' +
         '<div class="rp-stats">' +
@@ -1564,13 +1566,32 @@
         if (!rows.length) { toast("مفيش نتايج لسه"); return; }
         openPrint(resultsListHTML(rows, r.title || "امتحان"), "جهزنا كشف النتايج");
       });
+      var gpick = $("#rp-group-pick");
+      if (gpick) {
+        var groups = [];
+        rows.forEach(function (x) {
+          var g = (x.group || "").trim() || "من غير مجموعة";
+          if (groups.indexOf(g) < 0) groups.push(g);
+        });
+        groups.sort();
+        gpick.innerHTML = '<option value="">كل المجموعات</option>' +
+          groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join("");
+      }
+      var gpdf = $("#rp-pdf-groups");
+      if (gpdf) gpdf.addEventListener("click", function () {
+        if (!rows.length) { toast("مفيش نتايج لسه"); return; }
+        var pick = gpick ? gpick.value : "";
+        var list = pick ? rows.filter(function (x) { return ((x.group || "").trim() || "من غير مجموعة") === pick; }) : rows;
+        if (!list.length) { toast("مفيش طلاب في المجموعة دي"); return; }
+        openPrint(groupsResultsHTML(list, r.title || "امتحان", pick), "جهزنا كشف المجموعات");
+      });
       box.onclick = function (e) {
         var cb = e.target.closest("[data-rp='card']");
         if (cb) {
           var trc = cb.closest("tr");
           var nmc = trc.getAttribute("data-name") || "";
           var row = rows.filter(function (x) { return (x.name || "") === nmc; })[0];
-          if (row) openPrint(resultCardHTML(row, r.title || "امتحان", (EM.data && EM.data.duration) || 0), "جهزنا كارت النتيجة");
+          if (row) openPrint(resultCardHTML(row, r.title || "امتحان", (EM.data && EM.data.duration) || 0, groupStats(rows, row)), "جهزنا كارت النتيجة");
           return;
         }
         var hb = e.target.closest("[data-rp='hist']");
@@ -1626,6 +1647,14 @@
 
   function resultsCSS() {
     return ''
+      + '.pgbrk{page-break-after:always}'
+      + '.gtag{display:inline-block;background:#0d2340;color:#f2b75c;border-radius:999px;padding:4px 14px;font-size:12.5px;font-weight:800;margin:0 0 10px}'
+      + '.gbox{margin:14px 0 0;border:1px solid #e3e9f1;border-radius:12px;padding:10px 12px;background:#f8fbfe}'
+      + '.gbox .grow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0}'
+      + '.gbox .grow span{color:#5b6b7f}'
+      + '.gbox .grow b{color:#16202d}'
+      + '.gbox .grow b.up{color:#1b8a5a}'
+      + '.gbox .grow b.down{color:#b3312f}'
       + '@font-face{font-family:Cairo;font-weight:400 800;src:url("' + new URL("assets/fonts/cairo-arabic.woff2", location.href).href + '") format("woff2");}'
       + '*{box-sizing:border-box}body{font-family:Cairo,system-ui,sans-serif;direction:rtl;margin:0;color:#16202d;background:#fff}'
       + '.sheet{max-width:820px;margin:0 auto;padding:26px 22px 40px}'
@@ -1674,7 +1703,74 @@
       + resultsCSS() + '</style></head><body><div class="sheet">' + body + '</div></body></html>';
   }
 
-  function resultCardHTML(x, examTitle, examMinutes) {
+  function groupsResultsHTML(rows, examTitle, pick) {
+    var map = {};
+    rows.forEach(function (x) {
+      var g = (x.group || "").trim() || "من غير مجموعة";
+      (map[g] = map[g] || []).push(x);
+    });
+    var names = Object.keys(map).sort();
+    function pctOf(x) { return x.total ? Math.round((x.score || 0) * 100 / x.total) : 0; }
+    var summary = names.map(function (g) {
+      var l = map[g].filter(function (x) { return x.total; });
+      var ps = l.map(pctOf);
+      return { g: g, n: l.length, avg: ps.length ? Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) : 0,
+        best: ps.length ? Math.max.apply(null, ps) : 0, low: ps.length ? Math.min.apply(null, ps) : 0 };
+    });
+    var today = new Date().toLocaleDateString("ar-EG-u-nu-latn");
+
+    var cover = resultsHead("كشف درجات المجموعات · " + examTitle,
+      (pick ? "مجموعة واحدة · " : "كل المجموعات · ") + names.length + " مجموعة · " + rows.length + " طالب · " + today)
+      + '<table><thead><tr><th class="num">#</th><th>المجموعة</th><th class="num">عدد الطلبة</th>'
+      + '<th class="num">المتوسط</th><th class="num">أعلى نسبة</th><th class="num">أقل نسبة</th></tr></thead><tbody>'
+      + summary.map(function (s2, i) {
+          return '<tr><td class="num">' + (i + 1) + '</td><td class="b">' + esc(s2.g) + '</td>' +
+            '<td class="num">' + s2.n + '</td><td class="num b">' + s2.avg + '%</td>' +
+            '<td class="num">' + s2.best + '%</td><td class="num">' + s2.low + '%</td></tr>';
+        }).join("")
+      + '</tbody></table>'
+      + '<p class="sub" style="margin-top:12px">كل مجموعة ليها صفحة لوحدها بعد الصفحة دي.</p>'
+      + '<div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div>';
+
+    var pages = names.map(function (g, gi) {
+      var list = map[g].slice().sort(function (a, b) { return pctOf(b) - pctOf(a); });
+      var ps = list.filter(function (x) { return x.total; }).map(pctOf);
+      var avg = ps.length ? Math.round(ps.reduce(function (a, b) { return a + b; }, 0) / ps.length) : 0;
+      var body = resultsHead("كشف درجات: " + g, examTitle + " · " + list.length + " طالب · متوسط المجموعة " + avg + "% · " + today)
+        + '<div class="gtag">المجموعة: ' + esc(g) + '</div>'
+        + '<table><thead><tr><th class="num">#</th><th>الاسم</th><th class="num">الدرجة</th>'
+        + '<th class="num">النسبة</th><th class="num">الوقت</th><th class="num">التاريخ</th></tr></thead><tbody>'
+        + list.map(function (x, i) {
+            var pct = pctOf(x);
+            return '<tr><td class="num">' + (i + 1) + '</td><td class="b">' + esc(x.name || "") + '</td>' +
+              '<td class="num b">' + (x.score == null ? "—" : x.score + " / " + x.total) + '</td>' +
+              '<td class="num">' + (x.total ? pct + '%' : "—") + '</td>' +
+              '<td class="num">' + spentTxt(x.started_at, x.submitted_at) + '</td>' +
+              '<td class="num">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + '</td></tr>';
+          }).join("")
+        + '</tbody></table><div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div>';
+      return '<div class="sheet' + (gi < names.length - 1 ? ' pgbrk' : '') + '">' + body + '</div>';
+    }).join("");
+
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف المجموعات</title><style>'
+      + resultsCSS() + '</style></head><body><div class="sheet pgbrk">' + cover + '</div>' + pages + '</body></html>';
+  }
+
+  function groupStats(rows, x) {
+    var g = (x.group || "").trim();
+    var same = (rows || []).filter(function (y) {
+      return y.done !== false && ((y.group || "").trim() === g) && y.score != null && y.total;
+    });
+    if (!same.length) return null;
+    var pcts = same.map(function (y) { return Math.round((y.score || 0) * 100 / y.total); });
+    var avg = Math.round(pcts.reduce(function (a, b) { return a + b; }, 0) / pcts.length);
+    var mine = Math.round((x.score || 0) * 100 / (x.total || 1));
+    var better = pcts.filter(function (v) { return v > mine; }).length;
+    return { group: g, count: same.length, avg: avg, rank: better + 1, mine: mine,
+      diff: mine - avg, best: Math.max.apply(null, pcts) };
+  }
+
+  function resultCardHTML(x, examTitle, examMinutes, gs) {
     var pct = (x.total ? Math.round((x.score || 0) * 100 / x.total) : 0);
     var body = resultsHead("كارت نتيجة", examTitle)
       + '<div class="card"><div class="big">' + (x.score == null ? "—" : x.score) + ' <small>/ ' + (x.total || "—") + '</small></div>'
@@ -1687,6 +1783,12 @@
       + '<div><span>الوقت اللي أخده</span><b>' + spentTxt(x.started_at, x.submitted_at) + '</b></div>'
       + '<div><span>تاريخ التسليم</span><b>' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + '</b></div>'
       + '</div>'
+      + (gs ? '<div class="gbox">' +
+          '<div class="grow"><span>متوسط مجموعته' + (gs.group ? " (" + esc(gs.group) + ")" : "") + '</span><b>' + gs.avg + '% · ' + gs.count + ' طالب</b></div>' +
+          '<div class="grow"><span>ترتيبه في المجموعة</span><b>' + gs.rank + ' من ' + gs.count + '</b></div>' +
+          '<div class="grow"><span>الفرق عن المتوسط</span><b class="' + (gs.diff >= 0 ? "up" : "down") + '">' +
+            (gs.diff === 0 ? "زي المتوسط" : (gs.diff > 0 ? "+" + gs.diff + " نقطة مئوية" : gs.diff + " نقطة مئوية")) + '</b></div>' +
+        '</div>' : "")
       + '<div class="sign"><span>توقيع المدرس: ....................</span><span>ولي الأمر: ....................</span></div>'
       + '</div><div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div>';
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كارت نتيجة</title><style>'
