@@ -621,3 +621,26 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .qr-modal.is-big { padding: 6px; }
 .qr-modal.is-big .qr-box { max-width: 96vw; max-height: 98vh; }
 .qr-modal.is-big #qr-canvas { width: min(86vw, 560px); height: min(86vw, 560px); }
+
+/* ---------- المشرفون ---------- */
+#sup-pending { margin: 12px 0; }
+.sup-pend { background: #fff8e8; border: 1px solid #f0d69a; border-radius: 16px; padding: 12px 14px; }
+.sup-pend-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.sup-pend-head b { color: #7a5a00; font-size: 14px; }
+.sup-pend-head span { font-size: 12px; color: #8a7440; }
+.sup-pend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border-radius: 12px; padding: 9px 11px; margin-top: 7px; border: 1px solid #f3e3bb; }
+.sup-pend-info b { display: block; font-size: 14px; color: #10233f; }
+.sup-pend-info span { font-size: 12px; color: #5b6b85; }
+.sup-pend-actions { display: flex; gap: 6px; }
+.sup-row-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #e6ecf5; border-radius: 12px; padding: 9px 11px; margin-bottom: 7px; }
+.sup-row-main b { display: block; font-size: 14px; color: #10233f; }
+.sup-row-main span { font-size: 12px; color: #5b6b85; }
+.sup-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sup-invite-card { background: #f2f8ff; border: 1px solid #cfe3fb; border-radius: 14px; padding: 12px; margin: 12px 0; }
+.sup-invite-card b { font-size: 14px; color: #10233f; }
+.sup-invite-text { font-size: 12px; line-height: 1.9; color: #33415c; margin-top: 6px; word-break: break-word; }
+.sup-invite-live { margin: 12px 0; }
+.sup-inv-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #f5f8fc; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; color: #33415c; }
+.sup-log { max-height: 260px; overflow: auto; }
+.sup-log-row { font-size: 12px; color: #33415c; padding: 5px 0; border-bottom: 1px dashed #e6ecf5; }
+.sup-log-row span { color: #7d8aa0; }
