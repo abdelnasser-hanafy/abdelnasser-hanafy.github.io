@@ -600,3 +600,4 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .asst-x { position: absolute; top: -6px; left: -6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: #10233f; color: #fff; font-size: 13px; cursor: pointer; }
 .asst-pic { display: block; max-width: 100%; border-radius: 10px; margin-bottom: 6px; }
 .asst-txt { white-space: normal; }
+.asst-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
