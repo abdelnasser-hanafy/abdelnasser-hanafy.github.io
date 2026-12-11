@@ -354,10 +354,11 @@ body[data-page="admin"]{background:#F2F5F9}
 .grp-row .grp-name{flex:1;min-width:0}
 
 /* صورة السؤال في محرر الامتحان */
-.q-img{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-.q-img-thumb{position:relative;display:inline-block;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#fff;max-width:220px}
-.q-img-thumb img{display:block;max-width:220px;max-height:130px;width:auto;height:auto}
-.q-img-thumb .ic{position:absolute;top:4px;left:4px;background:rgba(255,255,255,.92)}
+.q-img{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:2px 0 12px}
+.q-img-thumb{position:relative;display:block;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden;background:#f4f8fc;width:100%;max-width:560px}
+.q-img-thumb img{display:block;width:100%;max-height:340px;height:auto;object-fit:contain;background:#fff;cursor:zoom-in}
+.q-img-thumb .ic{position:absolute;top:8px;inset-inline-start:8px;background:rgba(255,255,255,.94);width:30px;height:30px}
+.q-img-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .q-img-add{cursor:pointer;margin:0}
 .q-img-hint{font-size:12px;color:#64748b}
 
@@ -552,8 +553,8 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .q-media input:focus { outline: none; border-color: #1D5FA8; box-shadow: 0 0 0 3px rgba(29,95,168,.12); }
 .q-media-hint { font-size: 11.5px; color: #8A9AAB; }
 
-.q-media-thumb { width: 56px; height: 40px; border-radius: 8px; overflow: hidden; border: 1px solid #DCE5EF; background: #F2F6FB; display: grid; place-items: center; }
-.q-media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.q-media-thumb { width: 92px; height: 68px; border-radius: 9px; overflow: hidden; border: 1px solid #DCE5EF; background: #F2F6FB; display: grid; place-items: center; cursor: zoom-in; }
+.q-media-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .q-media-pick { cursor: pointer; margin: 0; }
 
 /* ---------- تحليل الأسئلة ---------- */
@@ -796,3 +797,9 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .wr-chips{display:flex;flex-wrap:wrap;gap:5px}
 .wr-chip{background:#FDF3DD;color:#7A5418;border-radius:99px;padding:3px 9px;font-size:11.5px}
 .wr-chip i{font-style:normal;color:#9A7534}
+
+/* ---------- تكبير الصور ---------- */
+.img-zoom{position:fixed;inset:0;z-index:9999;background:rgba(8,16,30,.95);display:flex;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+.img-zoom[hidden]{display:none}
+.img-zoom img{max-width:100%;max-height:90vh;width:auto;height:auto;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.img-zoom-x{position:absolute;top:12px;inset-inline-start:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#0D2340;font-size:18px;font-weight:800;cursor:pointer}
