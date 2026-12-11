@@ -284,6 +284,8 @@
   REMOTE.adminExamReport = function (pw, id) { return rpc("admin_exam_report", { p_password: pw, p_id: id }); };
   REMOTE.adminExamAnalysis = function (pw, id) { return rpc("admin_exam_analysis", { p_password: pw, p_exam: id }); };
   REMOTE.examReview = function (attempt) { return rpc("exam_review", { p_attempt: attempt }); };
+  REMOTE.exceptionStatus = function (pw) { return rpc("admin_exception_status", { p_password: pw }); };
+  REMOTE.exceptionSet = function (pw, val) { return rpc("admin_exception_set", { p_password: pw, p_value: val }); };
   REMOTE.weeklyReport = function (pw, days) { return rpc("admin_weekly_report", { p_password: pw, p_days: days || 7 }); };
   REMOTE.adminBankList = function (pw) { return rpc("admin_bank_list", { p_password: pw }); };
   REMOTE.adminBankSave = function (pw, q) { return rpc("admin_bank_save", { p_password: pw, p_q: q }); };
