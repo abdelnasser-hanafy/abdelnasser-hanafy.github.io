@@ -601,3 +601,19 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .asst-pic { display: block; max-width: 100%; border-radius: 10px; margin-bottom: 6px; }
 .asst-txt { white-space: normal; }
 .asst-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------- لينك الامتحان و QR ---------- */
+.qr-modal { position: fixed; inset: 0; z-index: 80; background: rgba(8, 20, 36, .62); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.qr-box { background: #fff; border-radius: 18px; padding: 16px; width: 100%; max-width: 430px; max-height: 92vh; overflow: auto; box-shadow: 0 18px 50px rgba(4, 14, 28, .35); }
+.qr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qr-head b { font-size: 15px; color: #10233f; }
+.qr-x { border: 0; background: #eef2f8; color: #33415c; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; }
+.qr-title { margin: 6px 0 0; font-size: 13px; color: #5b6b85; }
+.qr-canvas-wrap { display: flex; justify-content: center; margin: 12px 0; }
+#qr-canvas { width: 260px; height: 260px; max-width: 76vw; max-height: 76vw; image-rendering: pixelated; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(8, 20, 36, .14); }
+.qr-off { text-align: center; padding: 22px 10px; background: #f5f8fc; border-radius: 12px; margin: 12px 0; }
+.qr-off p { margin: 0 0 10px; font-size: 13px; color: #5b6b85; }
+.qr-url { direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f2f6fb; border: 1px solid #e3eaf4; border-radius: 9px; padding: 9px 10px; color: #33415c; word-break: break-all; }
+.qr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.qr-actions .btn { flex: 1 1 auto; min-width: 120px; }
+.qr-hint { font-size: 12px; line-height: 1.7; color: #64748b; margin: 10px 0 0; }
