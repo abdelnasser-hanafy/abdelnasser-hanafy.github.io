@@ -92,7 +92,7 @@
       '<div class="asst-attach" id="asst-attach" hidden><img id="asst-thumb" alt=""><button type="button" class="asst-x" id="asst-x" aria-label="شيل الصورة">✕</button></div>' +
       '<div class="asst-input">' +
         '<button class="asst-clip" type="button" id="asst-clip" aria-label="إرفاق صورة">📷</button>' +
-        '<input type="file" id="asst-file" accept="image/*" hidden>' +
+        '<input type="file" id="asst-file" accept="image/*" class="asst-file" tabindex="-1">' +
         '<textarea id="asst-text" rows="2" placeholder="اكتب طلبك… أو ارفق صورة"></textarea>' +
         '<button class="btn btn-primary" type="button" id="asst-send">إرسال</button></div>' +
       '<p class="asst-foot muted" id="asst-foot">بساعدك بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده. الصورة بتتحسب ٣ رسايل من الحصة.</p>');
