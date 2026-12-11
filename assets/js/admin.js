@@ -878,34 +878,39 @@
     box.innerHTML = '<div class="em-form">' +
       '<div class="em-form-head"><h4>' + (d.id ? "تعديل امتحان" : "امتحان جديد") + "</h4>" +
         '<button type="button" class="btn btn-line btn-sm" id="exam-cancel">إلغاء</button></div>' +
-      '<label class="field"><span>اسم الامتحان</span><input type="text" id="ex-title" value="' + esc(d.title) + '" placeholder="مثال: الامتحان الأول"></label>' +
-      '<p class="em-hint em-hint-top">الاسم بيتنزّل لوحده بالترتيب (الامتحان الأول، التاني، التالت…). غيّره لو عايز اسم تاني.</p>' +
-      '<label class="field"><span>وصف قصير (يظهر للطالب تحت الاسم)</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"></label>' +
+      '<div class="em-sec"><h5 class="em-sec-h">الأساسيات</h5>' +
+      '<label class="field"><span>اسم الامتحان</span><input type="text" id="ex-title" value="' + esc(d.title) + '" placeholder="مثال: الامتحان الأول"><i class="hint">بيتنزّل لوحده بالترتيب (الامتحان الأول، التاني…). غيّره لو عايز اسم تاني.</i></label>' +
+      '<label class="field"><span>وصف قصير للطالب</span><input type="text" id="ex-note" value="' + esc(d.note) + '" placeholder="اختياري"><i class="hint">سطر بيظهر للطالب تحت اسم الامتحان. سيبها فاضية لو مش عايزه.</i></label>' +
+      "</div>" +
+      '<div class="em-sec"><h5 class="em-sec-h">الوقت والوصول</h5>' +
       '<div class="em-grid">' +
-        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="180" value="' + (d.duration || 15) + '"><i class="hint" id="ex-duration-hint"></i></label>' +
-        '<label class="field"><span>يفتح</span><input type="datetime-local" id="ex-opens" value="' + fmtLocal(d.opens_at) + '"></label>' +
-        '<label class="field"><span>يقفل</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"></label>' +
+        '<label class="field"><span>المدة بالدقايق</span><input type="number" id="ex-duration" min="1" max="180" value="' + (d.duration || 15) + '"><i class="hint" id="ex-duration-hint"></i><i class="hint">الافتراضي 15 دقيقة · من 1 لـ 180.</i></label>' +
+        '<label class="field"><span>يفتح من</span><input type="datetime-local" id="ex-opens" value="' + fmtLocal(d.opens_at) + '"><i class="hint">فاضية = مفتوح على طول.</i></label>' +
+        '<label class="field"><span>يقفل في</span><input type="datetime-local" id="ex-closes" value="' + fmtLocal(d.closes_at) + '"><i class="hint">فاضية = بيدك بس.</i></label>' +
       "</div>" +
       '<label class="field"><span>مين يفتحه</span><select id="ex-mode">' +
         '<option value="anyone"' + (d.access_mode === "anyone" ? " selected" : "") + ">أي حد · من غير كود</option>" +
         '<option value="code"' + (d.access_mode === "code" ? " selected" : "") + ">أي طالب بكوده</option>" +
         '<option value="selected"' + (d.access_mode === "selected" ? " selected" : "") + ">طلاب معيّنين بس</option>" +
-      "</select></label>" +
-      '<label class="field"><span>عدد مرات الإعادة المسموحة</span><select id="ex-max">' +
+      '</select><i class="hint">«من غير كود» = أي طالب عنده اللينك يدخل باسمه ومجموعته.</i></label>' +
+      "</div>" +
+      '<div class="em-sec"><h5 class="em-sec-h">الطالب والنتايج</h5>' +
+      '<label class="field"><span>عدد المحاولات المسموحة</span><select id="ex-max">' +
         [["0", "من غير حد · الطالب يعيد براحته"], ["1", "مرة واحدة بس"], ["2", "مرتين"], ["3", "3 مرات"],
          ["5", "5 مرات"], ["10", "10 مرات"]].map(function (o) {
           return '<option value="' + o[0] + '"' + (Number(d.max_attempts || 0) === Number(o[0]) ? " selected" : "") + ">" + o[1] + "</option>";
         }).join("") +
-      '</select><i class="hint">بتتحسب المحاولات اللي الطالب سلّمها. المحاولة اللي لسه مفتوحة مش بتتحسب.</i></label>' +
+      '</select><i class="hint">الافتراضي مرة واحدة · بتتحسب المحاولات اللي الطالب سلّمها بس.</i></label>' +
       '<div id="ex-students" class="em-students"' + (d.access_mode === "selected" ? "" : " hidden") + ">" +
         '<div class="em-students-head"><span>اختار الطلاب</span><span class="cnt" id="ex-students-count" dir="ltr">' + (d.students || []).length + "</span></div>" +
         '<input type="text" id="ex-student-search" placeholder="دوّر بالكود أو الاسم">' +
         '<div id="ex-student-list" class="em-student-list"></div>' +
       "</div>" +
-      '<div class="em-toggles">' +
-        '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد كل سؤال</span></label>' +
+        '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد التسليم</span></label>' +
+      "</div>" +
+      '<div class="em-sec"><h5 class="em-sec-h">النشر</h5>' +
         '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان ظاهر للطلبة</span></label>' +
-        '<p class="em-hint em-hint-top">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
+        '<p class="em-hint">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
       "</div>" +
 
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
@@ -1447,6 +1452,13 @@
     });
   }
 
+  function fmtLeft(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
+    var two = function (n) { return (n < 10 ? "0" : "") + n; };
+    return h > 0 ? h + ":" + two(m) + ":" + two(s2) : m + ":" + two(s2);
+  }
+
   function loadExamReport(id) {
     var box = $("#exam-report");
     if (!box) return;
@@ -1476,6 +1488,20 @@
                 '<span class="rp-pct" dir="ltr">' + q.pct + '%</span></div>';
             }).join("") + '<p class="rp-note">النسبة دي نسبة اللي جاوبوا صح من اللي دخلوا السؤال.</p></div>'
           : '<p class="rp-note">لسه مفيش إجابات كفاية عشان نظهر أصعب الأسئلة.</p>') +
+        ((r.open_students || []).length
+          ? '<div class="rp-open"><h6>لسه جوه الامتحان (' + r.open_students.length + ')</h6>' +
+            r.open_students.map(function (x) {
+              return '<div class="rp-open-row">' +
+                '<div class="rp-open-main"><b>' + esc(x.name || "—") + '</b><span>' + esc(x.group || "") + '</span></div>' +
+                '<div class="rp-open-meta">' +
+                  '<span dir="ltr">' + fmtLeft(x.left) + ' فاضل</span>' +
+                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + ' مرة</span>' : '') +
+                  (x.locked ? '<span class="tag-bad">مقفول</span>' : '<span class="tag-ok">مفتوح</span>') +
+                '</div>' +
+                '<button type="button" class="btn btn-line btn-sm" data-rp="unlock" data-att="' + esc(x.id) + '" data-name="' + esc(x.name || "") + '">افتح المحاولة</button>' +
+              '</div>';
+            }).join("") + '<p class="rp-note">«افتح المحاولة» بترجّع الطالب يكمل من نفس المحاولة بنفس الوقت اللي فاضل، من غير ما يبدأ من الأول.</p></div>'
+          : "") +
         (rows.length
           ? '<div class="rp-table"><h6>الطلاب (' + rows.length + ')</h6><div class="oa-scroll"><table class="oa-table">' +
             '<thead><tr><th>الاسم</th><th>المجموعة</th><th>الكود</th><th>أفضل درجة</th><th>محاولات</th><th>سلّم</th><th></th></tr></thead><tbody>' +
@@ -1495,6 +1521,16 @@
       var rf = $("#rp-refresh");
       if (rf) rf.addEventListener("click", function () { loadExamReport(id); });
       box.onclick = function (e) {
+        var ub = e.target.closest("[data-rp='unlock']");
+        if (ub) {
+          var att = ub.getAttribute("data-att");
+          ub.disabled = true;
+          window.REMOTE.adminExamUnlock(DB.pw, att).then(function (res) {
+            toast(res && res.ok ? "اتفتحت المحاولة" : "مقدرناش نفتحها");
+            loadExamReport(id);
+          }).catch(function () { ub.disabled = false; toast("مقدرناش نفتحها"); });
+          return;
+        }
         var b = e.target.closest("[data-rp='del']");
         if (!b) return;
         var tr = b.closest("tr");
