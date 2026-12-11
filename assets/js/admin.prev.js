@@ -221,6 +221,7 @@
       else if (window.__liveStop) window.__liveStop();
       if (b.getAttribute("data-tab") === "alerts") loadAlerts();
       if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
+      if (b.getAttribute("data-tab") === "settings") loadExcStatus();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "weekly") loadWeekly();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
@@ -947,16 +948,6 @@
         '<p class="em-hint">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
       "</div>" +
 
-      '<div class="em-sec"><h5 class="em-sec-h">كلمة استثنائية للامتحان ده</h5>' +
-        '<p class="em-hint">كلمة سرية للامتحان ده لوحده. لو حد كتبها في خانة الاسم بدل اسمه، بيدخل يمتحن عادي، لكن محاولته متتحسبش مع الطلبة ولا في المتوسطات ولا الترتيب ولا الكشوف · بتظهر لك لوحدها في «محاولات استثنائية» في التقرير وفي المتابعة. الكلمة متظهرش للطالب في أي مكان.</p>' +
-        '<div class="exc-row">' +
-          '<code class="exc-word" id="ex-exc-word">••••••</code>' +
-          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-show">إظهار</button>' +
-          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-copy">نسخ</button>' +
-          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-new">كلمة جديدة</button>' +
-        '</div>' +
-        '<p class="em-hint">كل امتحان ليه كلمته. الكلمة بتتولد لوحدها أول ما تحفظ الامتحان.</p>' +
-      '</div>' +
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
         '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>' +
         '<div id="ex-q-list"></div>' +
@@ -979,42 +970,6 @@
     paintStudentPicker();
     paintDurationHint();
     $("#ex-duration").addEventListener("input", paintDurationHint);
-    /* ---------- الكلمة الاستثنائية ---------- */
-    (function () {
-      var excWord = d.exc_word || "", excShown = false;
-      function paintExc() {
-        var el = $("#ex-exc-word");
-        if (!el) return;
-        el.textContent = excWord ? (excShown ? excWord : "••••••") : "بتتولد بعد الحفظ";
-      }
-      paintExc();
-      var showBtn = $("#ex-exc-show");
-      if (showBtn) showBtn.addEventListener("click", function () {
-        excShown = !excShown;
-        showBtn.textContent = excShown ? "إخفاء" : "إظهار";
-        paintExc();
-      });
-      var cpBtn = $("#ex-exc-copy");
-      if (cpBtn) cpBtn.addEventListener("click", function () {
-        if (!excWord) { toast("احفظ الامتحان الأول"); return; }
-        if (navigator.clipboard) navigator.clipboard.writeText(excWord).then(function () { toast("الكلمة اتنسخت"); }).catch(function () { toast("مقدرناش ننسخ"); });
-        else toast("الجهاز مش بيدعم النسخ");
-      });
-      var newBtn = $("#ex-exc-new");
-      if (newBtn) newBtn.addEventListener("click", function () {
-        if (!d.id) { toast("احفظ الامتحان الأول، وبعدها تعمل كلمة جديدة"); return; }
-        if (!confirm("تعمل كلمة استثنائية جديدة؟ القديمة مش هتشتغل بعد كده.")) return;
-        newBtn.disabled = true;
-        window.REMOTE.examExceptionRegen(DB.pw, d.id).then(function (res) {
-          newBtn.disabled = false;
-          if (!res || !res.ok) { toast("مش عارف أعمل كلمة جديدة"); return; }
-          excWord = res.word || ""; excShown = true;
-          if (showBtn) showBtn.textContent = "إخفاء";
-          paintExc();
-          toast("الكلمة الاستثنائية اتغيرت");
-        }).catch(function () { newBtn.disabled = false; toast("مش عارف أعمل كلمة جديدة"); });
-      });
-    })();
     $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
     if ($("#ex-test")) $("#ex-test").addEventListener("change", function (e) {
       if (!EM.data || !EM.data.id) return;
@@ -2612,6 +2567,51 @@
     }).catch(function () { toast("مقدرناش نجيب قايمة الطلاب"); });
   }
 
+
+  /* ---------- الكود الاستثنائي ---------- */
+  function paintExcState(set) {
+    var el = $("#exc-state");
+    if (!el) return;
+    el.textContent = set
+      ? "فيه كود استثنائي متسجّل ✓ · الكود نفسه مش بيظهر هنا، ولو عايز تغيّره اكتب كود جديد فوق."
+      : "لسه مفيش كود استثنائي.";
+    el.classList.toggle("on", !!set);
+  }
+  function loadExcStatus() {
+    if (!dbOn() || !window.REMOTE.exceptionStatus) return;
+    window.REMOTE.exceptionStatus(DB.pw).then(function (r) { paintExcState(!!(r && r.set)); }).catch(function () {});
+  }
+  (function () {
+    var f = $("#exc-form");
+    if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = $("#exc-code"), msg = $("#exc-msg");
+      if (!inp) return;
+      var v = (inp.value || "").trim();
+      if (msg) { msg.textContent = ""; msg.classList.remove("show"); }
+      if (v.length < 3) {
+        if (msg) { msg.textContent = "اكتب 3 حروف على الأقل."; msg.classList.add("show"); }
+        inp.focus();
+        return;
+      }
+      window.REMOTE.exceptionSet(DB.pw, v).then(function (r) {
+        if (!r || !r.ok) { toast((r && r.message) || "مقدرناش نحفظ الكود"); return; }
+        inp.value = "";
+        paintExcState(!!r.set);
+        toast("الكود الاستثنائي اتحفظ");
+      }).catch(function () { toast("مقدرناش نحفظ الكود"); });
+    });
+    var clearBtn = $("#exc-clear");
+    if (clearBtn) clearBtn.addEventListener("click", function () {
+      if (!confirm("تشيل الكود الاستثنائي؟ بعدها محدش يقدر يدخل محاولة استثنائية.")) return;
+      window.REMOTE.exceptionSet(DB.pw, "").then(function (r) {
+        if (!r || !r.ok) { toast("مقدرناش نشيله"); return; }
+        paintExcState(false);
+        toast("اتشال");
+      }).catch(function () { toast("مقدرناش نشيله"); });
+    });
+  })();
 
   /* ---------- التقرير الأسبوعي ---------- */
   function wrPill(d) {
