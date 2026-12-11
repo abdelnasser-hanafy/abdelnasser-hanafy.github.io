@@ -644,3 +644,13 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .sup-log { max-height: 260px; overflow: auto; }
 .sup-log-row { font-size: 12px; color: #33415c; padding: 5px 0; border-bottom: 1px dashed #e6ecf5; }
 .sup-log-row span { color: #7d8aa0; }
+
+/* ---------- بوست الإعلان ---------- */
+.poster-box { max-width: 520px; }
+.poster-prev { margin: 10px 0 12px; border-radius: 16px; overflow: hidden; background: #0d2340; }
+.poster-prev canvas { display: block; width: 100%; height: auto; }
+.poster-field { display: block; margin: 0 0 12px; }
+.poster-field span { display: block; font-size: 13px; color: #5b6b7f; margin-bottom: 6px; }
+.poster-field input { width: 100%; padding: 11px 13px; border: 1px solid #e3e9f1; border-radius: 12px;
+  font-family: inherit; font-size: 15px; color: #16202d; background: #fff; }
+.poster-field input:focus { outline: 2px solid #1f5fae33; border-color: #1f5fae; }
