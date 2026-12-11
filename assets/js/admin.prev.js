@@ -18,6 +18,26 @@
     return s.slice(0, 8) + "-" + s.slice(8, 12) + "-4" + s.slice(13, 16) + "-a" + s.slice(17, 20) + "-" + s.slice(20, 32);
   }
   function $(sel, root) { return (root || document).querySelector(sel); }
+
+  /* ---------- تكبير صورة ---------- */
+  function zoomPic(url) {
+    var o = document.getElementById("img-zoom");
+    if (!o || !url) { if (url) window.open(url, "_blank"); return; }
+    o.querySelector("img").src = url;
+    o.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+  }
+  function zoomClose() {
+    var o = document.getElementById("img-zoom");
+    if (!o || o.hidden) return;
+    o.hidden = true;
+    o.querySelector("img").src = "";
+    document.documentElement.style.overflow = "";
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#img-zoom")) zoomClose();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") zoomClose(); });
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   var toastTimer;
@@ -473,7 +493,7 @@
     var url = m.url || "";
     var isImg = kind === "image" && url;
     var field = isImg
-      ? '<span class="q-media-thumb"><img src="' + esc(url) + '" alt=""></span>' +
+      ? '<span class="q-media-thumb" data-f="m-zoom" data-m="' + key + '" title="اضغط للتكبير"><img src="' + esc(url) + '" alt=""></span>' +
         '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>' +
           "تغيير الصورة</label>" +
         '<button type="button" class="ic danger" data-f="m-clear" data-m="' + key + '" title="شيل الصورة">✕</button>'
@@ -517,9 +537,12 @@
       '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة الصح (اختياري · بيظهر للطالب في المراجعة)">';
     }
     var imgBox = prefix === "ex" ? '<div class="q-img">' +
-      (q.image ? '<div class="q-img-thumb"><img src="' + esc(q.image) + '" alt=""><button type="button" class="ic danger" data-f="img-del" title="حذف الصورة">✕</button></div>' : '') +
-      '<label class="btn btn-line btn-sm q-img-add"><input type="file" accept="image/*" data-f="img-file" hidden>' + (q.image ? "تغيير الصورة" : "+ صورة للسؤال") + "</label>" +
-      '<span class="q-img-hint">الشكل بيظهر للطالب جوه السؤال.</span></div>' : "";
+      (q.image ? '<div class="q-img-thumb"><img src="' + esc(q.image) + '" alt="" data-f="img-zoom" title="اضغط للتكبير"><button type="button" class="ic danger" data-f="img-del" title="حذف الصورة">✕</button></div>' : '') +
+      '<div class="q-img-acts">' +
+        '<label class="btn btn-line btn-sm q-img-add"><input type="file" accept="image/*" data-f="img-file" hidden>' + (q.image ? "تغيير الصورة" : "+ صورة للسؤال") + "</label>" +
+        (q.image ? '<button type="button" class="btn btn-line btn-sm" data-f="img-zoom">تكبير</button>' : "") +
+      "</div>" +
+      '<span class="q-img-hint">الصورة بتظهر للطالب بعرض الشاشة، ويقدر يضغط عليها تتفتح بحجم كامل.</span></div>' : "";
     var mediaBox = prefix === "ex"
       ? mediaRowHTML(q, "media", "مرفق السؤال", "بيظهر للطالب مع السؤال") +
         mediaRowHTML(q, "why_media", "مرفق الشرح", "بيظهر في المراجعة بعد التسليم")
@@ -1105,6 +1128,21 @@
       paintMissing();
     };
     box.onclick = function (e) {
+      var zm = e.target.closest("[data-f='img-zoom']");
+      if (zm) {
+        var cardZ = e.target.closest(".q-edit");
+        var qZ = cardZ ? EM.data.questions[Number(cardZ.getAttribute("data-q"))] : null;
+        if (qZ && qZ.image) zoomPic(qZ.image);
+        return;
+      }
+      var mz = e.target.closest("[data-f='m-zoom']");
+      if (mz) {
+        var cardM = e.target.closest(".q-edit");
+        var qM = cardM ? EM.data.questions[Number(cardM.getAttribute("data-q"))] : null;
+        var kM = mz.getAttribute("data-m");
+        if (qM && kM && qM[kM] && qM[kM].url) zoomPic(qM[kM].url);
+        return;
+      }
       var del = e.target.closest("[data-f='img-del']");
       if (del) {
         var cardD = e.target.closest(".q-edit");
