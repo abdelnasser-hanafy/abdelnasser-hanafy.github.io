@@ -1273,11 +1273,17 @@
     var o = document.getElementById("img-zoom");
     if (!o || o.hidden) return;
     o.hidden = true;
+    o.classList.remove("zoomed");
     o.querySelector("img").src = "";
     document.documentElement.style.overflow = "";
   }
   document.addEventListener("click", function (e) {
-    if (e.target.closest("#img-zoom")) { zoomClose(); return; }
+    var oz = document.getElementById("img-zoom");
+    if (oz && !oz.hidden) {
+      if (e.target.closest("#img-zoom img")) { oz.classList.toggle("zoomed"); return; }
+      if (e.target.closest("#img-zoom")) { zoomClose(); }
+      return;
+    }
     var im = e.target.closest(".qz-fig img, .qimg");
     if (im && im.getAttribute("src")) { zoomPic(im.getAttribute("src")); }
   }, true);
