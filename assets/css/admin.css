@@ -623,7 +623,7 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .qr-modal.is-big #qr-canvas { width: min(86vw, 560px); height: min(86vw, 560px); }
 
 /* ---------- المشرفون ---------- */
-#sup-pending { margin: 12px 0; }
+#sup-pending { margin: 10px 0 4px; position: sticky; top: 6px; z-index: 40; }
 .sup-pend { background: #fff8e8; border: 1px solid #f0d69a; border-radius: 16px; padding: 12px 14px; }
 .sup-pend-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .sup-pend-head b { color: #7a5a00; font-size: 14px; }
