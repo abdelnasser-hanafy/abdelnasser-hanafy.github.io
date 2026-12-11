@@ -453,15 +453,23 @@
   function mediaRowHTML(q, key, label, hint) {
     var m = q[key] || {};
     var kind = m.kind || "";
+    var url = m.url || "";
+    var isImg = kind === "image" && url;
+    var field = isImg
+      ? '<span class="q-media-thumb"><img src="' + esc(url) + '" alt=""></span>' +
+        '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>' +
+          "تغيير الصورة</label>" +
+        '<button type="button" class="ic danger" data-f="m-clear" data-m="' + key + '" title="شيل الصورة">✕</button>'
+      : '<input type="url" dir="ltr" data-f="m-url" data-m="' + key + '" value="' + esc(url) +
+        '" placeholder="الصق اللينك هنا (يوتيوب / درايف / أي لينك)">' +
+        (kind === "image" ? '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>ارفع صورة من جهازك</label>' : "");
     return '<div class="q-media">' +
       '<span class="q-media-lbl">' + label + "</span>" +
       '<select data-f="m-kind" data-m="' + key + '" aria-label="' + label + '">' +
         MEDIA_KINDS.map(function (o) {
           return '<option value="' + o[0] + '"' + (kind === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
         }).join("") +
-      "</select>" +
-      '<input type="url" dir="ltr" data-f="m-url" data-m="' + key + '" value="' + esc(m.url || "") +
-        '" placeholder="الصق اللينك هنا (يوتيوب / درايف / أي لينك)">' +
+      "</select>" + field +
       '<span class="q-media-hint">' + hint + "</span></div>";
   }
 
@@ -875,6 +883,23 @@
         return;
       }
       if (e.target.getAttribute("data-f") === "type") { setQType(q, e.target.value); renderExamQuestions(); return; }
+      if (e.target.getAttribute("data-f") === "m-img") {
+        var mfile = e.target.files && e.target.files[0];
+        var mkey = e.target.getAttribute("data-m");
+        if (mfile && mkey) {
+          shrinkImage(mfile, function (dataUrl) {
+            if (!dataUrl) { toast("مقدرناش نقرا الصورة"); return; }
+            q[mkey] = { kind: "image", url: dataUrl, name: "" };
+            renderExamQuestions();
+          });
+        }
+        return;
+      }
+      if (e.target.getAttribute("data-f") === "m-clear") {
+        q[e.target.getAttribute("data-m")] = {};
+        renderExamQuestions();
+        return;
+      }
       if (e.target.getAttribute("data-f") === "m-kind" || e.target.getAttribute("data-f") === "m-url") {
         var row = e.target.closest(".q-media");
         var key = e.target.getAttribute("data-m");
@@ -883,6 +908,7 @@
           var urlV = (row.querySelector('[data-f="m-url"]').value || "").trim();
           if (!urlV && kindV) { urlV = ""; }
           q[key] = (kindV && urlV) ? { kind: kindV, url: urlV, name: "" } : {};
+          if (e.target.getAttribute("data-f") === "m-kind") renderExamQuestions();
         }
         return;
       }
