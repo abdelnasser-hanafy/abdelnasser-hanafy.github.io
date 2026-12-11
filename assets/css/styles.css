@@ -1185,14 +1185,14 @@ body.qz-locked { background: #f4f6fb; }
 .ready-warn li { font-size: 13.5px; line-height: 1.85; }
 
 /* زرار ريفريش */
-.rf-btn { position: fixed; z-index: 60; inset-inline-start: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
+.rf-btn { position: fixed; z-index: 60; left: 12px; right: auto; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(13,35,64,.14); background: #ffffff;
   color: #0d2340; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
   box-shadow: 0 8px 20px rgba(4,16,31,.14); }
 .rf-btn .rf-ic { font-size: 14px; line-height: 1; color: #1f5fae; }
 .rf-btn:active { background: #eef4fb; }
 .rf-btn.busy { opacity: .6; }
-body[data-page="open"] .rf-btn { bottom: 10px; inset-inline-start: 10px; }
+body[data-page="open"] .rf-btn { bottom: 10px; left: 10px; right: auto; }
 
 /* سطر إعلان الصفحة الرئيسية */
 .ann-bar { background: #fff8e8; border-bottom: 1px solid #f0dca6; }
@@ -1200,3 +1200,9 @@ body[data-page="open"] .rf-btn { bottom: 10px; inset-inline-start: 10px; }
 .ann-dot { width: 8px; height: 8px; border-radius: 50%; background: #E8A33D; flex: 0 0 auto; }
 .ann-in b { font-weight: 800; color: #5a4408; flex: 0 0 auto; }
 .ann-txt { line-height: 1.6; }
+
+/* الريفريش فوق أي زرار عايم في نفس الناحية وميغطيهوش */
+body[data-page="home"] .rf-btn, body[data-page="login"] .rf-btn { bottom: 12px; }
+@media (max-width: 480px) {
+  body[data-page="home"] .rf-btn, body[data-page="login"] .rf-btn { bottom: 64px; }
+}
