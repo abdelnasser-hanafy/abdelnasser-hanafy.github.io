@@ -1088,10 +1088,13 @@
       if (r.access_mode === "anyone") {
         notBlock = '<p class="rp-note">' + esc(r.not_entered_note || "") + '</p>';
       } else if (notIn.length) {
+        var shown = notIn.slice(0, 40);
         notBlock = '<div class="an-not"><h6>ما دخلوش الامتحان (' + notIn.length + ')</h6><div class="an-not-list">' +
-          notIn.map(function (x) {
+          shown.map(function (x) {
             return '<span class="an-not-row">' + esc(x.name || "من غير اسم") + ' <b dir="ltr">' + esc(x.code || "") + '</b></span>';
-          }).join("") + '</div></div>';
+          }).join("") +
+          (notIn.length > shown.length ? '<span class="an-not-more">و ' + (notIn.length - shown.length) + ' كمان · كلهم في ملف Excel</span>' : "") +
+          '</div></div>';
       } else {
         notBlock = '<p class="rp-note">كل الطلاب المطلوبين دخلوا الامتحان.</p>';
       }
