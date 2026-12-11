@@ -14,6 +14,20 @@
     ctx.closePath();
   }
 
+  function durLabel(min) {
+    min = Number(min) || 0;
+    if (!min) return "";
+    if (min >= 60 && min % 60 === 0) {
+      var h = min / 60;
+      return h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h + " ساعات";
+    }
+    if (min > 60) {
+      var hh = Math.floor(min / 60), mm = min % 60;
+      return (hh === 1 ? "ساعة" : hh + " ساعات") + " و" + mm + " دقيقة";
+    }
+    return min + " دقيقة";
+  }
+
   function font(ctx, weight, size) { ctx.font = weight + " " + size + "px Cairo, system-ui, sans-serif"; }
 
   function fit(ctx, text, weight, size, maxW, minSize) {
@@ -122,7 +136,7 @@
     /* معلومات */
     var chips = [];
     if (count) chips.push(count + " سؤال");
-    if (minutes) chips.push(minutes + " دقيقة");
+    if (minutes) chips.push(durLabel(minutes));
     if (kind) chips.push(kind);
     font(ctx, 700, 27);
     var widths = chips.map(function (c) { return ctx.measureText(c).width + 52; });
@@ -225,7 +239,7 @@
     lines.push((d.teacher || "م. عبدالناصر حنفي") + " · " + (d.subject || "الأحياء والجيولوجيا · الصف الثالث الثانوي"));
     lines.push("");
     if ((d.date || "").trim()) lines.push("🗓 الميعاد: " + d.date.trim());
-    if (d.minutes) lines.push("⏱ المدة: " + d.minutes + " دقيقة");
+    if (d.minutes) lines.push("⏱ المدة: " + durLabel(d.minutes));
     if (d.count) lines.push("📝 عدد الأسئلة: " + d.count + " سؤال");
     lines.push("");
     lines.push("قبل ما تبدأ:");
