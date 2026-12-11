@@ -543,3 +543,11 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .al-del:hover { background: #FDECEC; color: #C0392B; }
 .al-del.busy { opacity: .45; }
 .al-del:focus-visible { outline: 2px solid #1D5FA8; outline-offset: 2px; }
+
+/* مرفقات السؤال والشرح */
+.q-media { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+.q-media-lbl { font-size: 12.5px; color: #4A6076; font-weight: 700; min-width: 72px; }
+.q-media select { border: 1px solid #DCE5EF; border-radius: 9px; padding: 6px 8px; font-family: inherit; font-size: 12.5px; background: #fff; color: #24384C; }
+.q-media input { flex: 1 1 240px; min-width: 160px; border: 1px solid #DCE5EF; border-radius: 9px; padding: 7px 9px; font-family: inherit; font-size: 12.5px; }
+.q-media input:focus { outline: none; border-color: #1D5FA8; box-shadow: 0 0 0 3px rgba(29,95,168,.12); }
+.q-media-hint { font-size: 11.5px; color: #8A9AAB; }
