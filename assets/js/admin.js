@@ -31,10 +31,14 @@
     var o = document.getElementById("img-zoom");
     if (!o || o.hidden) return;
     o.hidden = true;
+    o.classList.remove("zoomed");
     o.querySelector("img").src = "";
     document.documentElement.style.overflow = "";
   }
   document.addEventListener("click", function (e) {
+    var oz = document.getElementById("img-zoom");
+    if (!oz || oz.hidden) return;
+    if (e.target.closest("#img-zoom img")) { oz.classList.toggle("zoomed"); return; }
     if (e.target.closest("#img-zoom")) zoomClose();
   }, true);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") zoomClose(); });
