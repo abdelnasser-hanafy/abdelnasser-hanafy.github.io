@@ -184,7 +184,7 @@
     b.addEventListener("click", function () {
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["content", "exams", "live", "alerts", "grade", "students", "data", "settings", "assistant"].forEach(function (t) {
+      ["content", "exams", "live", "alerts", "grade", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
@@ -198,6 +198,7 @@
       if (b.getAttribute("data-tab") === "alerts") loadAlerts();
       if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
       if (b.getAttribute("data-tab") === "grade") loadGrading();
+      if (b.getAttribute("data-tab") === "weekly") loadWeekly();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
       }
@@ -2504,6 +2505,80 @@
       $("#students-more").hidden = (rows || []).length < STUDENTS.page;
     }).catch(function () { toast("مقدرناش نجيب قايمة الطلاب"); });
   }
+
+
+  /* ---------- التقرير الأسبوعي ---------- */
+  function wrPill(d) {
+    var cls = d <= -8 ? "bad" : (d >= 8 ? "ok" : "flat");
+    var sign = d > 0 ? "+" : "";
+    return '<span class="wr-pill ' + cls + '" dir="ltr">' + sign + d + "</span>";
+  }
+  function wrStudentRow(s) {
+    return '<div class="wr-row">' +
+      '<span class="wr-name"><b>' + esc(s.name) + "</b>" +
+        (s.group ? '<i>' + esc(s.group) + "</i>" : "") + "</span>" +
+      '<span class="wr-move"><span dir="ltr">' + s.before + "%</span>" +
+        '<span class="wr-arrow">←</span><b dir="ltr">' + s.now + "%</b></span>" +
+      wrPill(Number(s.delta) || 0) +
+    "</div>";
+  }
+  function loadWeekly() {
+    var box = $("#wr-body");
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = '<div class="panel"><p>التقرير محتاج اتصال بالسيرفر.</p></div>'; return; }
+    var days = Number(($("#wr-days") || {}).value || 7);
+    box.innerHTML = '<p class="muted">بنجهّز التقرير…</p>';
+    window.REMOTE.weeklyReport(DB.pw, days).then(function (d) {
+      if (!d || !d.ok) { box.innerHTML = '<div class="panel"><p>مقدرناش نجيب التقرير.</p></div>'; return; }
+      var t = d.totals || {}, exams = d.exams || [], studs = d.students || [];
+      var down = studs.filter(function (s) { return Number(s.delta) <= -8; }).reverse();
+      var flat = studs.filter(function (s) { return Math.abs(Number(s.delta)) < 8; }).reverse();
+      var up = studs.filter(function (s) { return Number(s.delta) >= 8; }).reverse();
+      var absCount = 0;
+      exams.forEach(function (e) { absCount += (e.absent || []).length; });
+
+      var html = '<div class="panel"><div class="rp-stats">' +
+        '<div class="rp-stat"><b dir="ltr">' + exams.length + "</b><span>امتحان خلص</span></div>" +
+        '<div class="rp-stat"><b dir="ltr">' + (t.attempts || 0) + "</b><span>تسليم</span></div>" +
+        '<div class="rp-stat"><b dir="ltr">' + (t.students || 0) + "</b><span>طالب</span></div>" +
+        '<div class="rp-stat gold"><b dir="ltr">' + (t.avg || 0) + "%</b><span>متوسط الدرجات</span></div>" +
+      "</div>";
+
+      html += '<div class="wr-sec"><h6>مين غاب (' + absCount + ")</h6>";
+      if (!exams.length) html += '<p class="muted">مفيش امتحان خلص في الفترة دي.</p>';
+      else if (!absCount) html += '<p class="muted">مفيش حد غاب عن امتحانات الفترة دي.</p>';
+      else html += exams.filter(function (e) { return (e.absent || []).length; }).map(function (e) {
+        return '<div class="wr-abs"><div class="wr-abs-h"><b>' + esc(e.title) + "</b>" +
+          '<span class="muted" dir="ltr">' + (e.attempts || 0) + " سلّموا · " + (e.absent || []).length + " غابوا</span></div>" +
+          '<div class="wr-chips">' + e.absent.map(function (a) {
+            return '<span class="wr-chip">' + esc(a.name) + (a.group ? ' <i>' + esc(a.group) + "</i>" : "") + "</span>";
+          }).join("") + "</div></div>";
+      }).join("");
+
+      var inact = d.inactive || [];
+      html += '<div class="wr-sec"><h6>مش رجعوا تاني (' + inact.length + ")</h6>" +
+        (inact.length ? inact.map(function (s) {
+          return '<div class="wr-row"><span class="wr-name"><b>' + esc(s.name) + "</b>" +
+            (s.group ? "<i>" + esc(s.group) + "</i>" : "") + "</span>" +
+            '<span class="wr-move"><span>آخر مرة</span><b dir="ltr">' +
+              esc(String(s.last_at || "").slice(0, 10)) + "</b>" +
+            "<span dir=\"ltr\">" + (s.last_pct == null ? "—" : s.last_pct + "%") + "</span></span></div>";
+        }).join("") : '<p class="muted">كل الطلاب اللي كانوا بيسلّموا سلّموا في الفترة دي.</p>') + "</div>";
+
+      html += '<div class="wr-sec"><h6>درجاتهم نزلت (' + down.length + ")</h6>" +
+        (down.length ? down.map(wrStudentRow).join("") : '<p class="muted">محدش نزلت درجاته في الفترة دي.</p>') + "</div>";
+      html += '<div class="wr-sec"><h6>مستواهم ثابت (' + flat.length + ")</h6>" +
+        (flat.length ? flat.map(wrStudentRow).join("") : '<p class="muted">مفيش طالب عنده امتحانين للمقارنة لسه.</p>') + "</div>";
+      if (up.length) html += '<div class="wr-sec"><h6>تحسّنوا (' + up.length + ")</h6>" + up.map(wrStudentRow).join("") + "</div>";
+
+      html += '<p class="rp-note">المقارنة بين متوسط درجاته في الفترة دي ومتوسطه قبلها. النزول بيتحسب من 8 درجات أو أكتر.</p></div>';
+      box.innerHTML = html;
+    }).catch(function () { box.innerHTML = '<div class="panel"><p>مقدرناش نجيب التقرير.</p></div>'; });
+  }
+  var wrBtn = $("#wr-refresh");
+  if (wrBtn) wrBtn.addEventListener("click", loadWeekly);
+  var wrSel = $("#wr-days");
+  if (wrSel) wrSel.addEventListener("change", loadWeekly);
 
   /* ---------- سجل الطالب ---------- */
   var LOG = { code: null };
