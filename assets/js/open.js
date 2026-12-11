@@ -1201,4 +1201,6 @@
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
   }
+
+  window.__abnhBooted = true;
 })();
