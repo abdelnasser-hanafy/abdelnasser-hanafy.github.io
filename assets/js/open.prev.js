@@ -1202,5 +1202,5 @@
     if (again) again.addEventListener("click", function () { location.reload(); });
   }
 
-  window.__abnhBooted = "exam";
+  window.__abnhBooted = true;
 })();
