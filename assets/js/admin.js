@@ -119,6 +119,24 @@
     });
   });
 
+  function refreshAll() {
+    var btn = $("#panel-refresh");
+    if (!dbOn()) { toast("محتاج اتصال بالسيرفر عشان تحدّث"); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "بنحدّث…"; }
+    try { refreshAlertsBadge(); } catch (e) {}
+    try { refreshGradeBadge(); } catch (e) {}
+    try { loadAnnouncements(); } catch (e) {}
+    try { loadExams(); } catch (e) {}
+    try { loadAlerts(); } catch (e) {}
+    try { loadStudents(true); } catch (e) {}
+    try { loadGrading(); } catch (e) {}
+    try { loadGroups(); } catch (e) {}
+    setTimeout(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "تحديث الكل"; }
+      toast("اتحدّث كله");
+    }, 1000);
+  }
+
   function openPanel() {
     $("#login").hidden = true;
     $("#panel").hidden = false;
@@ -617,6 +635,7 @@
     }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الإشعارات.</p>'; });
   }
 
+  if ($("#panel-refresh")) $("#panel-refresh").addEventListener("click", refreshAll);
   if ($("#alerts-refresh")) $("#alerts-refresh").addEventListener("click", loadAlerts);
   if ($("#alerts-clear")) $("#alerts-clear").addEventListener("click", function () {
     if (!window.REMOTE.adminNotificationsClear) return;
