@@ -441,7 +441,7 @@
   /* ---------- أنواع الأسئلة ---------- */
   var QTYPES = { mcq: "اختيار من متعدد", tf: "صح أو خطأ", essay: "مقالي" };
   function qType(q) { return (q && q.type) || "mcq"; }
-  function blankQ() { return { q: "", image: "", options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
+  function blankQ() { return { q: "", image: "", media: {}, why_media: {}, options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
   function setQType(q, t) {
     q.type = t;
     q.points = Math.max(1, q.points || 1);
@@ -449,6 +449,22 @@
     else if (t === "essay") { q.options = []; q.correct = -1; }
     else { q.options = ["", "", "", ""]; q.correct = 0; }
   }
+  var MEDIA_KINDS = [["", "بدون مرفق"], ["image", "صورة"], ["doc", "مستند"], ["video", "فيديو"]];
+  function mediaRowHTML(q, key, label, hint) {
+    var m = q[key] || {};
+    var kind = m.kind || "";
+    return '<div class="q-media">' +
+      '<span class="q-media-lbl">' + label + "</span>" +
+      '<select data-f="m-kind" data-m="' + key + '" aria-label="' + label + '">' +
+        MEDIA_KINDS.map(function (o) {
+          return '<option value="' + o[0] + '"' + (kind === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+        }).join("") +
+      "</select>" +
+      '<input type="url" dir="ltr" data-f="m-url" data-m="' + key + '" value="' + esc(m.url || "") +
+        '" placeholder="الصق اللينك هنا (يوتيوب / درايف / أي لينك)">' +
+      '<span class="q-media-hint">' + hint + "</span></div>";
+  }
+
   function questionCardHTML(q, qi, prefix) {
     var t = qType(q);
     var body;
@@ -479,6 +495,10 @@
       (q.image ? '<div class="q-img-thumb"><img src="' + esc(q.image) + '" alt=""><button type="button" class="ic danger" data-f="img-del" title="حذف الصورة">✕</button></div>' : '') +
       '<label class="btn btn-line btn-sm q-img-add"><input type="file" accept="image/*" data-f="img-file" hidden>' + (q.image ? "تغيير الصورة" : "+ صورة للسؤال") + "</label>" +
       '<span class="q-img-hint">الشكل بيظهر للطالب جوه السؤال.</span></div>' : "";
+    var mediaBox = prefix === "ex"
+      ? mediaRowHTML(q, "media", "مرفق السؤال", "بيظهر للطالب مع السؤال") +
+        mediaRowHTML(q, "why_media", "مرفق الشرح", "بيظهر في المراجعة بعد التسليم")
+      : "";
     return '<article class="q-edit t-' + t + '" data-q="' + qi + '">' +
       '<div class="q-edit-head">' +
         '<span class="ch-badge">' + (qi + 1) + "</span>" +
@@ -490,7 +510,7 @@
         "</select>" +
         '<label class="q-pts"><input type="number" min="1" max="20" data-f="points" value="' + Math.max(1, q.points || 1) + '" aria-label="درجة السؤال"><span>درجة</span></label>' +
         '<button type="button" class="ic danger" data-f="del" title="حذف">✕</button>' +
-      "</div>" + imgBox + body + "</article>";
+      "</div>" + imgBox + mediaBox + body + "</article>";
   }
   function qFieldApply(q, card, target) {
     var f = target.getAttribute("data-f") || (target.getAttribute("data-act") === "q-correct" ? "correct" : "");
@@ -855,6 +875,17 @@
         return;
       }
       if (e.target.getAttribute("data-f") === "type") { setQType(q, e.target.value); renderExamQuestions(); return; }
+      if (e.target.getAttribute("data-f") === "m-kind" || e.target.getAttribute("data-f") === "m-url") {
+        var row = e.target.closest(".q-media");
+        var key = e.target.getAttribute("data-m");
+        if (row && key) {
+          var kindV = row.querySelector('[data-f="m-kind"]').value;
+          var urlV = (row.querySelector('[data-f="m-url"]').value || "").trim();
+          if (!urlV && kindV) { urlV = ""; }
+          q[key] = (kindV && urlV) ? { kind: kindV, url: urlV, name: "" } : {};
+        }
+        return;
+      }
       qFieldApply(q, card, e.target);
       paintMissing();
     };
