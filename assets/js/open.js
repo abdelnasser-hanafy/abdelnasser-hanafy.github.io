@@ -455,10 +455,7 @@
         try { pr = el.requestFullscreen(); } catch (e) { pr = null; }
         if (pr && pr.then) {
           pr.then(function () { beginAttempt(name, group); })
-            .catch(function () {
-              msgBox("الامتحان لازم يشتغل ملء الشاشة",
-                "عشان تبدأ، لازم تسمح للصفحة تشتغل ملء الشاشة. من قايمة المتصفح اختار «ملء الشاشة» أو جرّب من متصفح تاني.");
-            });
+            .catch(function () { fsBlocked(name, group); });
           return;
         }
       }
@@ -467,6 +464,34 @@
     document.getElementById("ready-back").addEventListener("click", function (e) {
       e.preventDefault();
       renderIntro("", name, group);
+    });
+  }
+
+  function fsBlocked(name, group) {
+    var m = document.getElementById("fs-modal");
+    if (m) m.parentNode.removeChild(m);
+    m = document.createElement("div");
+    m.id = "fs-modal";
+    m.className = "fs-modal";
+    m.innerHTML = '' +
+      '<div class="fs-box" role="dialog" aria-modal="true">' +
+        '<h2>لازم تشتغل الشاشة الكاملة</h2>' +
+        '<p>الامتحان بيفتح على الشاشة الكاملة عشان مفيش حاجة تشتتك. لو المتصفح رفض، جرّب تاني، أو ابدأ من غيرها.</p>' +
+        '<button type="button" class="btn btn-primary btn-block" id="fs-retry">جرّب تاني</button>' +
+        '<button type="button" class="btn btn-line btn-block" id="fs-anyway">ابدأ من غير الشاشة الكاملة</button>' +
+      "</div>";
+    document.body.appendChild(m);
+    document.getElementById("fs-retry").addEventListener("click", function () {
+      m.parentNode.removeChild(m);
+      var el = document.documentElement;
+      var pr = null;
+      try { pr = el.requestFullscreen ? el.requestFullscreen() : null; } catch (e) { pr = null; }
+      if (pr && pr.then) pr.then(function () { beginAttempt(name, group); }).catch(function () { fsBlocked(name, group); });
+      else beginAttempt(name, group);
+    });
+    document.getElementById("fs-anyway").addEventListener("click", function () {
+      m.parentNode.removeChild(m);
+      beginAttempt(name, group);
     });
   }
 
