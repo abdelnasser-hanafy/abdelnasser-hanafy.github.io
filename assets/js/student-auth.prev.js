@@ -111,4 +111,6 @@
       return false;
     }
   };
+
+  window.__abnhBooted = true;
 })();
