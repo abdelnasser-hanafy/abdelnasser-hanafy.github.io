@@ -374,16 +374,11 @@
       setErr(nameWrap, nameErr, pn);
       setErr(groupWrap, groupErr, pg);
       hint.classList.remove("show");
+      if (pn) { nameEl.focus(); return; }
+      if (pg) { groupEl.focus(); return; }
       var pn2 = nameEl.value.replace(/\s+/g, " ").trim();
       var pg2 = groupEl.value.replace(/\s+/g, " ").trim();
-      if (reviewMode) {
-        if (pn) { nameEl.focus(); return; }
-        if (pg) { groupEl.focus(); return; }
-        renderReview(pn2, pg2, "");
-        return;
-      }
-      /* التحقق النهائي على السيرفر: بيفتح للكود الاستثنائي كمان */
-      if (!pn2) { nameEl.focus(); return; }
+      if (reviewMode) { renderReview(pn2, pg2, ""); return; }
       start(pn2, pg2);
     }
     document.getElementById("start-btn").addEventListener("click", go);
