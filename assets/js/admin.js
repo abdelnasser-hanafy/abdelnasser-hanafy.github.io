@@ -849,6 +849,7 @@
           '<div class="em-row-actions">' +
             '<button type="button" class="btn btn-line btn-sm" data-em="edit">تعديل</button>' +
             '<button type="button" class="btn btn-line btn-sm" data-em="qr">QR واللينك</button>' +
+            '<button type="button" class="btn btn-line btn-sm" data-em="post">الإعلان</button>' +
             '<button type="button" class="btn btn-line btn-sm" data-em="toggle">' + (e.active ? "إخفاء" : "إظهار") + '</button>' +
             '<button type="button" class="btn btn-line btn-sm danger-line" data-em="del">حذف</button>' +
           "</div></div>";
@@ -1549,7 +1550,144 @@
         }).catch(function () { toast("مقدرناش نحذف"); });
       } else if (act === "qr") {
         openQrModal(id);
+      } else if (act === "post") {
+        openPosterModal(id);
       }
+    });
+  }
+
+  /* ---------- بوست الإعلان ---------- */
+  var POSTER = { id: "", data: null, blob: null };
+
+  function openPosterModal(id) {
+    var row = (EM.list || []).filter(function (x) { return x.id === id; })[0] || {};
+    window.REMOTE.adminExamLink(DB.pw, id).then(function (r) {
+      if (!r || !r.ok) { toast("مقدرناش نجيب لينك الامتحان"); return; }
+      POSTER.id = id;
+      POSTER.blob = null;
+      POSTER.data = {
+        title: row.title || "امتحان",
+        minutes: row.duration || 0,
+        count: row.questions || 0,
+        date: row.opens_at ? fmtWhen(row.opens_at) : "",
+        link: qrBase() + "?t=" + encodeURIComponent(r.token || "")
+      };
+      renderPosterModal();
+    }).catch(function () { toast("مقدرناش نجيب لينك الامتحان"); });
+  }
+
+  function closePosterModal() {
+    var m = document.getElementById("poster-modal");
+    if (m) m.remove();
+  }
+
+  function posterMessage() {
+    return window.Poster.message(POSTER.data);
+  }
+
+  function posterFileName(ext) {
+    var t = (POSTER.data && POSTER.data.title ? POSTER.data.title : "امتحان").replace(/[\\/:*?"<>|]+/g, "-");
+    return "اعلان-" + t + "." + ext;
+  }
+
+  function paintPoster() {
+    var cv = document.getElementById("poster-cv");
+    if (!cv || !window.Poster) return Promise.resolve();
+    return window.Poster.ready().then(function () {
+      window.Poster.draw(cv.getContext("2d"), POSTER.data);
+      return new Promise(function (res) {
+        cv.toBlob(function (b) { POSTER.blob = b; res(b); }, "image/png", 0.95);
+      });
+    });
+  }
+
+  function downloadBlob(blob, name) {
+    var u = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = u; a.setAttribute("download", name);
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2500);
+  }
+
+  function renderPosterModal() {
+    closePosterModal();
+    var wrap = document.createElement("div");
+    wrap.id = "poster-modal";
+    wrap.className = "qr-modal";
+    wrap.innerHTML =
+      '<div class="qr-box poster-box" role="dialog" aria-modal="true" aria-label="بوست الإعلان">' +
+        '<div class="qr-head"><b>بوست الإعلان</b>' +
+          '<button type="button" class="qr-x" id="poster-close" aria-label="إغلاق">×</button></div>' +
+        '<div class="poster-prev"><canvas id="poster-cv" width="1080" height="1080"></canvas></div>' +
+        '<label class="poster-field"><span>الميعاد (زي ما هيظهر في البوست)</span>' +
+          '<input type="text" id="poster-date" value="' + esc(POSTER.data.date || "") + '" placeholder="مثال: الجمعة 12 ديسمبر · 8 مساءً"></label>' +
+        '<div class="qr-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="poster-share">مشاركة</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="poster-dl">تحميل الصورة</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="poster-copy">نسخ النص</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="poster-txt">تحميل النص</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="poster-wa">واتساب</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="poster-tg">تليجرام</button>' +
+        "</div>" +
+        '<p class="qr-hint">الصورة 1080×1080 جاهزة للواتساب والتليجرام. زرار «مشاركة» بيبعت الصورة والنص مع بعض على أي جروب. لو الجهاز مش بيدعم المشاركة، نزّل الصورة وانسخ النص.</p>' +
+      "</div>";
+    document.body.appendChild(wrap);
+    document.getElementById("poster-close").addEventListener("click", closePosterModal);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) closePosterModal(); });
+
+    var dateIn = document.getElementById("poster-date");
+    var tmr = null;
+    dateIn.addEventListener("input", function () {
+      POSTER.data.date = dateIn.value;
+      if (tmr) clearTimeout(tmr);
+      tmr = setTimeout(function () { paintPoster(); }, 350);
+    });
+
+    paintPoster();
+
+    document.getElementById("poster-dl").addEventListener("click", function () {
+      var go = function (b) { if (b) { downloadBlob(b, posterFileName("png")); toast("اتنزّلت صورة الإعلان"); } };
+      if (POSTER.blob) go(POSTER.blob);
+      else paintPoster().then(go);
+    });
+
+    document.getElementById("poster-copy").addEventListener("click", function () {
+      var txt = posterMessage();
+      var done = function () { toast("اتنسخ نص الرسالة"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(done);
+      else done();
+    });
+
+    document.getElementById("poster-txt").addEventListener("click", function () {
+      downloadBlob(new Blob([posterMessage()], { type: "text/plain;charset=utf-8" }), posterFileName("txt"));
+      toast("اتنزّل نص الرسالة");
+    });
+
+    document.getElementById("poster-share").addEventListener("click", function () {
+      var txt = posterMessage();
+      var send = function (blob) {
+        if (!blob) { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); return; }
+        var file = null;
+        try { file = new File([blob], posterFileName("png"), { type: "image/png" }); } catch (e) {}
+        if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          navigator.share({ files: [file], text: txt }).catch(function () {});
+        } else if (navigator.share) {
+          navigator.share({ text: txt }).catch(function () {});
+        } else {
+          window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+        }
+      };
+      if (POSTER.blob) send(POSTER.blob);
+      else paintPoster().then(send);
+    });
+
+    document.getElementById("poster-wa").addEventListener("click", function () {
+      window.open("https://wa.me/?text=" + encodeURIComponent(posterMessage()), "_blank");
+    });
+
+    document.getElementById("poster-tg").addEventListener("click", function () {
+      var link = (POSTER.data && POSTER.data.link) || "";
+      window.open("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(posterMessage()), "_blank");
     });
   }
 
