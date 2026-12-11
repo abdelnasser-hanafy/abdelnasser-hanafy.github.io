@@ -253,6 +253,9 @@
   REMOTE.adminExams = function (pw) { return rpc("admin_exams", { p_password: pw }); };
   REMOTE.adminExamGet = function (pw, id) { return rpc("admin_exam_get", { p_password: pw, p_id: id }); };
   REMOTE.adminExamSave = function (pw, exam) { return rpc("admin_exam_save", { p_password: pw, p_exam: exam }); };
+  REMOTE.adminAllExamResults = function (pw) {
+    return rpc("admin_all_exam_results", { p_password: pw });
+  };
   REMOTE.adminExamDelete = function (pw, id, keepResults) { return rpc("admin_exam_delete", { p_password: pw, p_id: id, p_keep_results: !!keepResults }); };
   REMOTE.adminExamSetActive = function (pw, id, active) { return rpc("admin_exam_set_active", { p_password: pw, p_id: id, p_active: !!active }); };
   REMOTE.adminNotifications = function (pw, limit) { return rpc("admin_notifications", { p_password: pw, p_limit: limit || 80 }).then(function (r) { return r || []; }); };
