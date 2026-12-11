@@ -1184,10 +1184,11 @@
   }
 
   /* ---------- تحليل الأسئلة + اللي ما دخلوش + تصدير Excel ---------- */
-  var AN = { data: null };
+  var AN = { data: null, id: "" };
   function loadExamAnalysis(id) {
     var box = $("#exam-analysis");
     if (!box) return;
+    AN.id = id;
     window.REMOTE.adminExamAnalysis(DB.pw, id).then(function (r) {
       if (!r || !r.ok) { box.innerHTML = ""; return; }
       AN.data = r;
@@ -1257,11 +1258,80 @@
   function exportAnalysisExcel() {
     var r = AN.data;
     if (!r || !window.XLSXW) { toast("مقدرناش نجهّز الملف"); return; }
-    var sum = [["الامتحان", r.title || ""], ["دخلوا", r.attempts || 0], ["سلّموا", r.submitted || 0],
-      ["متوسط الدرجة", r.avg || 0], ["الدرجة الكاملة", r.total_marks || 0],
-      ["ما دخلوش", (r.not_entered || []).length], ["تاريخ الملف", new Date().toLocaleString("ar-EG-u-nu-latn")]];
+    var done = function (rows) { buildAnalysisExcel(r, rows || []); };
+    if (AN.id && window.REMOTE.adminExamResults) {
+      window.REMOTE.adminExamResults(DB.pw, AN.id).then(function (rows) { done(Array.isArray(rows) ? rows : []); })
+        .catch(function () { done([]); });
+    } else { done([]); }
+  }
+
+  function buildAnalysisExcel(r, results) {
+    var qs = r.questions || [];
+    var notIn = r.not_entered || [];
+    var totalMarks = r.total_marks || 0;
+    var today = new Date();
+    var stamp = today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
+    var when = function (v) { if (!v) return ""; try { return new Date(v).toLocaleString("ar-EG-u-nu-latn"); } catch (e) { return ""; } };
+
+    function tally(a) {
+      var right = 0, wrong = 0, blank = 0;
+      var ans = a.answers || [];
+      qs.forEach(function (q, i) {
+        if ((q.type || "mcq") === "essay") return;
+        var v = ans[i];
+        if (v === null || v === undefined) blank++;
+        else if (Number(v) === Number(q.correct)) right++;
+        else wrong++;
+      });
+      return { right: right, wrong: wrong, blank: blank };
+    }
+
+    var subs = results.filter(function (a) { return a.done; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var live = results.filter(function (a) { return !a.done; });
+    var scores = subs.map(function (a) { return Number(a.score) || 0; });
+    var avg = scores.length ? Math.round(scores.reduce(function (x, y) { return x + y; }, 0) * 10 / scores.length) / 10 : 0;
+    var hi = scores.length ? Math.max.apply(null, scores) : 0;
+    var lo = scores.length ? Math.min.apply(null, scores) : 0;
+
+    var sum = [
+      ["الامتحان", r.title || ""],
+      ["تاريخ الملف", when(today.toISOString())],
+      ["مدة الامتحان (دقيقة)", r.minutes || 0],
+      ["الدرجة الكاملة", totalMarks],
+      ["عدد الأسئلة", qs.length],
+      ["دخلوا", r.attempts || 0],
+      ["سلّموا", r.submitted || 0],
+      ["لسه بيحلوا", live.length],
+      ["ما دخلوش", notIn.length],
+      ["متوسط الدرجة", avg],
+      ["أعلى درجة", hi],
+      ["أقل درجة", lo],
+      ["نسبة النجاح", r.pass_marks ? Math.round(subs.filter(function (a) { return (a.score || 0) >= r.pass_marks; }).length * 100 / (subs.length || 1)) + "%" : "مفيش درجة نجاح محددة"]
+    ];
+
+    var hdr = ["الاسم", "الكود", "المجموعة", "الدرجة", "من كام", "النسبة %", "عدد الصح", "عدد الغلط", "عدد السايب", "الوقت (دقيقة)", "وقت التسليم", "الحالة"];
+    var rows = [hdr];
+    subs.forEach(function (a) {
+      var t = tally(a);
+      var pct = totalMarks ? Math.round((Number(a.score) || 0) * 100 / totalMarks) : 0;
+      rows.push([
+        String(a.name || ""), String(a.code || ""), String(a.group_name || ""),
+        Number(a.score) || 0, Number(a.total) || totalMarks, pct,
+        t.right, t.wrong, t.blank,
+        a.seconds === null || a.seconds === undefined ? "" : Math.round(a.seconds / 60),
+        when(a.submitted_at), "سلّم"
+      ]);
+    });
+    live.forEach(function (a) {
+      var t = tally(a);
+      rows.push([
+        String(a.name || ""), String(a.code || ""), String(a.group_name || ""),
+        "", totalMarks, "", t.right, t.wrong, t.blank, "", when(a.started_at), "لسه"
+      ]);
+    });
+
     var qrows = [["رقم السؤال", "السؤال", "النوع", "الدرجة", "صح", "غلط", "سايب", "نسبة الصح", "الإجابة الصح", "توزيع الاختيارات"]];
-    (r.questions || []).forEach(function (q) {
+    qs.forEach(function (q) {
       var dist = q.dist || {};
       var distTxt = (q.options || []).map(function (o, oi) { return o + ": " + (dist[String(oi)] || 0); }).join(" | ");
       var ans = q.answered || 0;
@@ -1269,19 +1339,24 @@
         q.right === null || q.right === undefined ? "" : q.right,
         q.wrong === null || q.wrong === undefined ? "" : q.wrong,
         q.blank === null || q.blank === undefined ? "" : q.blank,
-        q.type === "essay" ? "" : (ans ? Math.round((q.right || 0) * 100 / ans) + "%" : "0%"),
+        q.type === "essay" ? "" : (ans ? Math.round((q.right || 0) * 100 / ans) : "0%"),
         q.type === "essay" ? "" : ((q.options || [])[q.correct] || "مش معلَّمة"),
         distTxt]);
     });
-    var nrows = [["الاسم", "الكود"]].concat((r.not_entered || []).map(function (x) { return [x.name || "", x.code || ""]; }));
+
+    var nrows = [["الاسم", "الكود", "المجموعة"]].concat(notIn.map(function (x) {
+      return [String(x.name || ""), String(x.code || ""), String(x.group_name || "")];
+    }));
+
     var blob = window.XLSXW.build([
       { name: "الملخص", rows: sum },
+      { name: "النتايج", rows: rows },
       { name: "الأسئلة", rows: qrows },
       { name: "ما دخلوش", rows: nrows }
     ]);
-    var name = (r.title || "امتحان").replace(/[\\/:*?"<>|]+/g, "-");
-    window.XLSXW.save(name + ".xlsx", blob);
-    toast("اتنزّل ملف Excel");
+    var fname = (r.title || "امتحان").replace(/[\\/:*?"<>|]+/g, "-") + " - " + stamp + ".xlsx";
+    window.XLSXW.save(fname, blob);
+    toast("اتنزّل ملف Excel بأربع صفحات");
   }
 
   /* ---------- بنك الأسئلة ---------- */
