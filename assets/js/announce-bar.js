@@ -10,12 +10,17 @@
   function build() {
     if (document.getElementById("ann-bar")) { box = document.getElementById("ann-bar"); return; }
     var main = document.querySelector("main");
-    if (!main) return;
+    var host = main ? main.parentNode : document.body;
     box = document.createElement("div");
     box.id = "ann-bar";
     box.className = "ann-bar";
     box.hidden = true;
-    main.parentNode.insertBefore(box, main);
+    if (main) host.insertBefore(box, main);
+    else {
+      var hdr = document.querySelector("header");
+      if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(box, hdr.nextSibling);
+      else host.insertBefore(box, host.firstChild);
+    }
   }
   function paint() {
     if (!box || !window.REMOTE || !window.REMOTE.announcements) return;
