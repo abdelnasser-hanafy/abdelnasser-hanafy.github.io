@@ -2549,9 +2549,14 @@
       fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (v) {
-          if (!v || !v.version || !mine || v.version === mine) { box.hidden = true; return; }
+          if (!v || !v.version || !mine) { box.hidden = true; return; }
           var applied = "";
           try { applied = localStorage.getItem("abnh.upd.applied") || ""; } catch (e) {}
+          if (!applied) {
+            try { localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
+            box.hidden = true;
+            return;
+          }
           if (applied === v.version) { box.hidden = true; return; }
           show(v);
         })
