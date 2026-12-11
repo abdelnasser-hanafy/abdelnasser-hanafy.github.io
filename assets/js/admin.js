@@ -639,7 +639,7 @@
   function emPaintState() {
     var bar = $("#em-savebar");
     if (!bar) return;
-    bar.classList.remove("idle", "dirty", "ok", "busy");
+    bar.classList.remove("idle", "dirty", "ok", "busy", "err");
     var el = $("#em-save-state");
     if (EMU.saving) { bar.classList.add("busy"); if (el) el.textContent = "بنحفظ… استنى شوية"; }
     else if (EMU.dirty) { bar.classList.add("dirty"); if (el) el.textContent = "فيه تعديلات متحفظتش"; }
@@ -666,6 +666,18 @@
     EMU.savedTimer = setTimeout(function () {
       if (!EMU.dirty) { EMU.saved = 0; emPaintState(); }
     }, 8000);
+  }
+  function emSetError(msg) {
+    var bar = $("#em-savebar");
+    EMU.saved = 0;
+    EMU.saving = false;
+    if (bar) {
+      bar.classList.remove("idle", "dirty", "ok", "busy");
+      bar.classList.add("err");
+      var el = $("#em-save-state");
+      if (el) el.textContent = msg || "مقدرناش نحفظ";
+    }
+    EMU.dirty = true;
   }
   function emAskDirty(msg) {
     if (!EMU.dirty || EMU.saving) return true;
@@ -1329,7 +1341,12 @@
         media: q.media || {}, why_media: q.why_media || {}
       };
     });
-    if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return Promise.resolve(null); }
+    if (!qs.length) {
+      hint.textContent = "لازم سؤال واحد على الأقل.";
+      hint.classList.add("show");
+      emSetError("لازم سؤال واحد على الأقل — اكتب السؤال واختيارين على الأقل");
+      return Promise.resolve(null);
+    }
     var payload = {
       id: d.id || "", title: title, note: ($("#ex-note").value || "").trim(),
       lesson_id: "",
@@ -1344,15 +1361,18 @@
       students: $("#ex-mode").value === "selected" ? (d.students || []) : [],
       questions: qs
     };
-    if (!dbOn()) { hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show"); return Promise.resolve(null); }
+    if (!dbOn()) {
+      hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show");
+      emSetError("محتاج اتصال بالسيرفر عشان يتحفظ");
+      return Promise.resolve(null);
+    }
     if (EMU.saving) return Promise.resolve(null);
     hint.classList.remove("show");
     emSetSaving(true);
     return window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
       if (!r || !r.ok) {
-        emSetSaving(false);
-        emSetDirty(true);
         hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
+        emSetError("مقدرناش نحفظ. جرّب تاني");
         return null;
       }
       if (r.blocked === "no_key") {
@@ -1380,9 +1400,8 @@
       }
       return r;
     }).catch(function () {
-      emSetSaving(false);
-      emSetDirty(true);
       hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
+      emSetError("مقدرناش نحفظ. جرّب تاني");
       return null;
     });
   }

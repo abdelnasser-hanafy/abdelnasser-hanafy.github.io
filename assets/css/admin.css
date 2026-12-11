@@ -831,6 +831,8 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .em-savebar.ok .em-state::before{background:#3BA46B}
 .em-savebar.busy .em-state{color:#1F5FAE}
 .em-savebar.busy .em-state::before{background:#1F5FAE}
+.em-savebar.err .em-state{color:#B4232A}
+.em-savebar.err .em-state::before{background:#D64B4B}
 .em-savebar .btn{flex:0 0 auto;min-width:118px;font-size:13.5px;padding:11px 18px}
 .em-savebar .btn:disabled{opacity:.62}
 body.em-editing .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
