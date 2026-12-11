@@ -814,3 +814,29 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .rp-exc-list{margin-top:8px}
 .tag-exc{background:#EDE9FE;color:#5B21B6;font-weight:800}
 .lv-exc{background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;padding:7px 10px;color:#4C1D95}
+
+/* ===== شريط الحفظ الثابت في محرّر الامتحان ===== */
+#exam-editor.em-open .em-form{padding-bottom:88px}
+.em-savebar{position:fixed;inset-inline:0;bottom:0;z-index:58;display:flex;align-items:center;gap:10px;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:#fff;border-top:1px solid #D3E2F2;
+  box-shadow:0 -10px 26px -20px rgba(13,35,64,.75)}
+.em-savebar[hidden]{display:none}
+.em-savebar .em-state{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;
+  font-size:11.5px;font-weight:700;line-height:1.45;color:#8A6D3B}
+.em-savebar .em-state::before{content:"";flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#E8A33D}
+.em-savebar.idle .em-state{color:#68788B}
+.em-savebar.idle .em-state::before{background:#C3D2E2}
+.em-savebar.ok .em-state{color:#2E7D5B}
+.em-savebar.ok .em-state::before{background:#3BA46B}
+.em-savebar.busy .em-state{color:#1F5FAE}
+.em-savebar.busy .em-state::before{background:#1F5FAE}
+.em-savebar .btn{flex:0 0 auto;min-width:118px;font-size:13.5px;padding:11px 18px}
+.em-savebar .btn:disabled{opacity:.62}
+body.em-editing .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+/* زرار الريفريش العايم كان بيغطي زرار «حفظ» في الشريط — بيتشال وهو جوه محرّر الامتحان */
+body.em-editing .rf-btn{display:none}
+@media(min-width:720px){
+  .em-savebar{inset-inline:auto;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 32px));
+    border:1px solid #D3E2F2;border-bottom:0;border-radius:14px 14px 0 0}
+}

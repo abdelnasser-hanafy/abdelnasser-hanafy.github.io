@@ -221,6 +221,7 @@
       else if (window.__liveStop) window.__liveStop();
       if (b.getAttribute("data-tab") === "alerts") loadAlerts();
       if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
+      if (b.getAttribute("data-tab") === "settings") loadExcStatus();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "weekly") loadWeekly();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
@@ -1562,6 +1563,19 @@
           '<div class="rp-stat"><b dir="ltr">' + (r.open || 0) + '</b><span>لسه جوه</span></div>' +
           '<div class="rp-stat gold"><b dir="ltr">' + (r.submitted ? r.avg_pct + "%" : "—") + '</b><span>متوسط الدرجات</span></div>' +
         '</div>' +
+        ((r.exc_count || 0)
+          ? '<div class="rp-exc"><button type="button" class="btn btn-line btn-sm" id="rp-exc-btn">محاولات استثنائية (' + r.exc_count + ')</button>' +
+            '<div class="rp-exc-list" id="rp-exc-list" hidden>' +
+              (r.exc || []).map(function (x) {
+                return '<div class="rp-open-row"><div class="rp-open-main"><b>' + esc(x.name || "محاولة استثنائية") + '</b>' +
+                  '<span>' + esc(x.group || "من غير مجموعة") + '</span></div><div class="rp-open-meta">' +
+                  '<span dir="ltr">' + (x.score == null ? "لسه جوه" : x.score + " / " + (x.total == null ? "—" : x.total)) + '</span>' +
+                  '<span>' + (x.submitted_at ? fmtWhen(x.submitted_at) : "لسه جوه") + '</span>' +
+                  (x.auto ? '<span class="tag-auto">وقت خلص</span>' : '') +
+                  '</div></div>';
+              }).join("") +
+              '<p class="rp-note">المحاولات دي مش داخلة في المتوسطات ولا الترتيب ولا كشوف الـPDF ولا التقرير الأسبوعي.</p></div></div>'
+          : "") +
         (hardest.length
           ? '<div class="rp-hard"><h6>أصعب 3 أسئلة</h6>' + hardest.map(function (q) {
               return '<div class="rp-q"><span class="rp-n">س ' + q.n + '</span>' +
@@ -1604,6 +1618,11 @@
           : '<p class="rp-note">مفيش طالب سلّم لسه.</p>');
       var rf = $("#rp-refresh");
       if (rf) rf.addEventListener("click", function () { loadExamReport(id); });
+      var xb = $("#rp-exc-btn");
+      if (xb) xb.addEventListener("click", function () {
+        var l = $("#rp-exc-list");
+        if (l) l.hidden = !l.hidden;
+      });
       var rpdf = $("#rp-pdf");
       if (rpdf) rpdf.addEventListener("click", function () {
         if (!rows.length) { toast("مفيش نتايج لسه"); return; }
@@ -2549,6 +2568,51 @@
   }
 
 
+  /* ---------- الكود الاستثنائي ---------- */
+  function paintExcState(set) {
+    var el = $("#exc-state");
+    if (!el) return;
+    el.textContent = set
+      ? "فيه كود استثنائي متسجّل ✓ · الكود نفسه مش بيظهر هنا، ولو عايز تغيّره اكتب كود جديد فوق."
+      : "لسه مفيش كود استثنائي.";
+    el.classList.toggle("on", !!set);
+  }
+  function loadExcStatus() {
+    if (!dbOn() || !window.REMOTE.exceptionStatus) return;
+    window.REMOTE.exceptionStatus(DB.pw).then(function (r) { paintExcState(!!(r && r.set)); }).catch(function () {});
+  }
+  (function () {
+    var f = $("#exc-form");
+    if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = $("#exc-code"), msg = $("#exc-msg");
+      if (!inp) return;
+      var v = (inp.value || "").trim();
+      if (msg) { msg.textContent = ""; msg.classList.remove("show"); }
+      if (v.length < 3) {
+        if (msg) { msg.textContent = "اكتب 3 حروف على الأقل."; msg.classList.add("show"); }
+        inp.focus();
+        return;
+      }
+      window.REMOTE.exceptionSet(DB.pw, v).then(function (r) {
+        if (!r || !r.ok) { toast((r && r.message) || "مقدرناش نحفظ الكود"); return; }
+        inp.value = "";
+        paintExcState(!!r.set);
+        toast("الكود الاستثنائي اتحفظ");
+      }).catch(function () { toast("مقدرناش نحفظ الكود"); });
+    });
+    var clearBtn = $("#exc-clear");
+    if (clearBtn) clearBtn.addEventListener("click", function () {
+      if (!confirm("تشيل الكود الاستثنائي؟ بعدها محدش يقدر يدخل محاولة استثنائية.")) return;
+      window.REMOTE.exceptionSet(DB.pw, "").then(function (r) {
+        if (!r || !r.ok) { toast("مقدرناش نشيله"); return; }
+        paintExcState(false);
+        toast("اتشال");
+      }).catch(function () { toast("مقدرناش نشيله"); });
+    });
+  })();
+
   /* ---------- التقرير الأسبوعي ---------- */
   function wrPill(d) {
     var cls = d <= -8 ? "bad" : (d >= 8 ? "ok" : "flat");
@@ -3253,6 +3317,7 @@
           '<div class="rp-stat gold"><b dir="ltr">' + (c.submitted ? c.avg + "%" : "—") + "</b><span>متوسط اللي سلّم</span></div>" +
           '<div class="rp-stat' + (c.locked ? " bad" : "") + '"><b dir="ltr">' + (c.locked || 0) + "</b><span>محاولات مقفولة</span></div>" +
         "</div>" +
+        (c.exc ? '<p class="lv-sub lv-exc">فيه ' + c.exc + ' محاولة استثنائية شغالة أو خلصت · مش محسوبة مع الطلبة.</p>' : "") +
         '<p class="lv-sub">' + (c.not_started == null ? "امتحان مفتوح من غير كود، فمش معروف مين لسه ما دخلش."
           : "لسه ما دخلوش: " + c.not_started + " طالب") + " · عدد الأسئلة: " + (ex.questions || 0) + "</p>";
       paintFirst(d);
@@ -3270,7 +3335,8 @@
                 : '<span dir="ltr">' + shortLeft(x.left) + " فاضل</span>" +
                   '<span dir="ltr">' + (x.answered || 0) + " / " + (ex.questions || 0) + " سؤال</span>" +
                   (x.locked ? '<span class="tag-bad">مقفول</span>' : "") +
-                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "")) +
+                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "") +
+                  (x.exc ? '<span class="tag-exc">استثنائي</span>' : "")) +
             "</div>" +
             (done ? "" :
               '<button type="button" class="btn btn-line btn-sm" data-lv="unlock" data-att="' + esc2(x.attempt) + '" data-name="' + esc2(x.name || "") + '">افتح المحاولة</button>' +

@@ -206,6 +206,9 @@
   /* ---------- التابات ---------- */
   $$(".atab").forEach(function (b) {
     b.addEventListener("click", function () {
+      var curTab = document.querySelector(".atab.on");
+      if (curTab && curTab !== b && curTab.getAttribute("data-tab") === "exams" &&
+          !emAskDirty("فيه تعديلات في الامتحان لسه متحفظتش. تسيبها وتغيّر التاب؟")) return;
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
       ["content", "exams", "live", "alerts", "grade", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
@@ -226,6 +229,10 @@
       if (b.getAttribute("data-tab") === "weekly") loadWeekly();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
+      }
+      if (document.body) {
+        document.body.classList.toggle("em-editing",
+          !!document.querySelector("#exam-editor.em-open") && !$("#tab-exams").hidden);
       }
     });
   });
@@ -626,6 +633,76 @@
   var EM = { list: [], students: null, editing: null, data: null };
   var MODES = { anyone: "أي حد", code: "بكود", selected: "طلاب معيّنين" };
 
+  /* ---------- حالة حفظ محرّر الامتحان ----------
+     زرار «حفظ» ثابت تحت الشاشة + مؤشر «فيه تعديلات متحفظتش» + تحذير قبل الخروج. */
+  var EMU = { dirty: false, saving: false, saved: 0, savedTimer: 0 };
+  function emPaintState() {
+    var bar = $("#em-savebar");
+    if (!bar) return;
+    bar.classList.remove("idle", "dirty", "ok", "busy");
+    var el = $("#em-save-state");
+    if (EMU.saving) { bar.classList.add("busy"); if (el) el.textContent = "بنحفظ… استنى شوية"; }
+    else if (EMU.dirty) { bar.classList.add("dirty"); if (el) el.textContent = "فيه تعديلات متحفظتش"; }
+    else if (EMU.saved) { bar.classList.add("ok"); if (el) el.textContent = "اتحفظ ✓"; }
+    else { bar.classList.add("idle"); if (el) el.textContent = "كل حاجة متحفظة"; }
+  }
+  function emSetDirty(v) {
+    EMU.dirty = !!v;
+    if (v) { EMU.saved = 0; clearTimeout(EMU.savedTimer); }
+    emPaintState();
+  }
+  function emSetSaving(v) {
+    EMU.saving = !!v;
+    var a = $("#exam-save"), b = $("#exam-save-sticky");
+    if (a) { a.disabled = EMU.saving; a.textContent = EMU.saving ? "بنحفظ…" : "حفظ الامتحان"; }
+    if (b) { b.disabled = EMU.saving; b.textContent = EMU.saving ? "بنحفظ…" : "حفظ"; }
+    emPaintState();
+  }
+  function emMarkSaved() {
+    EMU.dirty = false;
+    EMU.saved = 1;
+    emSetSaving(false);
+    clearTimeout(EMU.savedTimer);
+    EMU.savedTimer = setTimeout(function () {
+      if (!EMU.dirty) { EMU.saved = 0; emPaintState(); }
+    }, 8000);
+  }
+  function emAskDirty(msg) {
+    if (!EMU.dirty || EMU.saving) return true;
+    return window.confirm(msg || "فيه تعديلات في الامتحان لسه متحفظتش. تحب تسيبها؟");
+  }
+  /* بيكمّل قيم الحقول اللي الطالب/المدرس لسه بيكتب فيها (من غير ما يدوس بره الخانة) قبل الحفظ */
+  function emFlushFields() {
+    var box = $("#ex-q-list");
+    if (!box || !EM.data || !EM.data.questions) return;
+    Array.prototype.forEach.call(box.querySelectorAll(".q-edit"), function (card) {
+      var q = EM.data.questions[Number(card.getAttribute("data-q"))];
+      if (!q) return;
+      Array.prototype.forEach.call(card.querySelectorAll("[data-f]"), function (el) {
+        var f = el.getAttribute("data-f");
+        if (el.type === "file") return;
+        if (f === "type" || f === "m-kind" || f === "m-img" || f === "m-clear" ||
+            f === "img-file" || f === "img-del" || f === "img-zoom" || f === "m-zoom") return;
+        if (f === "correct" && el.type === "radio" && !el.checked) return;
+        try { qFieldApply(q, card, el); } catch (e) {}
+      });
+    });
+  }
+  function closeExamEditor() {
+    var box = $("#exam-editor");
+    if (box) { box.hidden = true; box.innerHTML = ""; box.classList.remove("em-open"); }
+    if (document.body) document.body.classList.remove("em-editing");
+    EMU.dirty = false; EMU.saving = false; EMU.saved = 0;
+    clearTimeout(EMU.savedTimer);
+    EM.data = null;
+  }
+  window.addEventListener("beforeunload", function (e) {
+    if (!EMU.dirty || EMU.saving) return;
+    e.preventDefault();
+    e.returnValue = "فيه تعديلات في الامتحان لسه متحفظتش";
+    return e.returnValue;
+  });
+
   function fmtLocal(v) {
     if (!v) return "";
     try {
@@ -904,6 +981,10 @@
     EM.data = d;
     var box = $("#exam-editor");
     box.hidden = false;
+    box.classList.add("em-open");
+    if (document.body) document.body.classList.add("em-editing");
+    EMU.dirty = false; EMU.saving = false; EMU.saved = 0;
+    clearTimeout(EMU.savedTimer);
     var qs = d.questions && d.questions.length ? d.questions : [blankQ()];
     d.questions = qs;
     box.innerHTML = '<div class="em-form">' +
@@ -964,13 +1045,33 @@
         '<p class="em-hint" id="exam-hint"></p></div>' +
       (d.id ? '<div class="em-analysis" id="exam-analysis"><p class="muted">بنجهّز التحليل…</p></div>' : "") +
       (d.id ? '<div class="em-report" id="exam-report"><p class="muted">بنجهّز التقرير…</p></div>' : "") +
+      '<div class="em-savebar idle" id="em-savebar" role="group" aria-label="حفظ الامتحان">' +
+        '<span class="em-state" id="em-save-state">كل حاجة متحفظة</span>' +
+        '<button type="button" class="btn btn-primary" id="exam-save-sticky">حفظ</button>' +
+      "</div>" +
     "</div>";
 
     renderExamQuestions();
     paintStudentPicker();
     paintDurationHint();
+    emPaintState();
     $("#ex-duration").addEventListener("input", paintDurationHint);
-    $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
+    var stickySave = $("#exam-save-sticky");
+    if (stickySave) stickySave.addEventListener("click", function () { saveExam(); });
+    box.oninput = function (e) {
+      if (!e.target || e.target.closest("#em-savebar")) return;
+      if (e.target.id === "ex-student-search" || e.target.closest(".ex-bank")) return;
+      emSetDirty(true);
+    };
+    box.onchange = function (e) {
+      if (!e.target || e.target.closest("#em-savebar")) return;
+      if (e.target.id === "ex-student-search" || e.target.closest(".ex-bank")) return;
+      emSetDirty(true);
+    };
+    $("#exam-cancel").addEventListener("click", function () {
+      if (!emAskDirty("فيه تعديلات في الامتحان لسه متحفظتش. تقفل المحرر وتسيبها؟")) return;
+      closeExamEditor();
+    });
     if ($("#ex-test")) $("#ex-test").addEventListener("change", function (e) {
       if (!EM.data || !EM.data.id) return;
       window.REMOTE.adminExamSetTest(DB.pw, EM.data.id, e.target.checked).then(function () {
@@ -1208,7 +1309,9 @@
   function saveExam(opts) {
     var keep = !!(opts && opts.keepOpen);
     var d = EM.data;
+    if (!d) return Promise.resolve(null);
     var hint = $("#exam-hint");
+    emFlushFields();
     var title = ($("#ex-title").value || "").trim();
     if (!title) title = autoExamTitle();
     var qs = (d.questions || []).filter(function (q) {
@@ -1242,29 +1345,43 @@
       questions: qs
     };
     if (!dbOn()) { hint.textContent = "محتاج اتصال بالسيرفر عشان يتحفظ."; hint.classList.add("show"); return Promise.resolve(null); }
-    var btn = $("#exam-save");
-    btn.disabled = true; btn.textContent = "بنحفظ…";
+    if (EMU.saving) return Promise.resolve(null);
+    hint.classList.remove("show");
+    emSetSaving(true);
     return window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
-      btn.disabled = false; btn.textContent = "حفظ الامتحان";
-      if (!r || !r.ok) { hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show"); return null; }
+      if (!r || !r.ok) {
+        emSetSaving(false);
+        emSetDirty(true);
+        hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
+        return null;
+      }
       if (r.blocked === "no_key") {
         hint.textContent = "اتحفظ، بس الامتحان فضل مخفي: فيه أسئلة من غير إجابة صح (" +
           (r.missing || []).map(function (n) { return "س " + n; }).join("، ") + "). علّم الإجابة الصح لكل سؤال وبعدها اظهره.";
         hint.classList.add("show");
         toast("فيه أسئلة من غير إجابة صح — الامتحان فضل مخفي");
+        if (EM.data) EM.data.id = r.id;
+        emMarkSaved();
         loadExams();
         return r;
       }
       toast("اتحفظ الامتحان");
-      EM.data.id = r.id;
+      if (EM.data) EM.data.id = r.id;
+      emMarkSaved();
       if (!keep) {
-        $("#exam-editor").hidden = true;
-        $("#exam-editor").innerHTML = "";
+        /* بنسيب المحرر لحظة عشان يبان «اتحفظ ✓» في الشريط، وبعدها يقفل زي الأول */
+        setTimeout(function () {
+          if (EMU.dirty) return;
+          closeExamEditor();
+          loadExams();
+        }, 900);
+      } else {
         loadExams();
       }
       return r;
     }).catch(function () {
-      btn.disabled = false; btn.textContent = "حفظ الامتحان";
+      emSetSaving(false);
+      emSetDirty(true);
       hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
       return null;
     });
