@@ -663,6 +663,9 @@
 
       function leave(kindName) {
         if (busy || lockedScreen || submitted) return;
+        var soft = false;
+        try { soft = sessionStorage.getItem("qz.soft") === "1"; } catch (e) {}
+        if (soft) { try { sessionStorage.removeItem("qz.soft"); } catch (e) {} return; }
         busy = true;
         if (!window.REMOTE || !window.REMOTE.examLeave) { busy = false; return; }
         window.REMOTE.examLeave(attempt).then(function (r) {
