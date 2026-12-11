@@ -290,10 +290,10 @@
           "</div>" +
         "</div>" +
         '<div class="panel open-form">' +
-          '<p class="open-form-note">اكتب اسمك الثلاثي واختار مجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
+          '<p class="open-form-note">اكتب اسمك الثلاثي ومجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
           (notice ? '<p class="open-refuse" id="f-refuse">' + esc(notice) + "</p>" : "") +
           '<label class="field" id="f-name-wrap"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="60" value="' + esc(keepName || "") + '"><em class="field-err" id="f-name-err"></em></label>' +
-          '<label class="field" id="f-group-wrap"><span>المجموعة</span><select id="f-group"><option value="">اختار مجموعتك</option></select><em class="field-err" id="f-group-err"></em></label>' +
+          '<label class="field" id="f-group-wrap"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="اكتب مجموعتك" maxlength="60" value="' + esc(keepGroup || "") + '"><em class="field-err" id="f-group-err"></em></label>' +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">متابعة</button>' +
           '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
@@ -303,7 +303,7 @@
     var nameEl = document.getElementById("f-name");
     var nameWrap = document.getElementById("f-name-wrap");
     var nameErr = document.getElementById("f-name-err");
-    var sel = document.getElementById("f-group");
+    var groupEl = document.getElementById("f-group");
     var groupWrap = document.getElementById("f-group-wrap");
     var groupErr = document.getElementById("f-group-err");
     var hint = document.getElementById("f-hint");
@@ -316,31 +316,15 @@
     }
     if (keepName) setTimeout(function () { if (nameEl) nameEl.focus(); }, 120);
 
-    if (window.REMOTE && window.REMOTE.publicGroups) {
-      window.REMOTE.publicGroups().then(function (rows) {
-        (rows || []).forEach(function (g) {
-          var o = document.createElement("option");
-          o.value = g.name; o.textContent = g.name;
-          if (keepGroup && keepGroup === g.name) o.selected = true;
-          sel.appendChild(o);
-        });
-        if (!rows || !rows.length) setErr(groupWrap, groupErr, "مفيش مجموعات متسجلة لسه. كلّم المعلّم يضيف مجموعتك.");
-      }).catch(function () {
-        setErr(groupWrap, groupErr, "مش عارفين نجيب المجموعات. حدّث الصفحة وجرّب تاني.");
-      });
-    } else {
-      setErr(groupWrap, groupErr, "محتاج نت عشان نجيب المجموعات.");
-    }
-
     function go() {
       var pn = nameProblem(nameEl.value);
-      var pg = sel.value ? "" : "اختار مجموعتك من القايمة.";
+      var pg = groupEl.value.trim().length >= 2 ? "" : "اكتب مجموعتك.";
       setErr(nameWrap, nameErr, pn);
       setErr(groupWrap, groupErr, pg);
       hint.classList.remove("show");
       if (pn) { nameEl.focus(); return; }
-      if (pg) { sel.focus(); return; }
-      start(nameEl.value.replace(/\s+/g, " ").trim(), sel.value);
+      if (pg) { groupEl.focus(); return; }
+      start(nameEl.value.replace(/\s+/g, " ").trim(), groupEl.value.replace(/\s+/g, " ").trim());
     }
     document.getElementById("start-btn").addEventListener("click", go);
     nameEl.addEventListener("input", function () { setErr(nameWrap, nameErr, ""); });
@@ -348,8 +332,8 @@
       var v = nameEl.value.trim();
       if (v) setErr(nameWrap, nameErr, nameProblem(v));
     });
-    sel.addEventListener("change", function () { setErr(groupWrap, groupErr, ""); });
-    [nameEl, sel].forEach(function (el) {
+    groupEl.addEventListener("input", function () { setErr(groupWrap, groupErr, ""); });
+    [nameEl, groupEl].forEach(function (el) {
       el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } });
     });
   }
