@@ -39,14 +39,7 @@
     if (ok) ok.addEventListener("click", function () { bar.parentNode && bar.parentNode.removeChild(bar); });
   }
 
-  var NEED = { open: "exam", admin: "admin", login: "login", home: "app", lesson: "app", chapter: "app", sup: "sup" };
-  function bootedOk() {
-    var el = document.documentElement.getAttribute("data-page") ? document.documentElement : document.body;
-    var page = (el && el.getAttribute("data-page")) || "";
-    var need = NEED[page];
-    if (!need) return !!window.__abnhBooted;
-    return window.__abnhBooted === need;
-  }
+  function bootedOk() { return !!window.__abnhBooted; }
 
   function check() {
     if (bootedOk()) { try { sessionStorage.removeItem(TRIED); } catch (e) {} return; }
