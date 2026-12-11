@@ -690,3 +690,8 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 
 /* أزرار هيدر الامتحانات */
 .em-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* أزرار PDF ونتايج */
+.rp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.em-pdf { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rp-cell-act { display: flex; flex-wrap: wrap; gap: 6px; }
