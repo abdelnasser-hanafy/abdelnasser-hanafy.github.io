@@ -745,3 +745,18 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .imp-opts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .imp-opt { background: #f2f6fb; border-radius: 999px; padding: 2px 8px; font-size: 11.5px; color: #46596f; }
 .imp-opt.ok { background: #e7f6ee; color: #1b8a5a; font-weight: 700; }
+
+/* ---------- سجل الطالب: امتحاناته ---------- */
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.sh-head h4 { margin: 0; font-size: 14px; color: #0d2340; }
+.sh-avg { font-size: 11.5px; background: #eef4fb; color: #24527d; border-radius: 999px; padding: 3px 10px; }
+.sh-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid #e6ecf5; border-radius: 12px;
+  background: #fff; margin-bottom: 7px; }
+.sh-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.sh-main b { font-size: 13px; color: #16202d; }
+.sh-main span { font-size: 11.5px; color: #7a8798; }
+.sh-meta { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #5b6b7f; }
+.sh-pct { border-radius: 999px; padding: 3px 9px; background: #f2f6fb; font-weight: 700; }
+.sh-pct.ok { background: #e7f6ee; color: #1b8a5a; }
+.sh-pct.mid { background: #fdf3dd; color: #7a5418; }
+.sh-pct.bad { background: #fbeaea; color: #b3312f; }
