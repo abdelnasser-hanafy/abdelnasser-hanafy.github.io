@@ -368,5 +368,5 @@
 
   boot();
 
-  window.__abnhBooted = true;
+  window.__abnhBooted = "sup";
 })();
