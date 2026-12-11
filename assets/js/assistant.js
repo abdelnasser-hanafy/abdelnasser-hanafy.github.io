@@ -4,7 +4,7 @@
   var CFG = window.SUPABASE || {};
   var FN = CFG.url + "/functions/v1/teacher-ai";
   var TKEY = "abnh.assistant.tok";
-  var st = { tok: null, mode: "help", msgs: [], busy: false, ready: false };
+  var st = { tok: null, mode: "help", msgs: [], busy: false, ready: false, img: "", dayLeft: null };
 
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
@@ -89,24 +89,49 @@
       return '<button type="button" class="asst-mode' + (m.id === st.mode ? " on" : "") + '" data-mode="' + m.id + '">' + m.name + "</button>";
     }).join("") + "</div>" +
       '<div class="asst-log" id="asst-log"></div>' +
-      '<div class="asst-input"><textarea id="asst-text" rows="2" placeholder="اكتب طلبك…"></textarea>' +
-      '<button class="btn btn-primary" type="button" id="asst-send">إرسال</button></div>' +
-      '<p class="asst-foot muted" id="asst-foot">بساعدك بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده.</p>');
+      '<div class="asst-attach" id="asst-attach" hidden><img id="asst-thumb" alt=""><button type="button" class="asst-x" id="asst-x" aria-label="شيل الصورة">✕</button></div>' +
+      '<div class="asst-input">' +
+        '<button class="asst-clip" type="button" id="asst-clip" aria-label="إرفاق صورة">📷</button>' +
+        '<input type="file" id="asst-file" accept="image/*" hidden>' +
+        '<textarea id="asst-text" rows="2" placeholder="اكتب طلبك… أو ارفق صورة"></textarea>' +
+        '<button class="btn btn-primary" type="button" id="asst-send">إرسال</button></div>' +
+      '<p class="asst-foot muted" id="asst-foot">بساعدك بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده. الصورة بتتحسب ٣ رسايل من الحصة.</p>');
     el("asst-modes").onclick = function (e) {
       var b = e.target.closest("[data-mode]"); if (!b) return;
       st.mode = b.getAttribute("data-mode"); st.msgs = [];
       chatScreen();
     };
     el("asst-send").onclick = send;
+    el("asst-clip").onclick = function () { el("asst-file").click(); };
+    el("asst-file").onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      if (String(f.type || "").indexOf("image/") !== 0) { alert("الملف لازم يكون صورة."); return; }
+      shrink(f, function (dataUrl) {
+        if (!dataUrl) { alert("مش عارف أقرا الصورة دي. جرّب صورة تانية."); return; }
+        st.img = dataUrl; paintAttach();
+      });
+    };
+    el("asst-x").onclick = function () { st.img = ""; paintAttach(); };
+    paintAttach();
     el("asst-text").onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
     paint();
+  }
+
+  function paintAttach() {
+    var wrap = el("asst-attach"), th = el("asst-thumb");
+    if (!wrap || !th) return;
+    if (st.img) { th.src = st.img; wrap.hidden = false; } else { th.removeAttribute("src"); wrap.hidden = true; }
   }
 
   function paint() {
     var log = el("asst-log"); if (!log) return;
     var hint = MODES.filter(function (m) { return m.id === st.mode; })[0].hint;
     log.innerHTML = st.msgs.length ? st.msgs.map(function (m) {
-      return '<div class="asst-msg ' + m.role + '"><div class="asst-bubble">' + esc(m.content).replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/\n/g, "<br>") + "</div></div>";
+      var pic = m.image ? '<img class="asst-pic" src="' + m.image + '" alt="">' : "";
+      var txt = m.content ? esc(m.content).replace(/\*\*/g, "").replace(/^#+\s*/gm, "").replace(/\n/g, "<br>") : "";
+      return '<div class="asst-msg ' + m.role + '"><div class="asst-bubble">' + pic + (txt ? '<div class="asst-txt">' + txt + "</div>" : "") + "</div></div>";
     }).join("") : '<p class="asst-hint muted">' + esc(hint) + "</p>";
     if (st.busy) log.innerHTML += '<div class="asst-msg assistant"><div class="asst-bubble typing">بيكتب…</div></div>';
     log.scrollTop = log.scrollHeight;
@@ -114,8 +139,10 @@
 
   function send() {
     var box = el("asst-text"); if (!box) return;
-    var text = box.value.trim(); if (!text || st.busy) return;
-    st.msgs.push({ role: "user", content: text }); box.value = ""; st.busy = true; paint();
+    var text = box.value.trim();
+    if ((!text && !st.img) || st.busy) return;
+    st.msgs.push({ role: "user", content: text, image: st.img || "" });
+    box.value = ""; st.img = ""; paintAttach(); st.busy = true; paint();
     callFn().then(function (d) {
       st.busy = false;
       if (d && d.text) { st.msgs.push({ role: "assistant", content: d.text }); }
@@ -125,6 +152,8 @@
       else if (d && d.error === "minute") { st.msgs.push({ role: "assistant", content: "بسرعة شوية — بساعدك بياخد 8 رسايل في الدقيقة. استنى لحظة وجرّب." }); }
       else if (d && d.error === "day") { st.msgs.push({ role: "assistant", content: "خلصت حصة النهارده (40 رسالة). الحصة بتتجدد بكرة." }); }
       else { st.msgs.push({ role: "assistant", content: "حصلت مشكلة في الاتصال ببساعدك. جرّب تاني." }); }
+      if (d && typeof d.day_left === "number") { st.dayLeft = d.day_left; }
+      paintQuota();
       paint();
     }).catch(function () {
       st.busy = false; st.msgs.push({ role: "assistant", content: "مش عارف أوصل ببساعدك دلوقتي. اتأكد من النت وجرّب تاني." }); paint();
@@ -139,6 +168,47 @@
         body: JSON.stringify({ token: t, mode: st.mode, messages: st.msgs })
       }).then(function (r) { return r.json(); });
     });
+  }
+
+  function paintQuota() {
+    var f = el("asst-foot");
+    if (!f) return;
+    if (st.dayLeft === null) {
+      f.textContent = "بساعدك بيشتغل بحصة مجانية يومية. اللي يكتبه للمراجعة، مش بيتنشر لوحده. الصورة بتتحسب ٣ رسايل من الحصة.";
+      return;
+    }
+    f.textContent = "فاضل " + st.dayLeft + " من 40 رسالة النهارده · الصورة بتتحسب ٣ · اللي يكتبه للمراجعة، مش بيتنشر لوحده.";
+  }
+
+  /* تصغير الصورة قبل الإرسال: أقصى عرض 1600 بكسل وأقل من 1 ميجا، وبتفضل واضحة لصفحة كتاب */
+  function shrink(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var maxW = 1600, w = im.width, h = im.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        if (h > 2200) { w = Math.round(w * 2200 / h); h = 2200; }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        var g = c.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+        g.drawImage(im, 0, 0, w, h);
+        var q = 0.88, out = "";
+        for (var i = 0; i < 6; i++) {
+          try { out = c.toDataURL("image/jpeg", q); } catch (e) { out = ""; }
+          if (!out) break;
+          if (out.length <= 1350000) break;
+          q -= 0.12;
+          if (q < 0.5) q = 0.5;
+        }
+        cb(out && out.indexOf("data:image/") === 0 ? out : "");
+      };
+      im.onerror = function () { cb(""); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { cb(""); };
+    fr.readAsDataURL(file);
   }
 
   function init() {
