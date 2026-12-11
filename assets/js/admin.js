@@ -1271,7 +1271,16 @@
     var totalMarks = r.total_marks || 0;
     var today = new Date();
     var stamp = today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
-    var when = function (v) { if (!v) return ""; try { return new Date(v).toLocaleString("ar-EG-u-nu-latn"); } catch (e) { return ""; } };
+    var pad = function (n) { return ("0" + n).slice(-2); };
+    var when = function (v) {
+      if (!v) return "";
+      try {
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return "";
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " +
+          pad(d.getHours()) + ":" + pad(d.getMinutes());
+      } catch (e) { return ""; }
+    };
 
     function tally(a) {
       var right = 0, wrong = 0, blank = 0;
@@ -1296,7 +1305,7 @@
     var sum = [
       ["الامتحان", r.title || ""],
       ["تاريخ الملف", when(today.toISOString())],
-      ["مدة الامتحان (دقيقة)", r.minutes || 0],
+      ["مدة الامتحان (دقيقة)", (EM.data && EM.data.duration) || 0],
       ["الدرجة الكاملة", totalMarks],
       ["عدد الأسئلة", qs.length],
       ["دخلوا", r.attempts || 0],
