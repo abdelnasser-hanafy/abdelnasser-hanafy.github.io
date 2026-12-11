@@ -367,6 +367,7 @@
   });
 
   boot();
-
-  window.__abnhBooted = "sup";
 })();
+
+/* علامة إن السكربت الأساسي اشتغل (بيستخدمها guard.js للرجوع التلقائي) */
+window.__abnhBooted = true;
