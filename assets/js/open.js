@@ -22,6 +22,7 @@
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
+  var wmEl = null, guardBound = false, lockedScreen = false, lockHook = null;
   var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
 
   var SLOGAN = "الأحياء سهلة… متصعبهاش";
@@ -361,8 +362,9 @@
       r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
       r && r.reason === "bad_code" ? "كودك مش صح." :
       r && r.reason === "soon" ? "الامتحان لسه مفتحش." :
+      r && r.reason === "locked" ? "الامتحان اتقفل لأنك خرجت من الصفحة أكتر من المسموح. كلّم م. عبدالناصر حنفي عشان يفتحه لك تاني." :
       r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
-    msgBox("مش عارفين نبدأ", txt);
+    msgBox(r && r.reason === "locked" ? "الامتحان مقفول" : "مش عارفين نبدأ", txt);
   }
 
   function previewStart(name) {
@@ -430,14 +432,36 @@
             "<li>الوقت بيمشي من أول ما تدوس ابدأ، ومش بيقف.</li>" +
             "<li>تقدر تتنقّل بين الأسئلة براحتك، وترجع لأي سؤال.</li>" +
             "<li>لما الوقت يخلص بيتسلّم لوحده، واللي سيبته فاضي بيتحسب غلط.</li>" +
+            "<li>هيظهرلك تنبيه قبل آخر ٥ دقايق، وتنبيه تاني قبل آخر دقيقة.</li>" +
             "<li>زرار «إنهاء الامتحان» موجود في أي وقت لو خلصت بدري.</li>" +
           "</ul>" +
+          '<div class="ready-warn">' +
+            '<b>قبل ما تبدأ، اقرا دي كويس:</b>' +
+            '<ul>' +
+              "<li>الامتحان بيفتح على الشاشة الكاملة. لازم تسمح بالشاشة الكاملة عشان تبدأ.</li>" +
+              "<li>متفلّش من صفحة الامتحان ومتفتحش تطبيق تاني. أول مرة تخرج من الصفحة هيظهرلك تحذير، ولو خرجت تاني الامتحان هيتقفل.</li>" +
+              "<li>مينفعش تنسخ الأسئلة ولا تطبعها، والكود بتاعك بيفتح على جهاز واحد بس.</li>" +
+            "</ul>" +
+          "</div>" +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="ready-start">' +
             (r.resume ? "كمّل الامتحان" : "ابدأ الآن") + "</button>" +
           '<a class="ready-back" href="#" id="ready-back">رجوع</a>' +
         "</div>" +
       "</div>";
     document.getElementById("ready-start").addEventListener("click", function () {
+      var el = document.documentElement;
+      if (el.requestFullscreen) {
+        var pr;
+        try { pr = el.requestFullscreen(); } catch (e) { pr = null; }
+        if (pr && pr.then) {
+          pr.then(function () { beginAttempt(name, group); })
+            .catch(function () {
+              msgBox("الامتحان لازم يشتغل ملء الشاشة",
+                "عشان تبدأ، لازم تسمح للصفحة تشتغل ملء الشاشة. من قايمة المتصفح اختار «ملء الشاشة» أو جرّب من متصفح تاني.");
+            });
+          return;
+        }
+      }
       beginAttempt(name, group);
     });
     document.getElementById("ready-back").addEventListener("click", function (e) {
@@ -573,6 +597,130 @@
     bigAlert(pick(CHEERS_START), "cheer", 4500);
     if (resumed) bigAlert("كمّلت من حيث ما وقفت · الوقت اللي فاضل هو اللي محسوب.", "warn", 6500);
 
+    if (kind === "exam" && !PREVIEW && attempt && !lockedScreen) installGuard();
+
+    /* ---------- حماية: علامة مائية · خروج · منع النسخ ---------- */
+    function installGuard() {
+      var busy = false, wasFs = !!document.fullscreenElement;
+
+      if (wmEl && wmEl.parentNode) wmEl.parentNode.removeChild(wmEl);
+      wmEl = document.createElement("div");
+      wmEl.className = "qz-wm";
+      wmEl.setAttribute("aria-hidden", "true");
+      document.body.appendChild(wmEl);
+      function wmStamp() {
+        var d = new Date();
+        return resName + (resGroup ? " · " + resGroup : "") + " · " +
+          d.toLocaleDateString("ar-EG-u-nu-latn") + " · " +
+          d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+      }
+      function wmPaint() {
+        var t = wmStamp(), html = "";
+        for (var i = 0; i < 30; i++) html += "<span>" + esc(t) + "</span>";
+        wmEl.innerHTML = html;
+      }
+      wmPaint();
+      setInterval(wmPaint, 60000);
+
+      function blockIt(e) { e.preventDefault(); return false; }
+      if (!guardBound) {
+        guardBound = true;
+        ["copy", "cut", "paste", "contextmenu", "selectstart", "dragstart"].forEach(function (ev) {
+          document.addEventListener(ev, blockIt, true);
+        });
+        document.addEventListener("keydown", function (e) {
+          var k = (e.key || "").toLowerCase();
+          if ((e.ctrlKey || e.metaKey) && (k === "c" || k === "p" || k === "s" || k === "u" || k === "a")) {
+            e.preventDefault();
+          }
+        }, true);
+      }
+
+      function leave(kindName) {
+        if (busy || lockedScreen || submitted) return;
+        busy = true;
+        if (!window.REMOTE || !window.REMOTE.examLeave) { busy = false; return; }
+        window.REMOTE.examLeave(attempt).then(function (r) {
+          busy = false;
+          if (!r || !r.ok) return;
+          if (r.locked) lockNow(); else warnLeave();
+        }).catch(function () { busy = false; });
+      }
+
+      function warnLeave() {
+        if (lockedScreen || submitted) return;
+        var ov = document.getElementById("qz-guard");
+        if (ov) ov.parentNode.removeChild(ov);
+        ov = document.createElement("div");
+        ov.className = "qz-guard";
+        ov.id = "qz-guard";
+        ov.innerHTML = '' +
+          '<div class="qz-guard-card">' +
+            '<div class="qz-guard-ic">' + ICON.clock + '</div>' +
+            '<h2>خرجت من صفحة الامتحان</h2>' +
+            '<p>الوقت لسه بيعدّي. لو خرجت تاني، الامتحان هيتقفل ومش هتقدر تكمّل.</p>' +
+            '<p class="qz-guard-note">اقعد على صفحة الامتحان لحد ما تسلّم.</p>' +
+            '<button type="button" class="btn btn-primary" id="qz-guard-back">رجعني للامتحان</button>' +
+          "</div>";
+        document.body.appendChild(ov);
+        var back = document.getElementById("qz-guard-back");
+        back.addEventListener("click", function () {
+          ov.parentNode.removeChild(ov);
+          var el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) {
+            try { var pr = el.requestFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+          }
+        });
+      }
+
+      lockHook = function () { lockNow(); };
+
+      function lockNow() {
+        if (lockedScreen) return;
+        lockedScreen = true;
+        if (tick) { clearInterval(tick); tick = null; }
+        if (beat) { clearInterval(beat); beat = null; }
+        if (wmEl && wmEl.parentNode) wmEl.parentNode.removeChild(wmEl);
+        var ov = document.getElementById("qz-guard");
+        if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+        document.body.classList.add("qz-locked");
+        mount.innerHTML = '' +
+          '<div class="open-card qz-lock">' +
+            '<div class="qz-guard-ic">' + ICON.clock + '</div>' +
+            '<h1>الامتحان اتقفل</h1>' +
+            '<p>خرجت من صفحة الامتحان أكتر من المسموح، فالإمتحان اتقفل ومش هينفع تكمّل.</p>' +
+            '<p class="qz-guard-note">كلّم م. عبدالناصر حنفي عشان يفتحه لك تاني.</p>' +
+            '<button type="button" class="btn btn-line" id="qz-lock-retry">جرّب تفتح تاني</button>' +
+            '<p class="qz-hint" id="qz-lock-hint"></p>' +
+          "</div>";
+        var retry = document.getElementById("qz-lock-retry");
+        retry.addEventListener("click", function () {
+          retry.disabled = true;
+          window.REMOTE.examStart(targetId, resName, resGroup, (session() || {}).code || "").then(function (r) {
+            if (r && r.ok && r.attempt) { location.reload(); return; }
+            retry.disabled = false;
+            var h = document.getElementById("qz-lock-hint");
+            if (h) { h.textContent = "لسه مقفول. استنى المدرس يفتحه."; h.classList.add("show"); }
+          }).catch(function () {
+            retry.disabled = false;
+            var h = document.getElementById("qz-lock-hint");
+            if (h) { h.textContent = "مش عارفين نتأكد. جرّب تاني بعد شوية."; h.classList.add("show"); }
+          });
+        });
+      }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) leave("hidden");
+      });
+      window.addEventListener("pagehide", function () { leave("pagehide"); });
+      window.addEventListener("blur", function () { /* لا يحتسب الخروج من غير إخفاء الصفحة */ });
+      document.addEventListener("fullscreenchange", function () {
+        if (document.fullscreenElement) { wasFs = true; return; }
+        if (wasFs && !submitted && !lockedScreen) leave("fullscreen");
+        wasFs = false;
+      });
+    }
+
     function pushSave(force) {
       if (PREVIEW || !attempt || submitted || kind !== "exam" || !window.REMOTE.examSave) return;
       var t = Date.now();
@@ -585,6 +733,7 @@
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       window.REMOTE.examSave(attempt, answers, essays).then(function (r) {
         if (!r) return;
+        if (r.reason === "locked") { if (lockHook) lockHook(); return; }
         if (r.reason === "expired" || r.reason === "done") {
           if (r.result) { submitted = true; if (tick) { clearInterval(tick); tick = null; } renderResult(r.result, true); }
           return;
