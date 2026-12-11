@@ -1387,6 +1387,10 @@
       }
       toast("اتحفظ الامتحان");
       if (EM.data) EM.data.id = r.id;
+      /* امتحان جديد: خانة «تجريبي» ملهاش زرار لوحدها قبل أول حفظ، فبنحفظها بعد الحفظ */
+      if (!d.id && $("#ex-test") && $("#ex-test").checked && window.REMOTE.adminExamSetTest) {
+        window.REMOTE.adminExamSetTest(DB.pw, r.id, true).catch(function () {});
+      }
       emMarkSaved();
       if (!keep) {
         /* بنسيب المحرر لحظة عشان يبان «اتحفظ ✓» في الشريط، وبعدها يقفل زي الأول */

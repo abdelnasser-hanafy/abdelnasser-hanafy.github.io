@@ -428,7 +428,17 @@
           var why = rv && rv.reason === "off" ? "المعلّم قافل عرض الإجابات الصح."
             : rv && rv.reason === "waiting" ? "المراجعة بتفتح بعد ما الامتحان يقفل."
             : "المراجعة مش متاحة دلوقتي.";
-          msgBox("المراجعة مش متاحة", why);
+          /* الطالب اللي بيرجع للصفحة بعد ما سلّم لازم يشوف درجته، مش شاشة فاضية */
+          var hasScore = last.score !== null && last.score !== undefined;
+          mount.innerHTML = '<div class="panel open-msg">' +
+            '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+            "<h2>المراجعة مش متاحة</h2><p>" + esc(why) + "</p>" +
+            (hasScore
+              ? '<div class="res-stats"><div class="stat ok"><b dir="ltr">' + last.score + " / " + (last.total || 0) +
+                '</b><span>درجتك المسجلة</span></div></div>' +
+                '<p class="muted">إنت سلّمت الامتحان ده بالفعل، والدرجة دي محفوظة عند المعلّم.</p>'
+              : "") +
+            '<div class="open-msg-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a></div></div>';
           return;
         }
         var wrong = rv.review || [];
