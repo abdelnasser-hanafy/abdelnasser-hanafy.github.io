@@ -447,7 +447,7 @@
                   '<p class="wa">سؤال مقالي · الدرجة النهائية ' + (q.points || 0) + ' · راجع تصحيح المعلّم في نتيجتك.</p></div>';
               }
               return '<div class="wrong-item"><p class="wq">' + (i + 1) + ". " + esc(q.q) + '</p>' +
-                (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="" style="max-width:100%;border-radius:8px;margin:6px 0">' : "") +
+                (q.image ? '<figure class="qz-fig"><img src="' + esc(q.image) + '" alt="شكل السؤال" loading="lazy"></figure>' : "") +
                 '<p class="wa">إجابتك: <b class="tag-bad">' + esc(mineText) + '</b></p>' +
                 '<p class="wa">الصح: <b class="tag-ok">' + esc((q.options || [])[q.correct] || "—") + '</b></p>' +
                 (q.why ? '<p class="wa muted">' + esc(q.why) + '</p>' : "") +
@@ -1261,6 +1261,27 @@
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
   }
+  /* ---------- تكبير صورة السؤال ---------- */
+  function zoomPic(url) {
+    var o = document.getElementById("img-zoom");
+    if (!o || !url) { if (url) window.open(url, "_blank"); return; }
+    o.querySelector("img").src = url;
+    o.hidden = false;
+    document.documentElement.style.overflow = "hidden";
+  }
+  function zoomClose() {
+    var o = document.getElementById("img-zoom");
+    if (!o || o.hidden) return;
+    o.hidden = true;
+    o.querySelector("img").src = "";
+    document.documentElement.style.overflow = "";
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#img-zoom")) { zoomClose(); return; }
+    var im = e.target.closest(".qz-fig img, .qimg");
+    if (im && im.getAttribute("src")) { zoomPic(im.getAttribute("src")); }
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") zoomClose(); });
 })();
 
 /* علامة إن السكربت الأساسي اشتغل (بيستخدمها guard.js للرجوع التلقائي) */
