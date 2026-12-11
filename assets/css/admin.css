@@ -760,3 +760,12 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .sh-pct.ok { background: #e7f6ee; color: #1b8a5a; }
 .sh-pct.mid { background: #fdf3dd; color: #7a5418; }
 .sh-pct.bad { background: #fbeaea; color: #b3312f; }
+
+/* ---------- بار الرجوع لنسخة سابقة ---------- */
+.rb-bar { position: fixed; inset-inline: 10px; bottom: 10px; z-index: 10000; background: #2a1d05; color: #ffe9b8;
+  border-radius: 14px; padding: 11px 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: 12.5px; line-height: 1.8; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.rb-bar span { flex: 1 1 180px; }
+.rb-bar button { border: 0; border-radius: 10px; padding: 7px 12px; font-family: inherit; font-size: 12.5px; cursor: pointer; }
+#rb-retry { background: #E8A33D; color: #23180a; font-weight: 700; }
+#rb-ok { background: rgba(255,255,255,.14); color: #ffe9b8; }
