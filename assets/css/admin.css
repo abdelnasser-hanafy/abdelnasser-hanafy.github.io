@@ -695,3 +695,9 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .rp-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .em-pdf { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rp-cell-act { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* لوحة النسخة الاحتياطية */
+#backup-panel { margin-bottom: 16px; }
+#backup-panel h3 { margin: 0 0 8px; font-size: 15px; color: #0d2340; }
+#backup-panel .em-head-actions { margin: 10px 0 8px; }
+#bk-msg { min-height: 18px; color: #1b8a5a; font-weight: 700; }
