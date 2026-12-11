@@ -1202,13 +1202,18 @@
     var qs = (EM.data && EM.data.questions) || [];
     var valid = qs.filter(function (q) { return (q.q || "").trim().length > 3; });
     if (!valid.length) { toast("مفيش أسئلة تتحفظ"); return; }
-    var done = 0;
+    var added = 0, dup = 0, failed = 0;
     valid.reduce(function (p, q) {
       return p.then(function () {
-        return window.REMOTE.adminBankSave(DB.pw, q).then(function () { done++; }).catch(function () {});
+        return window.REMOTE.adminBankSave(DB.pw, q).then(function (r) {
+          if (r && r.ok && r.dup) dup++; else if (r && r.ok) added++; else failed++;
+        }).catch(function () { failed++; });
       });
     }, Promise.resolve()).then(function () {
-      toast("اتحفظ " + done + " سؤال في البنك");
+      var msg = added ? "اتضاف " + added + " سؤال" : "مفيش أسئلة جديدة تتضاف";
+      if (dup) msg += " · " + dup + " كانوا في البنك أصلاً";
+      if (failed) msg += " · " + failed + " مش عارفين نحفظهم";
+      toast(msg);
       var box = $("#ex-bank");
       if (box) { box.hidden = true; toggleBank(); }
     });
