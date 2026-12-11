@@ -10,7 +10,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261213b">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261213c">
 </head>
 <body data-page="admin">
 
@@ -212,6 +212,15 @@
     <section class="tab" id="tab-settings" hidden>
       <div class="tab-head"><div><h2>الإعدادات</h2>
         <p class="tab-sub">اسم المادة والصف، وكلمة سر اللوحة.</p></div></div>
+      <div class="panel" id="backup-panel">
+        <h3>النسخة الاحتياطية</h3>
+        <p class="em-hint">بتنزّل ملف واحد مفتوح (JSON) فيه الأبواب والدروس والامتحانات والأسئلة والطلاب والنتايج. احفظه على جهازك أو تليجرام، ومن نفس الشاشة تقدر ترجّعه.</p>
+        <div class="em-head-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="bk-download">تحميل نسخة احتياطية</button>
+          <label class="btn btn-line btn-sm" for="bk-file">استعادة من ملف<input type="file" id="bk-file" accept=".json,application/json" hidden></label>
+        </div>
+        <p class="em-hint" id="bk-msg"></p>
+      </div>
       <div class="data-grid">
         <form class="panel" id="meta-form">
           <h3>بيانات المنصة</h3>
@@ -273,13 +282,13 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261213a"></script>
+<script src="assets/js/remote.js?v=20261213b"></script>
 <script src="assets/js/pw.js?v=20261211a"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
 <script src="assets/js/qr.js?v=20261212c"></script>
 <script src="assets/js/poster.js?v=20261212e"></script>
-<script src="assets/js/admin.js?v=20261213b"></script>
+<script src="assets/js/admin.js?v=20261213c"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
 </body>
