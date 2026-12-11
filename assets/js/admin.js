@@ -1164,7 +1164,8 @@
         q: q.q, image: q.image || "", type: t, points: Math.max(1, q.points || 1),
         options: t === "essay" ? [] : (t === "tf" ? ["صح", "خطأ"] : q.options),
         correct: t === "essay" ? -1 : (t === "tf" ? (q.correct === 1 ? 1 : 0) : Number(q.correct) || 0),
-        why: q.why || ""
+        why: q.why || "",
+        media: q.media || {}, why_media: q.why_media || {}
       };
     });
     if (!qs.length) { hint.textContent = "لازم سؤال واحد على الأقل."; hint.classList.add("show"); return Promise.resolve(null); }
