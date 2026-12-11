@@ -153,7 +153,7 @@
     });
 
     /* الميعاد */
-    var when = dateText ? "الميعاد: " + dateText : "الميعاد: هيعلن قريبًا";
+    var when = dateText ? "الميعاد: " + dateText : "الميعاد: هيتعلن قريبًا";
     var bandY = 562, bandH = 76, bandW = 850, bandX = (W - bandW) / 2;
     rr(ctx, bandX, bandY, bandW, bandH, 20);
     ctx.fillStyle = "rgba(232,163,61,.14)"; ctx.fill();
