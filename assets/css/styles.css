@@ -1113,3 +1113,14 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
   border: 1px solid #DCE5EF; border-radius: 12px; background: #F7FAFE; color: #1D5FA8;
   font-weight: 700; font-size: 13.5px; text-decoration: none; }
 .qz-media-link:hover { background: #EDF4FD; }
+
+/* كارت الفيديو (قبل التشغيل) */
+.qz-vcard { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0;
+  border-radius: 14px; overflow: hidden; cursor: pointer; background: #0F2B4C; }
+.qz-vthumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .92; }
+.qz-vcard::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,43,76,.15), rgba(15,43,76,.55)); }
+.qz-vplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2;
+  width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.95); color: #0F2B4C;
+  display: grid; place-items: center; font-size: 20px; padding-inline-start: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.qz-vlabel { position: absolute; z-index: 2; right: 12px; bottom: 10px; left: 12px; text-align: right;
+  color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
