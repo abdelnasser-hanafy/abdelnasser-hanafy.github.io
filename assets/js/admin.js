@@ -597,7 +597,7 @@
           '<span class="al-txt">' + l.txt + "</span>" +
           '<span class="al-time">' + fmtWhen(x.at) + "</span>" +
           '<button type="button" class="al-del" data-al="del" data-att="' + esc(x.id || "") + '" data-kind="' + esc(x.kind || "") +
-            '" data-at="' + esc(x.at || "") + '" title="مسح الإشعار" aria-label="مسح الإشعار">×</button></div>";
+            '" data-at="' + esc(x.at || "") + '" title="مسح الإشعار" aria-label="مسح الإشعار">×</button></div>';
       }).join("") + "</div>";
       Array.prototype.forEach.call(box.querySelectorAll('[data-al="del"]'), function (b) {
         b.addEventListener("click", function () {
