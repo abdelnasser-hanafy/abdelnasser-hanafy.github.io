@@ -910,6 +910,8 @@
       "</div>" +
       '<div class="em-sec"><h5 class="em-sec-h">النشر</h5>' +
         '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان ظاهر للطلبة</span></label>' +
+        '<label class="em-check"><input type="checkbox" id="ex-test"' + (d.test ? " checked" : "") + '><span>امتحان تجريبي (مايتحسبش في النتايج)</span></label>' +
+        '<p class="em-hint">الامتحان التجريبي بيتجرب بيه الطلبة، ونتايجه بتتسجل في تقريره بس ومش بتنزل في «كل النتايج».</p>' +
         '<p class="em-hint">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
       "</div>" +
 
@@ -935,6 +937,13 @@
     paintDurationHint();
     $("#ex-duration").addEventListener("input", paintDurationHint);
     $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
+    if ($("#ex-test")) $("#ex-test").addEventListener("change", function (e) {
+      if (!EM.data || !EM.data.id) return;
+      window.REMOTE.adminExamSetTest(DB.pw, EM.data.id, e.target.checked).then(function () {
+        toast(e.target.checked ? "الامتحان بقى تجريبي · نتايجه مش بتتحسب" : "الامتحان بقى عادي");
+        loadExams();
+      }).catch(function () { toast("مقدرناش نحفظ"); });
+    });
     if ($("#exam-pdf")) $("#exam-pdf").addEventListener("click", function () { printExam(false); });
     if ($("#exam-pdf-key")) $("#exam-pdf-key").addEventListener("click", function () { printExam(true); });
     $("#ex-mode").addEventListener("change", function (e) {
@@ -1506,6 +1515,7 @@
                   (x.locked ? '<span class="tag-bad">مقفول</span>' : '<span class="tag-ok">مفتوح</span>') +
                 '</div>' +
                 '<button type="button" class="btn btn-line btn-sm" data-rp="unlock" data-att="' + esc(x.id) + '" data-name="' + esc(x.name || "") + '">افتح المحاولة</button>' +
+                '<button type="button" class="btn btn-line btn-sm" data-rp="extra" data-att="' + esc(x.id) + '" data-name="' + esc(x.name || "") + '">+ وقت</button>' +
               '</div>';
             }).join("") + '<p class="rp-note">«افتح المحاولة» بترجّع الطالب يكمل من نفس المحاولة بنفس الوقت اللي فاضل، من غير ما يبدأ من الأول.</p></div>'
           : "") +
@@ -1540,6 +1550,18 @@
           var nmc = trc.getAttribute("data-name") || "";
           var row = rows.filter(function (x) { return (x.name || "") === nmc; })[0];
           if (row) openPrint(resultCardHTML(row, r.title || "امتحان", (EM.data && EM.data.duration) || 0), "جهزنا كارت النتيجة");
+          return;
+        }
+        var eb = e.target.closest("[data-rp='extra']");
+        if (eb) {
+          var v = prompt("تزوّد كام دقيقة لـ «" + (eb.getAttribute("data-name") || "الطالب") + "»؟", "15");
+          if (v === null) return;
+          var mins = parseInt(v, 10);
+          if (!mins || mins <= 0) { toast("اكتب عدد دقايق صحيح"); return; }
+          window.REMOTE.adminAttemptAddTime(DB.pw, eb.getAttribute("data-att"), mins).then(function (r) {
+            toast(r && r.ok ? "اتزودت " + mins + " دقيقة" : "مقدرناش نزوّد الوقت");
+            loadExamReport(id);
+          }).catch(function () { toast("مقدرناش نزوّد الوقت"); });
           return;
         }
         var ub = e.target.closest("[data-rp='unlock']");
@@ -2737,6 +2759,55 @@
   }
 
 })();
+
+  /* ---------- نسخة احتياطية ---------- */
+  (function () {
+    var dl = document.getElementById("bk-download");
+    var fi = document.getElementById("bk-file");
+    var msg = document.getElementById("bk-msg");
+    if (!dl) return;
+    function say(t) { if (msg) msg.textContent = t || ""; }
+    dl.addEventListener("click", function () {
+      dl.disabled = true; say("بنجهّز النسخة…");
+      window.REMOTE.adminBackup(DB.pw).then(function (data) {
+        dl.disabled = false;
+        if (!data || !data.app) { say("مقدرناش نجهّز النسخة"); return; }
+        var txt = JSON.stringify(data, null, 2);
+        var stamp = new Date().toLocaleDateString("ar-EG-u-nu-latn").replace(/\//g, "-");
+        var blob = new Blob([txt], { type: "application/json;charset=utf-8" });
+        var u = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = u; a.setAttribute("download", "نسخة-المنصة-" + stamp + ".json");
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2500);
+        var c = data.counts || {};
+        say("اتنزّلت النسخة · " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة");
+      }).catch(function () { dl.disabled = false; say("مقدرناش نجهّز النسخة"); });
+    });
+    if (fi) fi.addEventListener("change", function () {
+      var f = fi.files && fi.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var data = null;
+        try { data = JSON.parse(rd.result); } catch (e) { data = null; }
+        if (!data || data.app !== "abnh-platform") { say("الملف ده مش نسخة من المنصة"); fi.value = ""; return; }
+        var c = data.counts || {};
+        var m1 = "هستعيد النسخة دي: " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة";
+        var m2 = "البيانات الحالية هتتبدل، وهنحفظ نسخة منها الأول تلقائيًا. تكمل؟";
+        if (!confirm(m1 + "\n\n" + m2)) { fi.value = ""; return; }
+        say("بنستعيد…");
+        window.REMOTE.adminRestore(DB.pw, data).then(function (r) {
+          fi.value = "";
+          if (!r || !r.ok) { say(r && r.reason === "bad_file" ? "الملف مش نسخة من المنصة" : "مقدرناش نستعيد"); return; }
+          var k = r.counts || {};
+          say("تمت الاستعادة · " + (k.exams || 0) + " امتحان · " + (k.questions || 0) + " سؤال · " + (k.students || 0) + " طالب · " + (k.attempts || 0) + " نتيجة");
+          toast("تمت الاستعادة، ونسخة البيانات القديمة محفوظة على السيرفر");
+        }).catch(function () { fi.value = ""; say("مقدرناش نستعيد"); });
+      };
+      rd.readAsText(f);
+    });
+  })();
 
   /* ---------- تحديث المنصة ---------- */
   (function () {
