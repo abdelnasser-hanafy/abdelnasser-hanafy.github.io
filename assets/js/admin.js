@@ -2498,6 +2498,11 @@
     var box = document.getElementById("upd-card");
     if (!box) return;
     var mine = (document.querySelector('meta[name="app-version"]') || {}).content || "";
+    function esc2(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
 
     function busy() {
       var ed = document.querySelector(".em-form");
@@ -2518,8 +2523,8 @@
       var notes = (v.notes || []).slice(0, 2);
       box.innerHTML =
         '<div class="upd-card">' +
-          '<div class="upd-head"><b>تحديث جديد في المنصة</b><span class="upd-ver" dir="ltr">' + esc(v.version || "") + '</span></div>' +
-          '<ul class="upd-notes">' + notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" +
+          '<div class="upd-head"><b>تحديث جديد في المنصة</b><span class="upd-ver" dir="ltr">' + esc2(v.version || "") + '</span></div>' +
+          '<ul class="upd-notes">' + notes.map(function (n) { return "<li>" + esc2(n) + "</li>"; }).join("") + "</ul>" +
           '<div class="upd-actions">' +
             '<button type="button" class="btn btn-primary btn-sm" id="upd-go">حدّث دلوقتي</button>' +
             '<span class="upd-wait" id="upd-wait">هيتحدّث لوحده بعد ' + Math.round(AUTO_SEC / 60) + ' دقيقة لو مدستش.</span>' +
