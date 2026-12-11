@@ -773,3 +773,26 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 /* اختيار المجموعة جنب كشف النتايج */
 .rp-group-pick { border: 1px solid #dbe4ef; background: #fff; border-radius: 10px; padding: 6px 8px; font-family: inherit;
   font-size: 12.5px; color: #2d3f55; max-width: 150px; }
+
+/* ---------- التقرير الأسبوعي ---------- */
+.wr-days{background:#fff;border:1px solid #E1E8F0;border-radius:10px;padding:7px 9px;font-family:inherit;font-size:12.5px;color:#0D2340}
+.wr-sec{margin-top:16px}
+.wr-sec h6{margin:0 0 8px;font-size:13px;color:#40566C;font-weight:800}
+.wr-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #E9EFF6;border-radius:11px;margin-bottom:6px;background:#fff}
+.wr-name{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-width:0}
+.wr-name b{font-size:13px;color:#16202D;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wr-name i{font-size:11px;color:#7A8B9C;font-style:normal}
+.wr-move{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#7A8B9C;flex:0 0 auto}
+.wr-move b{color:#16202D;font-size:12.5px}
+.wr-arrow{color:#B7C4D2}
+.wr-pill{flex:0 0 auto;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 8px;min-width:44px;text-align:center}
+.wr-pill.bad{background:#FDECEC;color:#B4232A}
+.wr-pill.ok{background:#E8F5EC;color:#1F7A45}
+.wr-pill.flat{background:#F1F5F9;color:#5B6B7F}
+.wr-abs{border:1px solid #E9EFF6;border-radius:11px;padding:9px 11px;margin-bottom:7px;background:#fff}
+.wr-abs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:6px}
+.wr-abs-h b{font-size:13px;color:#0D2340}
+.wr-abs-h .muted{font-size:11px}
+.wr-chips{display:flex;flex-wrap:wrap;gap:5px}
+.wr-chip{background:#FDF3DD;color:#7A5418;border-radius:99px;padding:3px 9px;font-size:11.5px}
+.wr-chip i{font-style:normal;color:#9A7534}
