@@ -2809,9 +2809,10 @@
           fi.value = "";
           if (!r || !r.ok) { say(r && r.reason === "bad_file" ? "الملف مش نسخة من المنصة" : "مقدرناش نستعيد"); return; }
           var k = r.counts || {};
-          say("تمت الاستعادة · " + (k.exams || 0) + " امتحان · " + (k.questions || 0) + " سؤال · " + (k.students || 0) + " طالب · " + (k.attempts || 0) + " نتيجة");
-          toast("تمت الاستعادة، ونسخة البيانات القديمة محفوظة على السيرفر");
-        }).catch(function () { fi.value = ""; say("مقدرناش نستعيد"); });
+          var okMsg = "تمت الاستعادة · " + (k.exams || 0) + " امتحان · " + (k.questions || 0) + " سؤال · " + (k.students || 0) + " طالب · " + (k.attempts || 0) + " نتيجة";
+          say(okMsg);
+          try { toast("تمت الاستعادة، ونسخة البيانات القديمة محفوظة على السيرفر"); } catch (e) {}
+        }).catch(function (e) { fi.value = ""; say("مقدرناش نستعيد" + (e && e.message ? " · " + String(e.message).slice(0, 60) : "")); });
       };
       rd.readAsText(f);
     });
