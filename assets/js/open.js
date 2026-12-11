@@ -21,6 +21,42 @@
   if (linkTok && !examId) { kind = "exam"; }
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
+
+  /* ترتيب الأسئلة: لو الامتحان بترتيب عشوائي، كل طالب بيشوف ترتيب مختلف.
+     الإجابات بتتحفظ في مكانها الأصلي (slot) عشان التصحيح والتقارير تفضل مظبوطة. */
+  function orderQuestions(list, aid, shuffle) {
+    list.forEach(function (q, i) { q.slot = i; });
+    if (!shuffle) return list;
+    var key = "abnh.qord." + (aid || "x"), order = null;
+    try { order = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { order = null; }
+    var good = order && order.length === list.length && order.every(function (v) {
+      return typeof v === "number" && v >= 0 && v < list.length;
+    });
+    if (!good) {
+      order = list.map(function (q, i) { return i; });
+      for (var i = order.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = order[i]; order[i] = order[j]; order[j] = t;
+      }
+      try { localStorage.setItem(key, JSON.stringify(order)); } catch (e) {}
+    }
+    return order.map(function (s2) { return list[s2]; });
+  }
+
+  function packAnswers() {
+    var out = questions.map(function () { return null; });
+    questions.forEach(function (q, i) { out[q.slot == null ? i : q.slot] = answers[i]; });
+    return out;
+  }
+
+  function packEssays() {
+    var out = {};
+    questions.forEach(function (q, i) {
+      var v = essays[i];
+      if (v != null && String(v).trim() !== "") out[q.slot == null ? i : q.slot] = v;
+    });
+    return out;
+  }
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
   var wmEl = null, guardBound = false, lockedScreen = false, lockHook = null;
   var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
@@ -160,7 +196,8 @@
       access_mode: r.access_mode || "anyone",
       state: r.state || "open",
       opens_at: r.opens_at || null,
-      closes_at: r.closes_at || null
+      closes_at: r.closes_at || null,
+      random_order: !!r.random_order
     };
     if (cfg.state === "soon") { renderSoon(); return; }
     if (cfg.state === "closed") {
@@ -508,22 +545,25 @@
       attempt = r.attempt;
       resName = name || r.name || (who && who.code) || "";
       resGroup = group || "";
-      questions = r.questions || [];
+      questions = orderQuestions(r.questions || [], r.attempt || attempt, !!cfg.random_order && kind === "exam" && !PREVIEW);
       answers = questions.map(function () { return null; });
       fb = questions.map(function () { return null; });
       essays = {};
       cur = 0;
       if (r.expired && r.result) { startedAt = Date.now(); renderResult(r.result, true); return; }
       if (r.answers && r.answers.length) {
-        answers = questions.map(function (q, i) {
-          var v = r.answers[i];
+        answers = questions.map(function (q) {
+          var v = r.answers[q.slot == null ? 0 : q.slot];
           return (v === null || v === undefined) ? null : Number(v);
         });
       }
       if (r.essays) {
         Object.keys(r.essays).forEach(function (k) {
-          var i = Number(k);
-          if (!isNaN(i) && i >= 0 && i < questions.length) essays[i] = r.essays[k] || "";
+          var s2 = Number(k);
+          if (isNaN(s2)) return;
+          var idx = -1;
+          for (var z = 0; z < questions.length; z++) { if (questions[z].slot === s2) { idx = z; break; } }
+          if (idx >= 0) essays[idx] = r.essays[k] || "";
         });
       }
       if (r.resume) {
@@ -759,7 +799,7 @@
       }
       lastSave = t;
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-      window.REMOTE.examSave(attempt, answers, essays).then(function (r) {
+      window.REMOTE.examSave(attempt, packAnswers(), packEssays()).then(function (r) {
         if (!r) return;
         if (r.reason === "locked") { if (lockHook) lockHook(); return; }
         if (r.reason === "expired" || r.reason === "done") {
@@ -880,7 +920,7 @@
         if (qi < questions.length - 1) setTimeout(function () { if (cur === qi && answers[qi] !== null) { cur++; paint(); } }, 220);
         return;
       }
-      check(attempt, qi, oi).then(function (r) {
+      check(attempt, (questions[qi] && questions[qi].slot != null) ? questions[qi].slot : qi, oi).then(function (r) {
         if (!r || !r.ok) {
           if (cur === qi && qi < questions.length - 1) { cur++; paint(); }
           return;
@@ -999,7 +1039,7 @@
         }).catch(function () {});
       }
     }
-    call(attempt, answers, essays).then(function (r) {
+    call(attempt, packAnswers(), packEssays()).then(function (r) {
       if (!r || !r.ok) {
         if (auto) { retryLater(); return; }
         submitted = false;
