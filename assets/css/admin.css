@@ -769,3 +769,7 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .rb-bar button { border: 0; border-radius: 10px; padding: 7px 12px; font-family: inherit; font-size: 12.5px; cursor: pointer; }
 #rb-retry { background: #E8A33D; color: #23180a; font-weight: 700; }
 #rb-ok { background: rgba(255,255,255,.14); color: #ffe9b8; }
+
+/* اختيار المجموعة جنب كشف النتايج */
+.rp-group-pick { border: 1px solid #dbe4ef; background: #fff; border-radius: 10px; padding: 6px 8px; font-family: inherit;
+  font-size: 12.5px; color: #2d3f55; max-width: 150px; }
