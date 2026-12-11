@@ -2293,7 +2293,8 @@
         loadSupInvites(); loadSupLog();
         var title = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
         var text = supInviteText(r.token, title);
-        var out = document.getElementById("sup-invite-out");
+        var out = document.getElementById("sup-fresh-wrap");
+        if (out) out.innerHTML = "";
         if (out) out.insertAdjacentHTML("afterbegin", '<div class="sup-invite-card" id="sup-fresh">' +
           '<b>الدعوة جاهزة</b><div class="sup-invite-text">' + esc(text).replace(/\n/g, "<br>") + "</div>" +
           '<div class="sup-row-actions" style="margin-top:8px">' +
