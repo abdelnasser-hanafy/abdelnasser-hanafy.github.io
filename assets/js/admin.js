@@ -2491,3 +2491,67 @@
   }
 
 })();
+
+  /* ---------- تحديث المنصة ---------- */
+  (function () {
+    var AUTO_SEC = 180;
+    var box = document.getElementById("upd-card");
+    if (!box) return;
+    var mine = (document.querySelector('meta[name="app-version"]') || {}).content || "";
+
+    function busy() {
+      var ed = document.querySelector(".em-form");
+      var editing = ed && ed.offsetParent !== null;
+      var a = document.activeElement;
+      var typing = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+      return !!(editing || typing);
+    }
+
+    function apply(v) {
+      try { localStorage.setItem("abnh.upd.prev", mine); localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
+      location.reload();
+    }
+
+    function show(v) {
+      box.hidden = false;
+      var left = AUTO_SEC;
+      var notes = (v.notes || []).slice(0, 2);
+      box.innerHTML =
+        '<div class="upd-card">' +
+          '<div class="upd-head"><b>تحديث جديد في المنصة</b><span class="upd-ver" dir="ltr">' + esc(v.version || "") + '</span></div>' +
+          '<ul class="upd-notes">' + notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" +
+          '<div class="upd-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="upd-go">حدّث دلوقتي</button>' +
+            '<span class="upd-wait" id="upd-wait">هيتحدّث لوحده بعد ' + Math.round(AUTO_SEC / 60) + ' دقيقة لو مدستش.</span>' +
+          "</div>" +
+        "</div>";
+      document.getElementById("upd-go").addEventListener("click", function () { apply(v); });
+      var t = setInterval(function () {
+        if (busy()) {
+          left = AUTO_SEC;
+          var w = document.getElementById("upd-wait");
+          if (w) w.textContent = "هيتحدّث أول ما تخلص اللي في إيدك.";
+          return;
+        }
+        left -= 5;
+        var w2 = document.getElementById("upd-wait");
+        if (left <= 0) { clearInterval(t); apply(v); return; }
+        if (w2) w2.textContent = "هيتحدّث لوحده بعد " + Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) + " لو مدستش.";
+      }, 5000);
+    }
+
+    function check() {
+      fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) {
+          if (!v || !v.version || !mine || v.version === mine) { box.hidden = true; return; }
+          var applied = "";
+          try { applied = localStorage.getItem("abnh.upd.applied") || ""; } catch (e) {}
+          if (applied === v.version) { box.hidden = true; return; }
+          show(v);
+        })
+        .catch(function () { box.hidden = true; });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
+    else setTimeout(check, 800);
+  })();
