@@ -1136,3 +1136,50 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
 
 /* صفحة الامتحان: مفيش زرار تبديل عرض يغطي أزرار الطالب */
 body[data-page="open"] .view-box { display: none !important; }
+
+
+/* ---------- حماية الطالب ---------- */
+.qz, .qz-stage, .qz-top, .qz-dots, .qz-actions { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.qz-wm {
+  position: fixed; inset: -20%; z-index: 40; pointer-events: none; overflow: hidden;
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  gap: 40px 70px; opacity: .07; transform: rotate(-22deg);
+  font-size: 14px; font-weight: 700; color: #0b1c33; letter-spacing: 0;
+}
+.qz-wm span { white-space: nowrap; }
+body.qz-locked { background: #f4f6fb; }
+.qz-guard {
+  position: fixed; inset: 0; z-index: 120; background: rgba(8, 18, 34, .82);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.qz-guard-card, .qz-lock {
+  background: #fff; border-radius: 20px; padding: 26px 22px; max-width: 430px; width: 100%;
+  text-align: center; box-shadow: 0 24px 60px rgba(6, 16, 34, .35);
+}
+.qz-guard-ic {
+  width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #fdf3dd; color: #b8860b; font-size: 24px;
+}
+.qz-guard-card h2, .qz-lock h1 { font-size: 20px; margin: 0 0 10px; color: #0b1c33; }
+.qz-guard-card p, .qz-lock p { font-size: 15px; line-height: 1.75; color: #43536b; margin: 0 0 10px; }
+.qz-guard-note { font-size: 13.5px !important; color: #7a8798 !important; }
+.qz-guard-card .btn, .qz-lock .btn { margin-top: 12px; width: 100%; }
+.qz-lock { margin: 8vh auto 0; }
+@media print {
+  body * { visibility: hidden !important; }
+  body::before {
+    content: "الامتحان مش بيتطبع · صفحة محمية";
+    visibility: visible; position: fixed; inset: 0; display: flex;
+    align-items: center; justify-content: center; font-size: 22px; color: #0b1c33;
+  }
+}
+
+.ready-warn {
+  margin: 14px 0 18px; padding: 14px 16px; border-radius: 14px;
+  background: #fff8e8; border: 1px solid #f0dca6; color: #6b5312;
+}
+.ready-warn b { display: block; font-size: 14.5px; margin-bottom: 8px; color: #5a4408; }
+.ready-warn ul { margin: 0; padding-inline-start: 18px; }
+.ready-warn li { font-size: 13.5px; line-height: 1.85; }
