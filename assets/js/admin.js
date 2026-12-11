@@ -2902,6 +2902,21 @@
 
     function pw() { return (window.__abnhPw ? window.__abnhPw() : "") || (DB && DB.pw) || ""; }
 
+    function esc2(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function whenTxt(v) {
+      if (!v) return "";
+      try {
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return "";
+        var p2 = function (n) { return ("0" + n).slice(-2); };
+        return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+      } catch (e) { return ""; }
+    }
+
     function shortLeft(sec) {
       sec = Math.max(0, Number(sec) || 0);
       var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
@@ -2926,7 +2941,7 @@
       firstBox.innerHTML =
         '<div class="lv-first">' +
           '<div class="lv-first-h"><span class="lv-dot"></span><b>أول طالب سلّم</b>' +
-            '<span class="lv-time" dir="ltr">' + fmtWhen(f.at) + "</span></div>" +
+            '<span class="lv-time" dir="ltr">' + whenTxt(f.at) + "</span></div>" +
           '<p class="lv-first-p"><b>' + esc(f.name || "—") + "</b>" + (f.group ? " · " + esc(f.group) : "") +
             ' · درجة <b dir="ltr">' + (f.score == null ? "—" : f.score) + " / " + (f.total == null ? "—" : f.total) + "</b>" +
             ' · خلّص في <b dir="ltr">' + shortLeft(f.seconds || 0) + "</b></p>" +
@@ -3003,7 +3018,7 @@
       if (!p) { busy = false; return; }
       window.REMOTE.adminLiveMonitor(p, curExam || null).then(function (d) {
         busy = false;
-        paint(d);
+        try { paint(d); } catch (e) { try { console.error("LIVEFAIL", e && e.message); } catch (x) {} }
         if (atEl) atEl.textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG-u-nu-latn");
         if (!quiet) toast("اتحدّث");
       }).catch(function () {
