@@ -10,12 +10,15 @@
   var params = new URLSearchParams(location.search);
   var lessonId = params.get("l") || params.get("lesson") || "";
   var examId = params.get("e") || params.get("exam") || "";
+  var linkTok = params.get("t") || params.get("tok") || "";
   var kind = examId ? "exam" : "";
   var previewTok = params.get("pv") || "";
   var PREVIEW = !!previewTok;
   /* لينكات امتحان الدرس القديمة (open.html?l=…) مابقيتش تفتح امتحان */
   var legacyLessonLink = !examId && !!lessonId;
   var targetId = examId;
+  /* لينك بكود ثابت: بنجيب الامتحان من الكود قبل أي حاجة */
+  if (linkTok && !examId) { kind = "exam"; }
 
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var startedAt = 0, tick = null, submitted = false, resName = "", resGroup = "", endsAt = 0;
@@ -102,9 +105,18 @@
 
   mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
 
-  var ready = PREVIEW
-    ? window.REMOTE.previewGet(targetId, previewTok)
-    : (kind === "exam" ? window.REMOTE.examGet(targetId) : window.REMOTE.openExamGet(targetId));
+  var ready;
+  if (linkTok && !examId) {
+    ready = window.REMOTE.examByToken(linkTok).then(function (rid) {
+      if (!rid) return { ok: false, reason: "missing" };
+      examId = rid; targetId = rid; kind = "exam";
+      return window.REMOTE.examGet(rid);
+    });
+  } else {
+    ready = PREVIEW
+      ? window.REMOTE.previewGet(targetId, previewTok)
+      : (kind === "exam" ? window.REMOTE.examGet(targetId) : window.REMOTE.openExamGet(targetId));
+  }
 
   ready.then(function (r) {
     if (!r || !r.ok) {
