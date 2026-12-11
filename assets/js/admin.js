@@ -449,10 +449,20 @@
     else if (t === "essay") { q.options = []; q.correct = -1; }
     else { q.options = ["", "", "", ""]; q.correct = 0; }
   }
-  var MEDIA_KINDS = [["", "بدون مرفق"], ["image", "صورة"], ["doc", "مستند"], ["video", "فيديو"]];
+  var MEDIA_KINDS = [["", "بدون"], ["image", "صورة"]];
+  /* أي مرفق قديم من نوع مستند أو فيديو بيتشال من السؤال نفسه، مش بيتخفي بس */
+  function cleanMedia(q) {
+    ["media", "why_media"].forEach(function (k) {
+      var m = q[k];
+      if (!m || typeof m !== "object") { q[k] = {}; return; }
+      if (m.kind && m.kind !== "image") { q[k] = {}; return; }
+      if (m.kind === "image" && !m.url) { q[k] = {}; }
+    });
+    return q;
+  }
   function mediaRowHTML(q, key, label, hint) {
     var m = q[key] || {};
-    var kind = m.kind || "";
+    var kind = m.kind === "image" ? "image" : "";
     var url = m.url || "";
     var isImg = kind === "image" && url;
     var field = isImg
@@ -460,9 +470,9 @@
         '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>' +
           "تغيير الصورة</label>" +
         '<button type="button" class="ic danger" data-f="m-clear" data-m="' + key + '" title="شيل الصورة">✕</button>'
-      : '<input type="url" dir="ltr" data-f="m-url" data-m="' + key + '" value="' + esc(url) +
-        '" placeholder="الصق اللينك هنا (يوتيوب / درايف / أي لينك)">' +
-        (kind === "image" ? '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>ارفع صورة من جهازك</label>' : "");
+      : (kind === "image"
+          ? '<label class="btn btn-line btn-sm q-media-pick"><input type="file" accept="image/*" data-f="m-img" data-m="' + key + '" hidden>ارفع صورة من جهازك</label>'
+          : "");
     return '<div class="q-media">' +
       '<span class="q-media-lbl">' + label + "</span>" +
       '<select data-f="m-kind" data-m="' + key + '" aria-label="' + label + '">' +
@@ -867,6 +877,7 @@
     var box = $("#ex-q-list");
     if (!box) return;
     var qs = EM.data.questions;
+    qs.forEach(cleanMedia);
     box.innerHTML = '<div class="q-missing" id="ex-q-missing"></div>' +
       qs.map(function (q, qi) { return questionCardHTML(q, qi, "ex"); }).join("") +
       '<p class="q-type-hint">كل سؤال تختار نوعه: اختيار من متعدد، صح أو خطأ، أو مقالي. المقالي بيتصحح من تاب «التصحيح».</p>';
@@ -908,15 +919,13 @@
         renderExamQuestions();
         return;
       }
-      if (e.target.getAttribute("data-f") === "m-kind" || e.target.getAttribute("data-f") === "m-url") {
+      if (e.target.getAttribute("data-f") === "m-kind") {
         var row = e.target.closest(".q-media");
         var key = e.target.getAttribute("data-m");
         if (row && key) {
           var kindV = row.querySelector('[data-f="m-kind"]').value;
-          var urlV = (row.querySelector('[data-f="m-url"]').value || "").trim();
-          if (!urlV && kindV) { urlV = ""; }
-          q[key] = (kindV && urlV) ? { kind: kindV, url: urlV, name: "" } : {};
-          if (e.target.getAttribute("data-f") === "m-kind") renderExamQuestions();
+          if (kindV !== "image") { q[key] = {}; renderExamQuestions(); return; }
+          if (!(q[key] && q[key].url)) { q[key] = {}; renderExamQuestions(); return; }
         }
         return;
       }
