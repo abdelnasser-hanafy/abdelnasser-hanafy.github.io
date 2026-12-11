@@ -947,6 +947,16 @@
         '<p class="em-hint">الامتحان الجديد بيبدأ مخفي. علّم الخانة دي لما تخلص أسئلته وتكون جاهز ينزل للطلبة.</p>' +
       "</div>" +
 
+      '<div class="em-sec"><h5 class="em-sec-h">كلمة استثنائية للامتحان ده</h5>' +
+        '<p class="em-hint">كلمة سرية للامتحان ده لوحده. لو حد كتبها في خانة الاسم بدل اسمه، بيدخل يمتحن عادي، لكن محاولته متتحسبش مع الطلبة ولا في المتوسطات ولا الترتيب ولا الكشوف · بتظهر لك لوحدها في «محاولات استثنائية» في التقرير وفي المتابعة. الكلمة متظهرش للطالب في أي مكان.</p>' +
+        '<div class="exc-row">' +
+          '<code class="exc-word" id="ex-exc-word">••••••</code>' +
+          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-show">إظهار</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-copy">نسخ</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="ex-exc-new">كلمة جديدة</button>' +
+        '</div>' +
+        '<p class="em-hint">كل امتحان ليه كلمته. الكلمة بتتولد لوحدها أول ما تحفظ الامتحان.</p>' +
+      '</div>' +
       '<div class="em-questions"><div class="em-q-head"><h5>الأسئلة</h5><span class="cnt" id="ex-q-count" dir="ltr">' + qs.length + "</span>" +
         '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>' +
         '<div id="ex-q-list"></div>' +
@@ -969,6 +979,42 @@
     paintStudentPicker();
     paintDurationHint();
     $("#ex-duration").addEventListener("input", paintDurationHint);
+    /* ---------- الكلمة الاستثنائية ---------- */
+    (function () {
+      var excWord = d.exc_word || "", excShown = false;
+      function paintExc() {
+        var el = $("#ex-exc-word");
+        if (!el) return;
+        el.textContent = excWord ? (excShown ? excWord : "••••••") : "بتتولد بعد الحفظ";
+      }
+      paintExc();
+      var showBtn = $("#ex-exc-show");
+      if (showBtn) showBtn.addEventListener("click", function () {
+        excShown = !excShown;
+        showBtn.textContent = excShown ? "إخفاء" : "إظهار";
+        paintExc();
+      });
+      var cpBtn = $("#ex-exc-copy");
+      if (cpBtn) cpBtn.addEventListener("click", function () {
+        if (!excWord) { toast("احفظ الامتحان الأول"); return; }
+        if (navigator.clipboard) navigator.clipboard.writeText(excWord).then(function () { toast("الكلمة اتنسخت"); }).catch(function () { toast("مقدرناش ننسخ"); });
+        else toast("الجهاز مش بيدعم النسخ");
+      });
+      var newBtn = $("#ex-exc-new");
+      if (newBtn) newBtn.addEventListener("click", function () {
+        if (!d.id) { toast("احفظ الامتحان الأول، وبعدها تعمل كلمة جديدة"); return; }
+        if (!confirm("تعمل كلمة استثنائية جديدة؟ القديمة مش هتشتغل بعد كده.")) return;
+        newBtn.disabled = true;
+        window.REMOTE.examExceptionRegen(DB.pw, d.id).then(function (res) {
+          newBtn.disabled = false;
+          if (!res || !res.ok) { toast("مش عارف أعمل كلمة جديدة"); return; }
+          excWord = res.word || ""; excShown = true;
+          if (showBtn) showBtn.textContent = "إخفاء";
+          paintExc();
+          toast("الكلمة الاستثنائية اتغيرت");
+        }).catch(function () { newBtn.disabled = false; toast("مش عارف أعمل كلمة جديدة"); });
+      });
+    })();
     $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
     if ($("#ex-test")) $("#ex-test").addEventListener("change", function (e) {
       if (!EM.data || !EM.data.id) return;
@@ -1562,6 +1608,19 @@
           '<div class="rp-stat"><b dir="ltr">' + (r.open || 0) + '</b><span>لسه جوه</span></div>' +
           '<div class="rp-stat gold"><b dir="ltr">' + (r.submitted ? r.avg_pct + "%" : "—") + '</b><span>متوسط الدرجات</span></div>' +
         '</div>' +
+        ((r.exc_count || 0)
+          ? '<div class="rp-exc"><button type="button" class="btn btn-line btn-sm" id="rp-exc-btn">محاولات استثنائية (' + r.exc_count + ')</button>' +
+            '<div class="rp-exc-list" id="rp-exc-list" hidden>' +
+              (r.exc || []).map(function (x) {
+                return '<div class="rp-open-row"><div class="rp-open-main"><b>' + esc(x.name || "محاولة استثنائية") + '</b>' +
+                  '<span>' + esc(x.group || "من غير مجموعة") + '</span></div><div class="rp-open-meta">' +
+                  '<span dir="ltr">' + (x.score == null ? "لسه جوه" : x.score + " / " + (x.total == null ? "—" : x.total)) + '</span>' +
+                  '<span>' + (x.submitted_at ? fmtWhen(x.submitted_at) : "لسه جوه") + '</span>' +
+                  (x.auto ? '<span class="tag-auto">وقت خلص</span>' : '') +
+                  '</div></div>';
+              }).join("") +
+              '<p class="rp-note">المحاولات دي مش داخلة في المتوسطات ولا الترتيب ولا كشوف الـPDF ولا التقرير الأسبوعي.</p></div></div>'
+          : "") +
         (hardest.length
           ? '<div class="rp-hard"><h6>أصعب 3 أسئلة</h6>' + hardest.map(function (q) {
               return '<div class="rp-q"><span class="rp-n">س ' + q.n + '</span>' +
@@ -1604,6 +1663,11 @@
           : '<p class="rp-note">مفيش طالب سلّم لسه.</p>');
       var rf = $("#rp-refresh");
       if (rf) rf.addEventListener("click", function () { loadExamReport(id); });
+      var xb = $("#rp-exc-btn");
+      if (xb) xb.addEventListener("click", function () {
+        var l = $("#rp-exc-list");
+        if (l) l.hidden = !l.hidden;
+      });
       var rpdf = $("#rp-pdf");
       if (rpdf) rpdf.addEventListener("click", function () {
         if (!rows.length) { toast("مفيش نتايج لسه"); return; }
@@ -3253,6 +3317,7 @@
           '<div class="rp-stat gold"><b dir="ltr">' + (c.submitted ? c.avg + "%" : "—") + "</b><span>متوسط اللي سلّم</span></div>" +
           '<div class="rp-stat' + (c.locked ? " bad" : "") + '"><b dir="ltr">' + (c.locked || 0) + "</b><span>محاولات مقفولة</span></div>" +
         "</div>" +
+        (c.exc ? '<p class="lv-sub lv-exc">فيه ' + c.exc + ' محاولة استثنائية شغالة أو خلصت · مش محسوبة مع الطلبة.</p>' : "") +
         '<p class="lv-sub">' + (c.not_started == null ? "امتحان مفتوح من غير كود، فمش معروف مين لسه ما دخلش."
           : "لسه ما دخلوش: " + c.not_started + " طالب") + " · عدد الأسئلة: " + (ex.questions || 0) + "</p>";
       paintFirst(d);
@@ -3270,7 +3335,8 @@
                 : '<span dir="ltr">' + shortLeft(x.left) + " فاضل</span>" +
                   '<span dir="ltr">' + (x.answered || 0) + " / " + (ex.questions || 0) + " سؤال</span>" +
                   (x.locked ? '<span class="tag-bad">مقفول</span>' : "") +
-                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "")) +
+                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "") +
+                  (x.exc ? '<span class="tag-exc">استثنائي</span>' : "")) +
             "</div>" +
             (done ? "" :
               '<button type="button" class="btn btn-line btn-sm" data-lv="unlock" data-att="' + esc2(x.attempt) + '" data-name="' + esc2(x.name || "") + '">افتح المحاولة</button>' +
