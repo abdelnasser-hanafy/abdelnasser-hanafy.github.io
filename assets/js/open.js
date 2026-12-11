@@ -379,7 +379,8 @@
       if (!r || !r.ok) { startFailed(r, name, group); return; }
       if (r.expired && r.result) { startedAt = Date.now(); resName = r.name || name; resGroup = group; renderResult(r.result, true); return; }
       renderReady(r, name, group);
-    }).catch(function () {
+    }).catch(function (e) {
+      try { console.error("STARTFAIL", (e && e.stack) || e); } catch (x) {}
       msgBox("مش عارفين نبدأ", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
     });
   }
@@ -479,7 +480,8 @@
         if (closeMs > startedAt && closeMs < endsAt) endsAt = closeMs;
       }
       renderQuiz();
-    }).catch(function () {
+    }).catch(function (e) {
+      try { console.error("STARTFAIL", (e && e.stack) || e); } catch (x) {}
       msgBox("مش عارفين نبدأ", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
     });
   }
