@@ -238,6 +238,12 @@
   REMOTE.examCheck = function (attempt, index, choice) {
     return rpc("exam_check", { p_attempt: attempt, p_index: index, p_choice: choice }).then(function (r) { return r || {}; });
   };
+  REMOTE.examLeave = function (attempt) {
+    return rpc("exam_leave", { p_attempt: attempt }).then(function (r) { return r || {}; });
+  };
+  REMOTE.adminExamUnlock = function (pw, attempt) {
+    return rpc("admin_exam_unlock", { p_password: pw, p_attempt: attempt });
+  };
   REMOTE.examSave = function (attempt, answers, essays) {
     return rpc("exam_save", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
