@@ -1545,6 +1545,54 @@
     }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; });
   }
 
+  /* ---------- تحميل كل النتايج (تراكمي) ---------- */
+  function exportAllResults() {
+    var btn = $("#exam-all-results");
+    if (btn) { btn.disabled = true; btn.textContent = "بنجهّز…"; }
+    window.REMOTE.adminAllExamResults(DB.pw).then(function (rows) {
+      rows = rows || [];
+      if (btn) { btn.disabled = false; btn.textContent = "تحميل كل النتايج"; }
+      if (!rows.length) { toast("مفيش نتايج متسجلة لسه"); return; }
+      var head = [["الامتحان", "الحالة", "الاسم", "المجموعة", "الكود", "الدرجة", "من", "النسبة %", "وقت التسليم", "تسليم تلقائي"]];
+      var body = rows.map(function (x) {
+        return [String(x.exam || ""), x.archived ? "مؤرشف" : "منشور", String(x.name || ""), String(x.group || ""),
+          String(x.code || ""), x.score == null ? "" : x.score, x.total == null ? "" : x.total,
+          x.pct == null ? "" : x.pct, x.at ? fmtWhen(x.at) : "", x.auto ? "وقت خلص" : ""];
+      });
+      var byExam = {};
+      rows.forEach(function (x) {
+        var k = x.exam + (x.archived ? " (مؤرشف)" : "");
+        if (!byExam[k]) byExam[k] = { n: 0, sum: 0, best: null, worst: null };
+        var o = byExam[k];
+        o.n++;
+        if (x.pct != null) {
+          o.sum += x.pct;
+          if (o.best === null || x.pct > o.best) o.best = x.pct;
+          if (o.worst === null || x.pct < o.worst) o.worst = x.pct;
+        }
+      });
+      var sum = [["الامتحان", "عدد اللي سلّموا", "متوسط النسبة %", "أعلى نسبة %", "أقل نسبة %"]];
+      Object.keys(byExam).forEach(function (k) {
+        var o = byExam[k];
+        sum.push([k, o.n, o.n ? Math.round(o.sum / o.n) : "", o.best == null ? "" : o.best, o.worst == null ? "" : o.worst]);
+      });
+      var stamp = new Date().toLocaleDateString("ar-EG-u-nu-latn").replace(/\//g, "-");
+      var blob = window.XLSXW.build([
+        { name: "ملخص الامتحانات", rows: sum },
+        { name: "كل النتايج", rows: head.concat(body) }
+      ]);
+      window.XLSXW.save("النتايج التراكمية - " + stamp + ".xlsx", blob);
+      toast("اتنزّل ملف النتايج التراكمية (" + rows.length + " نتيجة)");
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "تحميل كل النتايج"; }
+      toast("مقدرناش نجهّز الملف");
+    });
+  }
+
+  if ($("#exam-all-results")) {
+    $("#exam-all-results").addEventListener("click", exportAllResults);
+  }
+
   if ($("#exam-new")) {
     $("#exam-new").addEventListener("click", function () { renderExamEditor(blankExam()); });
     $("#exam-list").addEventListener("click", function (e) {
@@ -1575,13 +1623,9 @@
       } else if (act === "del") {
         var row2 = (EM.list || []).filter(function (x) { return x.id === id; })[0] || {};
         var name = row2.title || "امتحان من غير اسم";
-        if (!confirm("هتحذف «" + name + "» نهائيًا بكل أسئلته. الإجراء ده مش بيرجع. تحذف؟")) return;
-        var keep = false;
-        if (row2.attempts > 0) {
-          keep = !confirm("فيه " + row2.attempts + " نتيجة متسجلة للامتحان ده.\n\nموافق = امسح النتايج مع الامتحان.\nإلغاء = احتفظ بالنتايج في تقاريرك.");
-        }
-        window.REMOTE.adminExamDelete(DB.pw, id, keep).then(function (r) {
-          toast(keep ? "اتحذف من صفحة الطلبة، والنتايج اتحفظت" : "اتحذف الامتحان ونتايجه");
+        if (!confirm("هتحذف «" + name + "» من قايمة الامتحانات.\n\nالامتحان هيتشال من قايمة الطلبة، والنتايج هتفضل محفوظة في الأرشيف.\n\nتحذف؟")) return;
+        window.REMOTE.adminExamDelete(DB.pw, id, true).then(function (r) {
+          toast("الامتحان اتشال من قايمة الطلبة، ونتايجه محفوظة في الأرشيف");
           loadExams();
         }).catch(function () { toast("مقدرناش نحذف"); });
       } else if (act === "qr") {
