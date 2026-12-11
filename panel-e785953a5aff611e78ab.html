@@ -9,7 +9,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261211h">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261212d">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261212s">
 </head>
 <body data-page="admin">
 
@@ -84,6 +84,8 @@
         <div id="announce-list" class="announce-list"></div>
       </div>
     </section>
+
+    <div id="sup-pending" hidden></div>
 
     <section class="tab" id="tab-exams" hidden>
       <div class="tab-head">
@@ -230,6 +232,19 @@
         <p class="form-error" id="asst-change-msg"></p>
         <button class="btn btn-blue btn-block" type="submit">تغيير كود المساعد</button>
       </form>
+      <div class="panel" id="sup-panel">
+        <h3>المشرفون</h3>
+        <p class="tab-sub" style="margin-top:0">المشرف بيدخل من صفحة لوحده (مش من هنا)، وبيشوف امتحان واحد بس: يعدله ويراقبه وينزّل الأكسيل بتاعه. مفيش وصول لأي حاجة تانية في المنصة.</p>
+        <div id="sup-invite-box">
+          <label class="field"><span>الامتحان اللي هيتابع عليه</span>
+            <select id="sup-exam-pick"></select>
+          </label>
+          <button class="btn btn-blue btn-block" type="button" id="sup-invite-btn">دعوة مشرف</button>
+        </div>
+        <div id="sup-invite-out"></div>
+        <div id="sup-list"></div>
+        <div id="sup-log"></div>
+      </div>
       <div class="panel note-panel">
         <h3>الطلاب بعدين</h3>
         <p>كل طالب هيدخل بكود منّك، والكود هو اللي بيربط تقدمه ودرجاته باسمه. الأكواد والنتايج مش متفعّلة في النسخة دي، لكن الشكل محفوظ في ملف المحتوى والنتايج.</p>
@@ -251,12 +266,12 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261212e"></script>
+<script src="assets/js/remote.js?v=20261212s"></script>
 <script src="assets/js/pw.js?v=20261211a"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
 <script src="assets/js/qr.js?v=20261212c"></script>
-<script src="assets/js/admin.js?v=20261212f"></script>
+<script src="assets/js/admin.js?v=20261212s"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 </body>
 </html>
