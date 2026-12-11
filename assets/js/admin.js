@@ -184,7 +184,7 @@
     b.addEventListener("click", function () {
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["content", "exams", "alerts", "grade", "students", "data", "settings", "assistant"].forEach(function (t) {
+      ["content", "exams", "live", "alerts", "grade", "students", "data", "settings", "assistant"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
@@ -193,6 +193,8 @@
         loadGroups();
       }
       if (b.getAttribute("data-tab") === "exams") loadExams();
+      if (b.getAttribute("data-tab") === "live" && window.__liveStart) window.__liveStart();
+      else if (window.__liveStop) window.__liveStop();
       if (b.getAttribute("data-tab") === "alerts") loadAlerts();
       if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
       if (b.getAttribute("data-tab") === "grade") loadGrading();
@@ -861,7 +863,7 @@
 
   function blankExam() {
     return { id: "", title: autoExamTitle(), note: "", lesson_id: "", access_mode: "anyone", ask_name: true,
-      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: false, max_attempts: 0, questions: [], students: [] };
+      duration: 15, opens_at: "", closes_at: "", show_feedback: true, active: false, max_attempts: 0, random_order: false, questions: [], students: [] };
   }
 
   var ORD = ["الأول", "التاني", "التالت", "الرابع", "الخامس", "السادس", "السابع", "التامن", "التاسع", "العاشر",
@@ -907,6 +909,8 @@
         '<div id="ex-student-list" class="em-student-list"></div>' +
       "</div>" +
         '<label class="em-check"><input type="checkbox" id="ex-feedback"' + (d.show_feedback ? " checked" : "") + '><span>يورّي الإجابة الصح بعد التسليم</span></label>' +
+        '<label class="em-check"><input type="checkbox" id="ex-random"' + (d.random_order ? " checked" : "") + '><span>ترتيب الأسئلة عشوائي لكل طالب</span></label>' +
+        '<p class="em-hint">كل طالب بيشوف الأسئلة بترتيب مختلف عن اللي جنبه، والتصحيح بيمشي على ترتيب كل طالب لوحده.</p>' +
       "</div>" +
       '<div class="em-sec"><h5 class="em-sec-h">النشر</h5>' +
         '<label class="em-check"><input type="checkbox" id="ex-active"' + (d.active ? " checked" : "") + '><span>الامتحان ظاهر للطلبة</span></label>' +
@@ -1173,6 +1177,7 @@
       opens_at: $("#ex-opens").value || "", closes_at: $("#ex-closes").value || "",
       show_feedback: $("#ex-feedback").checked, active: $("#ex-active").checked,
       max_attempts: Number(($("#ex-max") || {}).value || 0) || 0,
+      random_order: !!($("#ex-random") || {}).checked,
       position: d.position || 0,
       students: $("#ex-mode").value === "selected" ? (d.students || []) : [],
       questions: qs
@@ -2883,4 +2888,166 @@
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
     else setTimeout(check, 800);
+    /* ---------- متابعة الامتحان لايف ---------- */
+  (function () {
+    var pane = document.getElementById("tab-live");
+    if (!pane) return;
+    var sel = document.getElementById("live-exam");
+    var stats = document.getElementById("live-stats");
+    var rowsBox = document.getElementById("live-rows");
+    var firstBox = document.getElementById("live-first");
+    var atEl = document.getElementById("live-at");
+    var curExam = "", timer = null, busy = false, seenFirst = "";
+
+    function pw() { return (window.__abnhPw ? window.__abnhPw() : "") || (DB && DB.pw) || ""; }
+
+    function shortLeft(sec) {
+      sec = Math.max(0, Number(sec) || 0);
+      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      var p = function (n) { return ("0" + n).slice(-2); };
+      return (h > 0 ? h + ":" + p(m) : m) + ":" + p(s);
+    }
+
+    function groupText(d) {
+      var c = d.counts || {}, ex = d.exam || {};
+      var link = ex.token ? ("https://abdelnasser-hanafy.github.io/open.html?t=" + ex.token) : "https://abdelnasser-hanafy.github.io/";
+      return "امتحان «" + (ex.title || "") + "» شغال دلوقتي ✅\n" +
+        "دخل " + (c.attempts || 0) + " طالب، و" + (c.submitted || 0) + " سلّموا لحد دلوقتي.\n" +
+        "اللي لسه بيمتحن يكمّل براحته، ووقته محسوب من ساعة ما بدأ.\n" +
+        "لينك الامتحان: " + link;
+    }
+
+    function paintFirst(d) {
+      var f = d.first;
+      if (!f) { firstBox.innerHTML = ""; return; }
+      var key = f.attempt + "|" + f.at;
+      var txt = groupText(d);
+      firstBox.innerHTML =
+        '<div class="lv-first">' +
+          '<div class="lv-first-h"><span class="lv-dot"></span><b>أول طالب سلّم</b>' +
+            '<span class="lv-time" dir="ltr">' + fmtWhen(f.at) + "</span></div>" +
+          '<p class="lv-first-p"><b>' + esc(f.name || "—") + "</b>" + (f.group ? " · " + esc(f.group) : "") +
+            ' · درجة <b dir="ltr">' + (f.score == null ? "—" : f.score) + " / " + (f.total == null ? "—" : f.total) + "</b>" +
+            ' · خلّص في <b dir="ltr">' + shortLeft(f.seconds || 0) + "</b></p>" +
+          '<p class="lv-first-sub">التسليمات بتتسجل تمام. تقدر تبعت للمجموعة رسالة جاهزة تقول لهم إن الامتحان شغال:</p>' +
+          '<div class="lv-first-msg" id="lv-msg">' + esc(txt).replace(/\n/g, "<br>") + "</div>" +
+          '<div class="lv-first-act">' +
+            '<button type="button" class="btn btn-line btn-sm" id="lv-copy">انسخ الرسالة</button>' +
+            '<button type="button" class="btn btn-blue btn-sm" id="lv-wa">ابعت على واتساب</button>' +
+          "</div>" +
+        "</div>";
+      var cp = document.getElementById("lv-copy");
+      if (cp) cp.addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("الرسالة اتنسخت"); }).catch(function () { toast("مقدرناش ننسخ"); });
+      });
+      var wa = document.getElementById("lv-wa");
+      if (wa) wa.addEventListener("click", function () { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); });
+      if (seenFirst && seenFirst !== key) toast("أول طالب سلّم: " + (f.name || ""));
+      seenFirst = key;
+    }
+
+    function paint(d) {
+      if (!d || !d.ok) {
+        rowsBox.innerHTML = '<p class="muted">' + (d && d.reason === "no_exam" ? "مفيش امتحانات لسه." : "مقدرناش نجيب المتابعة دلوقتي.") + "</p>";
+        stats.innerHTML = ""; firstBox.innerHTML = ""; return;
+      }
+      var c = d.counts || {}, ex = d.exam || {};
+      curExam = ex.id || "";
+      if (sel && sel.options.length === 0 && (d.exams || []).length) {
+        sel.innerHTML = d.exams.map(function (x) {
+          return '<option value="' + esc(x.id) + '"' + (x.id === ex.id ? " selected" : "") + ">" + esc(x.title) +
+            (x.test ? " (تجريبي)" : "") + (x.active ? "" : " · مخفي") + "</option>";
+        }).join("");
+      } else if (sel && ex.id && sel.value !== ex.id) {
+        sel.value = ex.id;
+      }
+      stats.innerHTML =
+        '<div class="rp-stats">' +
+          '<div class="rp-stat ok"><b dir="ltr">' + (c.in || 0) + "</b><span>جوه الامتحان دلوقتي</span></div>" +
+          '<div class="rp-stat"><b dir="ltr">' + (c.submitted || 0) + "</b><span>سلّموا</span></div>" +
+          '<div class="rp-stat gold"><b dir="ltr">' + (c.submitted ? c.avg + "%" : "—") + "</b><span>متوسط اللي سلّم</span></div>" +
+          '<div class="rp-stat' + (c.locked ? " bad" : "") + '"><b dir="ltr">' + (c.locked || 0) + "</b><span>محاولات مقفولة</span></div>" +
+        "</div>" +
+        '<p class="lv-sub">' + (c.not_started == null ? "امتحان مفتوح من غير كود، فمش معروف مين لسه ما دخلش."
+          : "لسه ما دخلوش: " + c.not_started + " طالب") + " · عدد الأسئلة: " + (ex.questions || 0) + "</p>";
+      paintFirst(d);
+      var rows = d.rows || [];
+      if (!rows.length) { rowsBox.innerHTML = '<p class="muted">محدش دخل الامتحان ده لسه.</p>'; return; }
+      rowsBox.innerHTML = '<div class="lv-head"><h3>مين جوه دلوقتي</h3>' +
+          '<span class="lv-cnt" dir="ltr">' + rows.length + "</span></div>" +
+        rows.map(function (x) {
+          var done = !!x.submitted_at;
+          return '<div class="rp-open-row lv-row">' +
+            '<div class="rp-open-main"><b>' + esc(x.name || "—") + "</b><span>" + esc(x.group || "") + "</span></div>" +
+            '<div class="rp-open-meta">' +
+              (done
+                ? '<span class="tag-ok">سلّم · ' + (x.score == null ? "—" : x.score) + " / " + (x.total == null ? "—" : x.total) + "</span>"
+                : '<span dir="ltr">' + shortLeft(x.left) + " فاضل</span>" +
+                  '<span dir="ltr">' + (x.answered || 0) + " / " + (ex.questions || 0) + " سؤال</span>" +
+                  (x.locked ? '<span class="tag-bad">مقفول</span>' : "") +
+                  (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "")) +
+            "</div>" +
+            (done ? "" :
+              '<button type="button" class="btn btn-line btn-sm" data-lv="unlock" data-att="' + esc(x.attempt) + '" data-name="' + esc(x.name || "") + '">افتح المحاولة</button>' +
+              '<button type="button" class="btn btn-line btn-sm" data-lv="extra" data-att="' + esc(x.attempt) + '" data-name="' + esc(x.name || "") + '">+ وقت</button>') +
+          "</div>";
+        }).join("") +
+        '<p class="rp-note">الوقت والفاضل بيتحدّثوا لوحدهم. الصفحة بتسأل السيرفر كل 20 ثانية.</p>';
+    }
+
+    function load(quiet) {
+      if (busy) return;
+      busy = true;
+      var p = pw();
+      if (!p) { busy = false; return; }
+      window.REMOTE.adminLiveMonitor(p, curExam || null).then(function (d) {
+        busy = false;
+        paint(d);
+        if (atEl) atEl.textContent = "آخر تحديث: " + new Date().toLocaleTimeString("ar-EG-u-nu-latn");
+        if (!quiet) toast("اتحدّث");
+      }).catch(function () {
+        busy = false;
+        if (!quiet) toast("مقدرناش نجيب المتابعة");
+      });
+    }
+
+    if (sel) sel.addEventListener("change", function () { curExam = sel.value; seenFirst = ""; load(true); });
+    var rb = document.getElementById("live-refresh");
+    if (rb) rb.addEventListener("click", function () { load(true); });
+
+    pane.addEventListener("click", function (e) {
+      var eb = e.target.closest("[data-lv='extra']");
+      if (eb) {
+        var v = prompt("تزوّد كام دقيقة لـ «" + (eb.getAttribute("data-name") || "الطالب") + "»؟", "15");
+        if (v === null) return;
+        var mins = parseInt(v, 10);
+        if (!mins || mins <= 0) { toast("اكتب عدد دقايق صحيح"); return; }
+        window.REMOTE.adminAttemptAddTime(pw(), eb.getAttribute("data-att"), mins).then(function (r) {
+          toast(r && r.ok ? "اتزودت " + mins + " دقيقة" : "مقدرناش نزوّد الوقت");
+          load(true);
+        }).catch(function () { toast("مقدرناش نزوّد الوقت"); });
+        return;
+      }
+      var ub = e.target.closest("[data-lv='unlock']");
+      if (ub) {
+        ub.disabled = true;
+        window.REMOTE.adminExamUnlock(pw(), ub.getAttribute("data-att")).then(function (res) {
+          toast(res && res.ok ? "اتفتحت المحاولة" : "مقدرناش نفتحها");
+          load(true);
+        }).catch(function () { ub.disabled = false; toast("مقدرناش نفتحها"); });
+      }
+    });
+
+    window.__liveStart = function () {
+      load(true);
+      if (timer) clearInterval(timer);
+      timer = setInterval(function () {
+        if (document.hidden) return;
+        if (document.getElementById("tab-live").hidden) return;
+        load(true);
+      }, 20000);
+    };
+    window.__liveStop = function () { if (timer) { clearInterval(timer); timer = null; } };
   })();
+
+})();
