@@ -767,10 +767,14 @@
         '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>' +
         '<div id="ex-q-list"></div>' +
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
+        '<div class="ex-bank-wrap"><button type="button" class="btn btn-line btn-sm" id="ex-bank-open">من بنك الأسئلة</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="ex-bank-put">احفظ أسئلة الامتحان في البنك</button></div>' +
+        '<div id="ex-bank" class="ex-bank" hidden></div>' +
       "</div>" +
       '<div class="em-actions"><button type="button" class="btn btn-primary btn-block" id="exam-save">حفظ الامتحان</button>' +
       '<button type="button" class="btn btn-line btn-block" id="exam-try" style="margin-top:8px">تجربة</button>' +
         '<p class="em-hint" id="exam-hint"></p></div>' +
+      (d.id ? '<div class="em-analysis" id="exam-analysis"><p class="muted">بنجهّز التحليل…</p></div>' : "") +
       (d.id ? '<div class="em-report" id="exam-report"><p class="muted">بنجهّز التقرير…</p></div>' : "") +
     "</div>";
 
@@ -788,6 +792,10 @@
       EM.data.questions.push(blankQ());
       renderExamQuestions();
     });
+    var bankOpen = $("#ex-bank-open");
+    if (bankOpen) bankOpen.addEventListener("click", function () { toggleBank(); });
+    var bankPut = $("#ex-bank-put");
+    if (bankPut) bankPut.addEventListener("click", function () { saveExamToBank(); });
     $("#exam-save").addEventListener("click", function () { saveExam(); });
     var tryBtn = $("#exam-try");
     if (tryBtn) tryBtn.addEventListener("click", function () {
@@ -811,7 +819,7 @@
         window.open("open.html?e=" + id + "&pv=" + d.token, "_blank");
       }).catch(function () { toast("مش عارف أفتح التجربة، جرّب تاني"); });
     }
-    if (d.id) loadExamReport(d.id);
+    if (d.id) { loadExamAnalysis(d.id); loadExamReport(d.id); }
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -1013,6 +1021,14 @@
     return window.REMOTE.adminExamSave(DB.pw, payload).then(function (r) {
       btn.disabled = false; btn.textContent = "حفظ الامتحان";
       if (!r || !r.ok) { hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show"); return null; }
+      if (r.blocked === "no_key") {
+        hint.textContent = "اتحفظ، بس الامتحان فضل مخفي: فيه أسئلة من غير إجابة صح (" +
+          (r.missing || []).map(function (n) { return "س " + n; }).join("، ") + "). علّم الإجابة الصح لكل سؤال وبعدها اظهره.";
+        hint.classList.add("show");
+        toast("فيه أسئلة من غير إجابة صح — الامتحان فضل مخفي");
+        loadExams();
+        return r;
+      }
       toast("اتحفظ الامتحان");
       EM.data.id = r.id;
       if (!keep) {
@@ -1025,6 +1041,170 @@
       btn.disabled = false; btn.textContent = "حفظ الامتحان";
       hint.textContent = "مقدرناش نحفظ. جرّب تاني."; hint.classList.add("show");
       return null;
+    });
+  }
+
+  /* ---------- تحليل الأسئلة + اللي ما دخلوش + تصدير Excel ---------- */
+  var AN = { data: null };
+  function loadExamAnalysis(id) {
+    var box = $("#exam-analysis");
+    if (!box) return;
+    window.REMOTE.adminExamAnalysis(DB.pw, id).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = ""; return; }
+      AN.data = r;
+      var qs = r.questions || [];
+      var notIn = r.not_entered || [];
+      var stats = '<div class="rp-stats">' +
+        '<div class="rp-stat"><b dir="ltr">' + (r.attempts || 0) + '</b><span>دخلوا</span></div>' +
+        '<div class="rp-stat ok"><b dir="ltr">' + (r.submitted || 0) + '</b><span>سلّموا</span></div>' +
+        '<div class="rp-stat gold"><b dir="ltr">' + (r.submitted ? r.avg + " / " + (r.total_marks || 0) : "—") + '</b><span>متوسط الدرجة</span></div>' +
+        '<div class="rp-stat bad"><b dir="ltr">' + (notIn.length || (r.access_mode === "anyone" ? "—" : 0)) + '</b><span>ما دخلوش</span></div>' +
+        '</div>';
+      var rows = qs.map(function (q) {
+        var n = q.position;
+        if (q.type === "essay") {
+          return '<div class="an-q"><div class="an-q-head"><span class="an-n">س ' + n + '</span>' +
+            '<p class="an-qtext">' + esc((q.q || "").slice(0, 110)) + '</p><span class="qz-type t-essay">مقالي</span></div>' +
+            '<p class="an-note">اتجاوب عليه: <b dir="ltr">' + (q.answered || 0) + '</b> · بيتصحح يدوي</p></div>';
+        }
+        var ans = q.answered || 0;
+        var pctOk = ans ? Math.round((q.right || 0) * 100 / ans) : 0;
+        var cls = ans === 0 ? "na" : pctOk >= 70 ? "good" : pctOk >= 40 ? "mid" : "bad";
+        var dist = q.dist || {};
+        var chips = (q.options || []).map(function (o, oi) {
+          var c = dist[String(oi)] || 0;
+          return '<span class="an-chip' + (oi === q.correct ? " on" : "") + '">' + esc((o || "").slice(0, 24)) +
+            ' <b dir="ltr">' + c + '</b></span>';
+        }).join("");
+        return '<div class="an-q"><div class="an-q-head"><span class="an-n">س ' + n + '</span>' +
+          '<p class="an-qtext">' + esc((q.q || "").slice(0, 110)) + '</p>' +
+          '<span class="an-pct" dir="ltr">' + pctOk + '%</span></div>' +
+          '<div class="rp-bar"><i class="' + cls + '" style="width:' + pctOk + '%"></i></div>' +
+          '<p class="an-note">صح <b dir="ltr">' + (q.right || 0) + '</b> · غلط <b dir="ltr">' + (q.wrong || 0) +
+            '</b> · سايب <b dir="ltr">' + (q.blank || 0) + '</b></p>' +
+          '<div class="an-chips">' + chips + '</div></div>';
+      }).join("");
+      var notBlock = '';
+      if (r.access_mode === "anyone") {
+        notBlock = '<p class="rp-note">' + esc(r.not_entered_note || "") + '</p>';
+      } else if (notIn.length) {
+        notBlock = '<div class="an-not"><h6>ما دخلوش الامتحان (' + notIn.length + ')</h6><div class="an-not-list">' +
+          notIn.map(function (x) {
+            return '<span class="an-not-row">' + esc(x.name || "من غير اسم") + ' <b dir="ltr">' + esc(x.code || "") + '</b></span>';
+          }).join("") + '</div></div>';
+      } else {
+        notBlock = '<p class="rp-note">كل الطلاب المطلوبين دخلوا الامتحان.</p>';
+      }
+      box.innerHTML = '<div class="an-head"><h5>تحليل الأسئلة</h5>' +
+          '<div class="an-actions"><button type="button" class="btn btn-line btn-sm" id="an-xls">تحميل Excel</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="an-refresh">تحديث</button></div></div>' +
+        stats + notBlock +
+        (qs.length ? '<div class="an-list">' + rows + '</div>' +
+          '<p class="rp-note">الشريط نسبة اللي جاوبوا صح من اللي دخلوا السؤال. الخانة الذهبية هي الإجابة الصح.</p>'
+          : '<p class="rp-note">مفيش أسئلة لسه.</p>');
+      var rf = $("#an-refresh");
+      if (rf) rf.addEventListener("click", function () { loadExamAnalysis(id); });
+      var xl = $("#an-xls");
+      if (xl) xl.addEventListener("click", function () { exportAnalysisExcel(); });
+    }).catch(function () { box.innerHTML = ""; });
+  }
+
+  function exportAnalysisExcel() {
+    var r = AN.data;
+    if (!r || !window.XLSXW) { toast("مقدرناش نجهّز الملف"); return; }
+    var sum = [["الامتحان", r.title || ""], ["دخلوا", r.attempts || 0], ["سلّموا", r.submitted || 0],
+      ["متوسط الدرجة", r.avg || 0], ["الدرجة الكاملة", r.total_marks || 0],
+      ["ما دخلوش", (r.not_entered || []).length], ["تاريخ الملف", new Date().toLocaleString("ar-EG-u-nu-latn")]];
+    var qrows = [["رقم السؤال", "السؤال", "النوع", "الدرجة", "صح", "غلط", "سايب", "نسبة الصح", "الإجابة الصح", "توزيع الاختيارات"]];
+    (r.questions || []).forEach(function (q) {
+      var dist = q.dist || {};
+      var distTxt = (q.options || []).map(function (o, oi) { return o + ": " + (dist[String(oi)] || 0); }).join(" | ");
+      var ans = q.answered || 0;
+      qrows.push([q.position, q.q, q.type === "essay" ? "مقالي" : "اختيار", q.points,
+        q.right === null || q.right === undefined ? "" : q.right,
+        q.wrong === null || q.wrong === undefined ? "" : q.wrong,
+        q.blank === null || q.blank === undefined ? "" : q.blank,
+        q.type === "essay" ? "" : (ans ? Math.round((q.right || 0) * 100 / ans) + "%" : "0%"),
+        q.type === "essay" ? "" : ((q.options || [])[q.correct] || "مش معلَّمة"),
+        distTxt]);
+    });
+    var nrows = [["الاسم", "الكود"]].concat((r.not_entered || []).map(function (x) { return [x.name || "", x.code || ""]; }));
+    var blob = window.XLSXW.build([
+      { name: "الملخص", rows: sum },
+      { name: "الأسئلة", rows: qrows },
+      { name: "ما دخلوش", rows: nrows }
+    ]);
+    var name = (r.title || "امتحان").replace(/[\\/:*?"<>|]+/g, "-");
+    window.XLSXW.save(name + ".xlsx", blob);
+    toast("اتنزّل ملف Excel");
+  }
+
+  /* ---------- بنك الأسئلة ---------- */
+  function toggleBank() {
+    var box = $("#ex-bank");
+    if (!box) return;
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = '<p class="muted">بنجيب البنك…</p>';
+    window.REMOTE.adminBankList(DB.pw).then(function (r) {
+      var items = (r && r.items) || [];
+      if (!items.length) {
+        box.innerHTML = '<div class="bank-head"><b>بنك الأسئلة</b></div><p class="muted">البنك فاضي. اضغط «احفظ أسئلة الامتحان في البنك» من أي امتحان، وبعدها تقدر تضيفهم هنا في أي امتحان تاني.</p>';
+        return;
+      }
+      box.innerHTML = '<div class="bank-head"><b>بنك الأسئلة</b><span class="cnt" dir="ltr">' + items.length + '</span></div>' +
+        items.map(function (b) {
+          var opts = (b.options || []).map(function (o, oi) {
+            return '<span class="bank-opt' + (oi === b.correct ? " on" : "") + '">' + esc(o) + '</span>';
+          }).join("");
+          return '<label class="bank-row"><input type="checkbox" value="' + b.id + '">' +
+            '<span class="bank-body"><span class="bank-q">' + esc((b.q || "").slice(0, 140)) + '</span>' +
+            '<span class="bank-opts">' + opts + '</span></span>' +
+            '<button type="button" class="ic danger" data-bank-del="' + b.id + '" title="حذف من البنك">✕</button></label>';
+        }).join("") +
+        '<button type="button" class="btn btn-primary btn-block btn-sm" id="bank-add">أضف المحدد للامتحان</button>';
+      box.onclick = function (e) {
+        var del = e.target.closest("[data-bank-del]");
+        if (del) {
+          e.preventDefault();
+          var id = del.getAttribute("data-bank-del");
+          window.REMOTE.adminBankDelete(DB.pw, id).then(function () { box.hidden = true; toggleBank(); })
+            .catch(function () { toast("مقدرناش نحذف"); });
+          return;
+        }
+        var add = e.target.closest("#bank-add");
+        if (add) {
+          var ids = Array.prototype.slice.call(box.querySelectorAll('input[type="checkbox"]:checked')).map(function (c) { return c.value; });
+          if (!ids.length) { toast("اختار سؤال الأول"); return; }
+          var picked = items.filter(function (b) { return ids.indexOf(b.id) >= 0; });
+          picked.forEach(function (b) {
+            EM.data.questions.push({
+              q: b.q, options: (b.options || []).slice(), correct: b.correct, why: b.why || "",
+              type: b.qtype || "mcq", points: b.points || 1, image: b.image || "",
+              media: b.media || {}, why_media: b.why_media || {}
+            });
+          });
+          renderExamQuestions();
+          box.hidden = true;
+          toast("اتضاف " + picked.length + " سؤال · اضغط «حفظ الامتحان»");
+        }
+      };
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب البنك.</p>'; });
+  }
+
+  function saveExamToBank() {
+    var qs = (EM.data && EM.data.questions) || [];
+    var valid = qs.filter(function (q) { return (q.q || "").trim().length > 3; });
+    if (!valid.length) { toast("مفيش أسئلة تتحفظ"); return; }
+    var done = 0;
+    valid.reduce(function (p, q) {
+      return p.then(function () {
+        return window.REMOTE.adminBankSave(DB.pw, q).then(function () { done++; }).catch(function () {});
+      });
+    }, Promise.resolve()).then(function () {
+      toast("اتحفظ " + done + " سؤال في البنك");
+      var box = $("#ex-bank");
+      if (box) { box.hidden = true; toggleBank(); }
     });
   }
 
@@ -1106,7 +1286,14 @@
       } else if (act === "toggle") {
         var cur = (EM.list || []).filter(function (x) { return x.id === id; })[0] || {};
         var makeActive = !cur.active;
-        window.REMOTE.adminExamSetActive(DB.pw, id, makeActive).then(function () {
+        window.REMOTE.adminExamSetActive(DB.pw, id, makeActive).then(function (res) {
+          if (makeActive && res && res.ok === false) {
+            toast(res.reason === "no_key"
+              ? "فيه أسئلة من غير إجابة صح: " + (res.missing || []).map(function (n) { return "س " + n; }).join("، ")
+              : "الامتحان مفيش فيه أسئلة لسه");
+            loadExams();
+            return;
+          }
           toast(makeActive ? "الامتحان بقى ظاهر للطلبة" : "الامتحان اتخفي عن الطلبة");
           loadExams();
         }).catch(function () { toast("مقدرناش نغيّر حالة الامتحان"); });
