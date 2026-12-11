@@ -197,6 +197,12 @@
   REMOTE.publicExams = function () {
     return rpc("public_exams", {}).then(function (r) { return r || []; });
   };
+  REMOTE.examByToken = function (t) {
+    return rpc("exam_by_token", { p_token: t }).then(function (r) { return r || null; });
+  };
+  REMOTE.adminExamLink = function (pw, id) { return rpc("admin_exam_link", { p_password: pw, p_id: id }); };
+  REMOTE.adminExamRelink = function (pw, id) { return rpc("admin_exam_relink", { p_password: pw, p_id: id }); };
+  REMOTE.adminExamQr = function (pw, id, hidden) { return rpc("admin_exam_qr", { p_password: pw, p_id: id, p_hidden: !!hidden }); };
   REMOTE.examGet = function (id) {
     return rpc("exam_get", { p_exam: id }).then(function (r) { return r || {}; });
   };
