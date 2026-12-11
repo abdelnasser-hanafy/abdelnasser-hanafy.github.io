@@ -727,4 +727,6 @@
     if (window.REMOTE && window.REMOTE.load) window.REMOTE.load().then(start, start);
     else start();
   });
+
+  window.__abnhBooted = true;
 })();
