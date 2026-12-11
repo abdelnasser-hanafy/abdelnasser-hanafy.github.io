@@ -262,7 +262,7 @@
   REMOTE.adminBackup = function (pw) { return rpc("admin_backup", { p_password: pw }); };
   REMOTE.adminRestore = function (pw, data) { return rpc("admin_restore", { p_password: pw, p_data: data }); };
   REMOTE.adminLiveMonitor = function (pw, exam) { return rpc("admin_live_monitor", { p_password: pw, p_exam: exam || null }); };
-  REMOTE.studentHistory = function (pw, code) { return rpc("admin_student_history", { p_password: pw, p_code: code }); };
+  REMOTE.studentHistory = function (pw, code, name, group) { return rpc("admin_student_history", { p_password: pw, p_code: code || null, p_name: name || null, p_group: group || null }); };
   REMOTE.adminAllExamResults = function (pw) {
     return rpc("admin_all_exam_results", { p_password: pw });
   };
