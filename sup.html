@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة المشرف · م. عبدالناصر حنفي</title>
+<link rel="stylesheet" href="assets/css/styles.css?v=20261212s">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261212s">
+<style>
+  body.sup { background: #f2f6fb; }
+  .sup-wrap { max-width: 900px; margin: 0 auto; padding: 14px 12px 90px; }
+  .sup-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy, #10233f); color: #fff; padding: 12px 14px; border-radius: 16px; }
+  .sup-top b { font-size: 15px; }
+  .sup-top small { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
+  .sup-card { background: #fff; border: 1px solid #e6ecf5; border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .sup-card h3 { margin: 0 0 10px; font-size: 15px; color: #10233f; }
+  .sup-tabs { display: flex; gap: 8px; margin-top: 12px; }
+  .sup-tabs button { flex: 1; border: 1px solid #dbe3ee; background: #fff; border-radius: 12px; padding: 9px 6px; font-size: 13px; color: #33415c; cursor: pointer; }
+  .sup-tabs button.on { background: #10233f; color: #fff; border-color: #10233f; }
+  .sup-field { display: block; margin-bottom: 10px; }
+  .sup-field span { display: block; font-size: 12px; color: #5b6b85; margin-bottom: 4px; }
+  .sup-field input, .sup-field textarea, .sup-field select { width: 100%; padding: 9px 10px; border: 1px solid #dbe3ee; border-radius: 10px; font: inherit; }
+  .sup-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sup-row > * { flex: 1 1 120px; }
+  .sup-q { border: 1px solid #e6ecf5; border-radius: 12px; padding: 10px; margin-bottom: 8px; background: #fbfdff; }
+  .sup-q .qh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #5b6b85; margin-bottom: 6px; }
+  .sup-opt { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .sup-opt input[type=text] { flex: 1; padding: 7px 8px; border: 1px solid #dbe3ee; border-radius: 8px; font: inherit; font-size: 13px; }
+  .sup-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sup-stat { flex: 1 1 90px; background: #f5f8fc; border-radius: 12px; padding: 9px; text-align: center; }
+  .sup-stat b { display: block; font-size: 18px; color: #10233f; }
+  .sup-stat span { font-size: 11px; color: #5b6b85; }
+  .sup-msg { background: #fff7e6; border: 1px solid #f3d79a; color: #7a5a00; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
+  .sup-bad { background: #fdecec; border-color: #f3b6b6; color: #8a2020; }
+  .sup-wait { text-align: center; padding: 34px 16px; }
+  .sup-wait .big { font-size: 42px; }
+  .sup-wait h2 { margin: 10px 0 6px; font-size: 17px; color: #10233f; }
+  .sup-wait p { color: #5b6b85; font-size: 13px; line-height: 1.8; }
+  .sup-out { margin-top: 14px; }
+</style>
+</head>
+<body class="sup">
+<div class="sup-wrap">
+  <div class="sup-top">
+    <div><b id="sup-title">لوحة المشرف</b><small id="sup-sub">م. عبدالناصر حنفي · الأحياء والجيولوجيا</small></div>
+    <button type="button" class="btn btn-line btn-sm" id="sup-exit" style="display:none">خروج</button>
+  </div>
+  <div id="sup-main"></div>
+</div>
+<script src="assets/js/config.js?v=20261212s"></script>
+<script src="assets/js/remote.js?v=20261212s"></script>
+<script src="assets/js/xlsx.js?v=20261212s"></script>
+<script src="assets/js/sup.js?v=20261212s"></script>
+</body>
+</html>
