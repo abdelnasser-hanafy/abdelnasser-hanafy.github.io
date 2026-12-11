@@ -1193,3 +1193,10 @@ body.qz-locked { background: #f4f6fb; }
 .rf-btn:active { background: #eef4fb; }
 .rf-btn.busy { opacity: .6; }
 body[data-page="open"] .rf-btn { bottom: 10px; inset-inline-start: 10px; }
+
+/* سطر إعلان الصفحة الرئيسية */
+.ann-bar { background: #fff8e8; border-bottom: 1px solid #f0dca6; }
+.ann-in { display: flex; align-items: center; gap: 9px; padding: 10px 0; font-size: 13.5px; color: #6b5312; }
+.ann-dot { width: 8px; height: 8px; border-radius: 50%; background: #E8A33D; flex: 0 0 auto; }
+.ann-in b { font-weight: 800; color: #5a4408; flex: 0 0 auto; }
+.ann-txt { line-height: 1.6; }
