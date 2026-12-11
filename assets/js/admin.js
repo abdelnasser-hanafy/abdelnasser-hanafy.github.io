@@ -923,6 +923,7 @@
         '<span class="cnt" id="ex-q-marks" dir="ltr"></span></div>' +
         '<div id="ex-q-list"></div>' +
         '<button type="button" class="add-lesson" id="ex-add-q">+ إضافة سؤال</button>' +
+        '<button type="button" class="btn btn-line btn-block" id="ex-import" style="margin-top:8px">استيراد أسئلة من PDF أو نص</button>' +
         '<div class="ex-bank-wrap"><button type="button" class="btn btn-line btn-sm" id="ex-bank-open">من بنك الأسئلة</button>' +
           '<button type="button" class="btn btn-line btn-sm" id="ex-bank-put">احفظ أسئلة الامتحان في البنك</button></div>' +
         '<div id="ex-bank" class="ex-bank" hidden></div>' +
@@ -954,6 +955,19 @@
       var on = e.target.value === "selected";
       $("#ex-students").hidden = !on;
       if (on) paintStudentPicker();
+    });
+    var impB = $("#ex-import");
+    if (impB) impB.addEventListener("click", function () {
+      if (!window.PDFIMP) { toast("الاستيراد مش محمّل، حدّث الصفحة"); return; }
+      window.PDFIMP.open(function (list) {
+        if (!list || !list.length) return;
+        EM.data.questions = (EM.data.questions || []).concat(list.map(function (q) {
+          return { q: q.q, image: "", media: {}, why_media: {}, options: q.options, correct: q.correct,
+            why: "", type: "mcq", points: 1 };
+        }));
+        renderExamQuestions();
+        toast("اتضافت " + list.length + " سؤال · راجعهم واحفظ");
+      });
     });
     $("#ex-add-q").addEventListener("click", function () {
       EM.data.questions.push(blankQ());
