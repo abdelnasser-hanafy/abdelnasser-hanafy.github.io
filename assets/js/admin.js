@@ -2900,7 +2900,8 @@
     var atEl = document.getElementById("live-at");
     var curExam = "", timer = null, busy = false, seenFirst = "";
 
-    function pw() { return (window.__abnhPw ? window.__abnhPw() : "") || (DB && DB.pw) || ""; }
+    function pw() { try { if (window.__abnhPw) return window.__abnhPw() || ""; } catch (e) {} try { if (typeof DB !== "undefined" && DB && DB.pw) return DB.pw; } catch (e) {} return ""; }
+    function say(m) { try { if (typeof toast === "function") { toast(m); return; } } catch (e) {} }
 
     function esc2(v) {
       return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -2942,11 +2943,11 @@
         '<div class="lv-first">' +
           '<div class="lv-first-h"><span class="lv-dot"></span><b>أول طالب سلّم</b>' +
             '<span class="lv-time" dir="ltr">' + whenTxt(f.at) + "</span></div>" +
-          '<p class="lv-first-p"><b>' + esc(f.name || "—") + "</b>" + (f.group ? " · " + esc(f.group) : "") +
+          '<p class="lv-first-p"><b>' + esc2(f.name || "—") + "</b>" + (f.group ? " · " + esc2(f.group) : "") +
             ' · درجة <b dir="ltr">' + (f.score == null ? "—" : f.score) + " / " + (f.total == null ? "—" : f.total) + "</b>" +
             ' · خلّص في <b dir="ltr">' + shortLeft(f.seconds || 0) + "</b></p>" +
           '<p class="lv-first-sub">التسليمات بتتسجل تمام. تقدر تبعت للمجموعة رسالة جاهزة تقول لهم إن الامتحان شغال:</p>' +
-          '<div class="lv-first-msg" id="lv-msg">' + esc(txt).replace(/\n/g, "<br>") + "</div>" +
+          '<div class="lv-first-msg" id="lv-msg">' + esc2(txt).replace(/\n/g, "<br>") + "</div>" +
           '<div class="lv-first-act">' +
             '<button type="button" class="btn btn-line btn-sm" id="lv-copy">انسخ الرسالة</button>' +
             '<button type="button" class="btn btn-blue btn-sm" id="lv-wa">ابعت على واتساب</button>' +
@@ -2971,7 +2972,7 @@
       curExam = ex.id || "";
       if (sel && sel.options.length === 0 && (d.exams || []).length) {
         sel.innerHTML = d.exams.map(function (x) {
-          return '<option value="' + esc(x.id) + '"' + (x.id === ex.id ? " selected" : "") + ">" + esc(x.title) +
+          return '<option value="' + esc2(x.id) + '"' + (x.id === ex.id ? " selected" : "") + ">" + esc2(x.title) +
             (x.test ? " (تجريبي)" : "") + (x.active ? "" : " · مخفي") + "</option>";
         }).join("");
       } else if (sel && ex.id && sel.value !== ex.id) {
@@ -2994,7 +2995,7 @@
         rows.map(function (x) {
           var done = !!x.submitted_at;
           return '<div class="rp-open-row lv-row">' +
-            '<div class="rp-open-main"><b>' + esc(x.name || "—") + "</b><span>" + esc(x.group || "") + "</span></div>" +
+            '<div class="rp-open-main"><b>' + esc2(x.name || "—") + "</b><span>" + esc2(x.group || "") + "</span></div>" +
             '<div class="rp-open-meta">' +
               (done
                 ? '<span class="tag-ok">سلّم · ' + (x.score == null ? "—" : x.score) + " / " + (x.total == null ? "—" : x.total) + "</span>"
@@ -3004,8 +3005,8 @@
                   (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "")) +
             "</div>" +
             (done ? "" :
-              '<button type="button" class="btn btn-line btn-sm" data-lv="unlock" data-att="' + esc(x.attempt) + '" data-name="' + esc(x.name || "") + '">افتح المحاولة</button>' +
-              '<button type="button" class="btn btn-line btn-sm" data-lv="extra" data-att="' + esc(x.attempt) + '" data-name="' + esc(x.name || "") + '">+ وقت</button>') +
+              '<button type="button" class="btn btn-line btn-sm" data-lv="unlock" data-att="' + esc2(x.attempt) + '" data-name="' + esc2(x.name || "") + '">افتح المحاولة</button>' +
+              '<button type="button" class="btn btn-line btn-sm" data-lv="extra" data-att="' + esc2(x.attempt) + '" data-name="' + esc2(x.name || "") + '">+ وقت</button>') +
           "</div>";
         }).join("") +
         '<p class="rp-note">الوقت والفاضل بيتحدّثوا لوحدهم. الصفحة بتسأل السيرفر كل 20 ثانية.</p>';
