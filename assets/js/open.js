@@ -394,6 +394,7 @@
       renderIntro(r.message || "اتأكد من اسمك ومجموعتك.", name, group);
       return;
     }
+    if (r && r.reason === "no_attempts") { renderReview(name, group, r.message); return; }
     var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
       r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
       r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
@@ -402,6 +403,60 @@
       r && r.reason === "locked" ? "الامتحان اتقفل لأنك خرجت من الصفحة أكتر من المسموح. كلّم م. عبدالناصر حنفي عشان يفتحه لك تاني." :
       r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
     msgBox(r && r.reason === "locked" ? "الامتحان مقفول" : "مش عارفين نبدأ", txt);
+  }
+
+  /* مراجعة الغلطات بعد ما الامتحان يقفل (من غير أي تغيير في الدرجة) */
+  function renderReview(name, group, note) {
+    mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز مراجعتك…</p></div>';
+    window.REMOTE.examLastAttempt(targetId, name, group).then(function (last) {
+      if (!last || !last.ok) {
+        msgBox("مفيش محاولة مسجلة", (note || "") + " مفيش محاولة مسلّمة بالاسم والمجموعة دول.");
+        return;
+      }
+      return window.REMOTE.examReviewWrong(last.attempt).then(function (rv) {
+        if (!rv || !rv.allowed) {
+          var why = rv && rv.reason === "off" ? "المعلّم قافل عرض الإجابات الصح."
+            : rv && rv.reason === "waiting" ? "المراجعة بتفتح بعد ما الامتحان يقفل."
+            : "المراجعة مش متاحة دلوقتي.";
+          msgBox("المراجعة مش متاحة", why);
+          return;
+        }
+        var wrong = rv.review || [];
+        var head = '<div class="open-card res"><div class="res-head">' +
+          '<span class="res-badge">مراجعة</span>' +
+          '<h1>' + esc(cfg.title || "امتحان") + '</h1>' +
+          '<p class="res-who">' + esc(last.name || name) + (last.group ? " · " + esc(last.group) : "") + '</p>' +
+          '</div>' +
+          '<div class="res-stats">' +
+            '<div class="stat ok"><b dir="ltr">' + (last.score || 0) + "/" + (last.total || 0) + '</b><span>درجتك</span></div>' +
+            '<div class="stat bad"><b dir="ltr">' + (rv.wrong || 0) + '</b><span>غلط</span></div>' +
+            '<div class="stat"><b dir="ltr">' + (rv.total_q || 0) + '</b><span>عدد الأسئلة</span></div>' +
+          '</div>';
+        var body = wrong.length
+          ? '<div class="res-wrongs"><h4>الأسئلة اللي غلطت فيها (' + wrong.length + ')</h4>' +
+            wrong.map(function (q, i) {
+              var mine = q.mine;
+              var mineText = (mine === null || mine === undefined || mine < 0 || !q.options || !q.options[mine]) ? "مفيش إجابة" : q.options[mine];
+              if ((q.type || "mcq") === "essay") {
+                return '<div class="wrong-item"><p class="wq">' + (i + 1) + ". " + esc(q.q) + '</p>' +
+                  '<p class="wa">سؤال مقالي · الدرجة النهائية ' + (q.points || 0) + ' · راجع تصحيح المعلّم في نتيجتك.</p></div>';
+              }
+              return '<div class="wrong-item"><p class="wq">' + (i + 1) + ". " + esc(q.q) + '</p>' +
+                (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="" style="max-width:100%;border-radius:8px;margin:6px 0">' : "") +
+                '<p class="wa">إجابتك: <b class="tag-bad">' + esc(mineText) + '</b></p>' +
+                '<p class="wa">الصح: <b class="tag-ok">' + esc((q.options || [])[q.correct] || "—") + '</b></p>' +
+                (q.why ? '<p class="wa muted">' + esc(q.why) + '</p>' : "") +
+                '</div>';
+            }).join("") + '</div>'
+          : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل إجاباتك كانت صح.</p></div>';
+        mount.innerHTML = head + body +
+          '<div class="result-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
+          '<p class="open-foot">المراجعة دي للتعليم بس، ودرجتك المسجلة عند المعلّم هي ' +
+            (last.score || 0) + ' من ' + (last.total || 0) + ' ومش هتتغير.</p></div>';
+      });
+    }).catch(function () {
+      msgBox("مش عارفين نجيب المراجعة", "في مشكلة في الاتصال. جرّب تحدّث الصفحة.");
+    });
   }
 
   function previewStart(name) {
