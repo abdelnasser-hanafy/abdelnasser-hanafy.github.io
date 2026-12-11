@@ -10,7 +10,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261213c">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261213d">
 </head>
 <body data-page="admin">
 
@@ -59,6 +59,7 @@
     <div class="admin-tabs" role="tablist">
       <button type="button" class="atab on" data-tab="content">الأبواب والدروس</button>
       <button type="button" class="atab" data-tab="exams">الامتحانات</button>
+      <button type="button" class="atab" data-tab="live">المتابعة</button>
       <button type="button" class="atab" data-tab="alerts">الإشعارات <span class="tab-badge" id="alerts-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
@@ -112,6 +113,19 @@
         <div id="exam-editor" class="em-editor" hidden></div>
       </div>
 
+    </section>
+
+    <section class="tab" id="tab-live" hidden>
+      <div class="tab-head"><div><h2>متابعة الامتحان لايف</h2>
+        <p class="tab-sub">تشوف لحظة بلحظة مين جوه الامتحان، جاوب كام سؤال، وفاضل له قد إيه. الصفحة بتحدّث لوحدها كل 20 ثانية.</p></div>
+        <div class="tab-actions"><button type="button" class="btn btn-line btn-sm" id="live-refresh">تحديث</button></div></div>
+      <div class="panel">
+        <label class="field"><span>الامتحان</span><select id="live-exam"></select></label>
+        <div id="live-stats"></div>
+        <p class="lv-at" id="live-at"></p>
+      </div>
+      <div id="live-first"></div>
+      <div class="panel" id="live-rows"><p class="muted">بنجيب المحاولات…</p></div>
     </section>
 
     <section class="tab" id="tab-alerts" hidden>
@@ -282,13 +296,13 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261213b"></script>
+<script src="assets/js/remote.js?v=20261213c"></script>
 <script src="assets/js/pw.js?v=20261211a"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
 <script src="assets/js/qr.js?v=20261212c"></script>
 <script src="assets/js/poster.js?v=20261212e"></script>
-<script src="assets/js/admin.js?v=20261213d"></script>
+<script src="assets/js/admin.js?v=20261213e"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
 </body>
