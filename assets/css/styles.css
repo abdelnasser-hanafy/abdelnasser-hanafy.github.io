@@ -1183,3 +1183,13 @@ body.qz-locked { background: #f4f6fb; }
 .ready-warn b { display: block; font-size: 14.5px; margin-bottom: 8px; color: #5a4408; }
 .ready-warn ul { margin: 0; padding-inline-start: 18px; }
 .ready-warn li { font-size: 13.5px; line-height: 1.85; }
+
+/* زرار ريفريش */
+.rf-btn { position: fixed; z-index: 60; inset-inline-start: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(13,35,64,.14); background: #ffffff;
+  color: #0d2340; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(4,16,31,.14); }
+.rf-btn .rf-ic { font-size: 14px; line-height: 1; color: #1f5fae; }
+.rf-btn:active { background: #eef4fb; }
+.rf-btn.busy { opacity: .6; }
+body[data-page="open"] .rf-btn { bottom: 10px; inset-inline-start: 10px; }
