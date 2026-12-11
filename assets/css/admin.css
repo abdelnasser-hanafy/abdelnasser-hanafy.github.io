@@ -617,3 +617,7 @@ body[data-page="login"] .auth-wrap { position: relative; z-index: 1; }
 .qr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .qr-actions .btn { flex: 1 1 auto; min-width: 120px; }
 .qr-hint { font-size: 12px; line-height: 1.7; color: #64748b; margin: 10px 0 0; }
+
+.qr-modal.is-big { padding: 6px; }
+.qr-modal.is-big .qr-box { max-width: 96vw; max-height: 98vh; }
+.qr-modal.is-big #qr-canvas { width: min(86vw, 560px); height: min(86vw, 560px); }
