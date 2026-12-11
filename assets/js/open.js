@@ -529,6 +529,7 @@
     var bar = document.getElementById("qz-bar");
     var now = document.getElementById("qz-now");
     var dots = document.getElementById("qz-dots");
+    var stage = document.getElementById("qz-stage");
     var prev = document.getElementById("qz-prev");
     var next = document.getElementById("qz-next");
     var hint = document.getElementById("qz-hint");
