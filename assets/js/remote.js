@@ -221,6 +221,12 @@
   REMOTE.adminExamDelete = function (pw, id, keepResults) { return rpc("admin_exam_delete", { p_password: pw, p_id: id, p_keep_results: !!keepResults }); };
   REMOTE.adminExamSetActive = function (pw, id, active) { return rpc("admin_exam_set_active", { p_password: pw, p_id: id, p_active: !!active }); };
   REMOTE.adminNotifications = function (pw, limit) { return rpc("admin_notifications", { p_password: pw, p_limit: limit || 80 }).then(function (r) { return r || []; }); };
+  REMOTE.adminNotificationDelete = function (pw, attempt, kind, at) {
+    return rpc("admin_notification_delete", { p_password: pw, p_attempt: attempt, p_kind: kind || "", p_at: at });
+  };
+  REMOTE.adminNotificationsClear = function (pw) {
+    return rpc("admin_notifications_clear", { p_password: pw });
+  };
   REMOTE.adminExamReport = function (pw, id) { return rpc("admin_exam_report", { p_password: pw, p_id: id }); };
   REMOTE.adminExamStudentAttemptsDelete = function (pw, id, name, group) {
     return rpc("admin_exam_student_attempts_delete", { p_password: pw, p_exam: id, p_name: name || "", p_group: group || "" });
