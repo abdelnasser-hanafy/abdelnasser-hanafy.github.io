@@ -253,6 +253,14 @@
   REMOTE.adminExams = function (pw) { return rpc("admin_exams", { p_password: pw }); };
   REMOTE.adminExamGet = function (pw, id) { return rpc("admin_exam_get", { p_password: pw, p_id: id }); };
   REMOTE.adminExamSave = function (pw, exam) { return rpc("admin_exam_save", { p_password: pw, p_exam: exam }); };
+  REMOTE.adminExamSetTest = function (pw, id, test) {
+    return rpc("admin_exam_set_test", { p_password: pw, p_id: id, p_test: !!test });
+  };
+  REMOTE.adminAttemptAddTime = function (pw, attempt, minutes) {
+    return rpc("admin_attempt_add_time", { p_password: pw, p_attempt: attempt, p_minutes: minutes });
+  };
+  REMOTE.adminBackup = function (pw) { return rpc("admin_backup", { p_password: pw }); };
+  REMOTE.adminRestore = function (pw, data) { return rpc("admin_restore", { p_password: pw, p_data: data }); };
   REMOTE.adminAllExamResults = function (pw) {
     return rpc("admin_all_exam_results", { p_password: pw });
   };
