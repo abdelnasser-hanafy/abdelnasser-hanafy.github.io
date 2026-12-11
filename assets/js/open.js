@@ -293,7 +293,7 @@
           '<p class="open-form-note">اكتب اسمك الثلاثي ومجموعتك عشان المعلّم يعرف نتيجتك.</p>' +
           (notice ? '<p class="open-refuse" id="f-refuse">' + esc(notice) + "</p>" : "") +
           '<label class="field" id="f-name-wrap"><span>الاسم الثلاثي</span><input type="text" id="f-name" autocomplete="name" placeholder="اكتب اسمك الثلاثي زي ما هو في المدرسة" maxlength="60" value="' + esc(keepName || "") + '"><em class="field-err" id="f-name-err"></em></label>' +
-          '<label class="field" id="f-group-wrap"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="اكتب مجموعتك" maxlength="60" value="' + esc(keepGroup || "") + '"><em class="field-err" id="f-group-err"></em></label>' +
+          '<label class="field" id="f-group-wrap"><span>المجموعة</span><input type="text" id="f-group" autocomplete="off" placeholder="اكتب مجموعتك" maxlength="120" value="' + esc(keepGroup || "") + '"><em class="field-err" id="f-group-err"></em></label>' +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="start-btn">متابعة</button>' +
           '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
