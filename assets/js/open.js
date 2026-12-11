@@ -833,6 +833,16 @@
       if (beat) { clearInterval(beat); beat = null; }
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       renderResult(r, !!r.late || auto);
+      if (kind === "exam" && !PREVIEW && attempt && window.REMOTE.examReview && !r.review) {
+        window.REMOTE.examReview(attempt).then(function (rv) {
+          if (!rv || !rv.ok) return;
+          if (rv.allowed && rv.review) { r.review = rv.review; renderResult(r, !!r.late || auto); return; }
+          if (rv.reason === "waiting") {
+            var box = document.querySelector(".review-list");
+            if (box) box.innerHTML = '<p class="muted">الإجابات الصح هتظهر هنا بعد ما الامتحان يقفل.</p>';
+          }
+        }).catch(function () {});
+      }
     }
     call(attempt, answers, essays).then(function (r) {
       if (!r || !r.ok) {
