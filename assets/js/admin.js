@@ -666,6 +666,7 @@
           (QR.hidden ? "" :
             '<button type="button" class="btn btn-line btn-sm" id="qr-dl">تحميل الصورة</button>' +
             '<button type="button" class="btn btn-line btn-sm" id="qr-copyimg">نسخ الصورة</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="qr-big">تكبير للعرض</button>' +
             '<button type="button" class="btn btn-line btn-sm" id="qr-hide">إخفاء الـQR</button>') +
           '<button type="button" class="btn btn-line btn-sm danger-line" id="qr-new">لينك جديد</button>' +
         "</div>" +
@@ -683,12 +684,16 @@
     if (dl) dl.addEventListener("click", function () {
       var cv = document.getElementById("qr-canvas");
       if (!cv) return;
-      var a = document.createElement("a");
-      a.href = cv.toDataURL("image/png");
-      a.download = "qr-" + (QR.title || "exam").replace(/[\\/:*?"<>|]+/g, "-") + ".png";
-      document.body.appendChild(a); a.click();
-      setTimeout(function () { a.remove(); }, 1500);
-      toast("اتنزّلت صورة الـQR");
+      var fname = "qr-" + (QR.title || "exam").replace(/[\\/:*?"<>|]+/g, "-") + ".png";
+      cv.toBlob(function (blob) {
+        var u = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = u;
+        a.setAttribute("download", fname);
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2500);
+        toast("اتنزّلت صورة الـQR");
+      }, "image/png");
     });
     var ci = document.getElementById("qr-copyimg");
     if (ci) ci.addEventListener("click", function () {
@@ -698,6 +703,11 @@
         navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(function () { toast("اتنسخت صورة الـQR"); })
           .catch(function () { toast("مقدرناش ننسخ الصورة · نزّلها"); });
       });
+    });
+    var big = document.getElementById("qr-big");
+    if (big) big.addEventListener("click", function () {
+      wrap.classList.toggle("is-big");
+      big.textContent = wrap.classList.contains("is-big") ? "تصغير" : "تكبير للعرض";
     });
     var hi = document.getElementById("qr-hide");
     if (hi) hi.addEventListener("click", function () { setQrHidden(true); });
