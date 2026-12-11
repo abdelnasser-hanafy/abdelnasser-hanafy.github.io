@@ -1076,6 +1076,8 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
 @media (min-width: 820px) {
   /* وضع الموبايل على شاشة كبيرة: كل العناصر الثابتة تفضل جوّه العمود */
   html.view-mobile .view-box { inset-inline-start: auto; inset-inline-end: auto; left: 50%; transform: translateX(-50%); bottom: 14px; }
+  /* في وضع الموبايل على الكمبيوتر: الزرار يطلع للهيدر جوه العمود بدل ما يغطي أزرار الامتحان */
+  html.view-mobile body:not([data-page="login"]) .view-box { top: 12px; bottom: auto; left: calc(50% - 203px); transform: none; }
   html.view-mobile .qz-alert { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(406px, calc(100% - 24px)); }
   html.view-mobile .qz-alert.in { transform: translateX(-50%); }
   html.view-mobile body.has-pvbar .qz-alert { top: 47px; }
