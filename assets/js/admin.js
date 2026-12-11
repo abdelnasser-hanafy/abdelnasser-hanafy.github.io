@@ -603,6 +603,126 @@
     catch (e) { return "open.html?e=" + id; }
   }
 
+  /* ---------- لينك الامتحان و QR ---------- */
+  var QR = { id: "", token: "", hidden: false, url: "", title: "" };
+
+  function qrBase() {
+    try { return new URL("open.html", location.href).href.split("?")[0]; }
+    catch (e) { return "open.html"; }
+  }
+
+  function openQrModal(id) {
+    window.REMOTE.adminExamLink(DB.pw, id).then(function (r) {
+      if (!r || !r.ok) { toast("مقدرناش نجيب اللينك"); return; }
+      QR.id = id; QR.token = r.token || ""; QR.hidden = !!r.hidden; QR.title = r.title || "";
+      QR.url = qrBase() + "?t=" + encodeURIComponent(QR.token);
+      renderQrModal();
+    }).catch(function () { toast("مقدرناش نجيب اللينك"); });
+  }
+
+  function closeQrModal() {
+    var m = document.getElementById("qr-modal");
+    if (m) m.remove();
+  }
+
+  function drawQr() {
+    var cv = document.getElementById("qr-canvas");
+    if (!cv || !window.qrcode) return;
+    var q = window.qrcode(0, "M");
+    q.addData(QR.url);
+    q.make();
+    var n = q.getModuleCount();
+    var size = 720, quiet = 4;
+    var scale = Math.floor(size / (n + quiet * 2));
+    var off = Math.round((size - n * scale) / 2);
+    var ctx = cv.getContext("2d");
+    cv.width = size; cv.height = size;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#0b1c33";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (q.isDark(r, c)) ctx.fillRect(off + c * scale, off + r * scale, scale, scale);
+      }
+    }
+  }
+
+  function renderQrModal() {
+    closeQrModal();
+    var wrap = document.createElement("div");
+    wrap.id = "qr-modal";
+    wrap.className = "qr-modal";
+    wrap.innerHTML =
+      '<div class="qr-box" role="dialog" aria-modal="true" aria-label="لينك الامتحان و QR">' +
+        '<div class="qr-head"><b>لينك الامتحان و QR</b>' +
+          '<button type="button" class="qr-x" id="qr-close" aria-label="إغلاق">×</button></div>' +
+        '<p class="qr-title">' + esc(QR.title || "امتحان") + "</p>" +
+        (QR.hidden
+          ? '<div class="qr-off"><p>الـQR مخفي. اللينك لسه شغال.</p>' +
+            '<button type="button" class="btn btn-line btn-sm" id="qr-show">إظهار الـQR</button></div>'
+          : '<div class="qr-canvas-wrap"><canvas id="qr-canvas" width="720" height="720"></canvas></div>') +
+        '<div class="qr-url" dir="ltr" id="qr-url">' + esc(QR.url) + "</div>" +
+        '<div class="qr-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="qr-copy">نسخ اللينك</button>' +
+          (QR.hidden ? "" :
+            '<button type="button" class="btn btn-line btn-sm" id="qr-dl">تحميل الصورة</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="qr-copyimg">نسخ الصورة</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="qr-hide">إخفاء الـQR</button>') +
+          '<button type="button" class="btn btn-line btn-sm danger-line" id="qr-new">لينك جديد</button>' +
+        "</div>" +
+        '<p class="qr-hint">اللينك بيفتح صفحة الامتحان على طول، والطالب مش محتاج حساب. «لينك جديد» بيلغي اللينك القديم في نفس اللحظة.</p>' +
+      "</div>";
+    document.body.appendChild(wrap);
+    document.getElementById("qr-close").addEventListener("click", closeQrModal);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) closeQrModal(); });
+    document.getElementById("qr-copy").addEventListener("click", function () {
+      var done = function () { toast("اتنسخ اللينك"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(QR.url).then(done).catch(done);
+      else done();
+    });
+    var dl = document.getElementById("qr-dl");
+    if (dl) dl.addEventListener("click", function () {
+      var cv = document.getElementById("qr-canvas");
+      if (!cv) return;
+      var a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = "qr-" + (QR.title || "exam").replace(/[\\/:*?"<>|]+/g, "-") + ".png";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { a.remove(); }, 1500);
+      toast("اتنزّلت صورة الـQR");
+    });
+    var ci = document.getElementById("qr-copyimg");
+    if (ci) ci.addEventListener("click", function () {
+      var cv = document.getElementById("qr-canvas");
+      if (!cv || !navigator.clipboard || !window.ClipboardItem) { toast("الجهاز مش بيدعم نسخ الصورة · نزّلها"); return; }
+      cv.toBlob(function (b) {
+        navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(function () { toast("اتنسخت صورة الـQR"); })
+          .catch(function () { toast("مقدرناش ننسخ الصورة · نزّلها"); });
+      });
+    });
+    var hi = document.getElementById("qr-hide");
+    if (hi) hi.addEventListener("click", function () { setQrHidden(true); });
+    var sh = document.getElementById("qr-show");
+    if (sh) sh.addEventListener("click", function () { setQrHidden(false); });
+    document.getElementById("qr-new").addEventListener("click", function () {
+      if (!confirm("هتعمل لينك جديد للامتحان ده؟\n\nاللينك القديم والـQR بتاعه هيبقوا مش شغالين فورًا.")) return;
+      window.REMOTE.adminExamRelink(DB.pw, QR.id).then(function (r) {
+        if (!r || !r.ok) { toast("مقدرناش نعمل لينك جديد"); return; }
+        QR.token = r.token; QR.url = qrBase() + "?t=" + encodeURIComponent(r.token);
+        renderQrModal();
+        toast("لينك جديد · القديم بقى مش شغال");
+      }).catch(function () { toast("مقدرناش نعمل لينك جديد"); });
+    });
+    if (!QR.hidden) drawQr();
+  }
+
+  function setQrHidden(h) {
+    window.REMOTE.adminExamQr(DB.pw, QR.id, h).then(function (r) {
+      QR.hidden = !!(r && r.hidden);
+      renderQrModal();
+      toast(QR.hidden ? "الـQR اتخفي" : "الـQR ظهر");
+    }).catch(function () { toast("مقدرناش نغيّر الإظهار"); });
+  }
+
   /* ---------- الإشعارات ---------- */
   var ALERT_SEEN_KEY = "abnh.alerts.seen";
   function alertsSeen() { try { return Number(localStorage.getItem(ALERT_SEEN_KEY) || 0) || 0; } catch (e) { return 0; } }
@@ -714,7 +834,7 @@
             '<div class="em-chips">' + chips + "</div></div>" +
           '<div class="em-row-actions">' +
             '<button type="button" class="btn btn-line btn-sm" data-em="edit">تعديل</button>' +
-            (e.access_mode === "anyone" ? '<button type="button" class="btn btn-line btn-sm" data-em="link">اللينك</button>' : "") +
+            '<button type="button" class="btn btn-line btn-sm" data-em="qr">QR واللينك</button>' +
             '<button type="button" class="btn btn-line btn-sm" data-em="toggle">' + (e.active ? "إخفاء" : "إظهار") + '</button>' +
             '<button type="button" class="btn btn-line btn-sm danger-line" data-em="del">حذف</button>' +
           "</div></div>";
@@ -1329,11 +1449,8 @@
           toast(keep ? "اتحذف من صفحة الطلبة، والنتايج اتحفظت" : "اتحذف الامتحان ونتايجه");
           loadExams();
         }).catch(function () { toast("مقدرناش نحذف"); });
-      } else if (act === "link") {
-        var url = examLink(id);
-        var done = function () { toast("اتنسخ اللينك"); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
-        else done();
+      } else if (act === "qr") {
+        openQrModal(id);
       }
     });
   }
