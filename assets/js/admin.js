@@ -922,6 +922,8 @@
         '<div id="ex-bank" class="ex-bank" hidden></div>' +
       "</div>" +
       '<div class="em-actions"><button type="button" class="btn btn-primary btn-block" id="exam-save">حفظ الامتحان</button>' +
+      '<div class="em-pdf"><button type="button" class="btn btn-line btn-sm" id="exam-pdf">إصدار PDF</button>' +
+        '<button type="button" class="btn btn-line btn-sm" id="exam-pdf-key">PDF بمفتاح التصحيح</button></div>' +
       '<button type="button" class="btn btn-line btn-block" id="exam-try" style="margin-top:8px">تجربة</button>' +
         '<p class="em-hint" id="exam-hint"></p></div>' +
       (d.id ? '<div class="em-analysis" id="exam-analysis"><p class="muted">بنجهّز التحليل…</p></div>' : "") +
@@ -933,6 +935,8 @@
     paintDurationHint();
     $("#ex-duration").addEventListener("input", paintDurationHint);
     $("#exam-cancel").addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; });
+    if ($("#exam-pdf")) $("#exam-pdf").addEventListener("click", function () { printExam(false); });
+    if ($("#exam-pdf-key")) $("#exam-pdf-key").addEventListener("click", function () { printExam(true); });
     $("#ex-mode").addEventListener("change", function (e) {
       var on = e.target.value === "selected";
       $("#ex-students").hidden = !on;
@@ -1474,7 +1478,10 @@
         .sort(function (a, b) { return a.pct - b.pct; }).slice(0, 3);
       var rows = (r.students || []);
       box.innerHTML = '<div class="rp-head"><h5>تقرير الامتحان</h5>' +
-          '<button type="button" class="btn btn-line btn-sm" id="rp-refresh">تحديث</button></div>' +
+          '<div class="rp-head-actions">' +
+            '<button type="button" class="btn btn-line btn-sm" id="rp-pdf">PDF للنتايج</button>' +
+            '<button type="button" class="btn btn-line btn-sm" id="rp-refresh">تحديث</button>' +
+          '</div></div>' +
         '<div class="rp-stats">' +
           '<div class="rp-stat"><b dir="ltr">' + (r.started || 0) + '</b><span>دخلوا</span></div>' +
           '<div class="rp-stat ok"><b dir="ltr">' + (r.submitted || 0) + '</b><span>سلّموا</span></div>' +
@@ -1514,13 +1521,27 @@
                 '<td data-label="محاولات"><span dir="ltr">' + (x.tries || 1) + "</span>" +
                   (x.auto ? ' <span class="tag-auto">وقت خلص</span>' : "") + "</td>" +
                 '<td data-label="سلّم">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + "</td>" +
-                '<td><button type="button" class="ic danger" data-rp="del">✕ حذف</button></td></tr>';
+                '<td class="rp-cell-act"><button type="button" class="ic" data-rp="card">كارت نتيجة</button>' +
+                  '<button type="button" class="ic danger" data-rp="del">✕ حذف</button></td></tr>';
             }).join("") + "</tbody></table></div>" +
             '<p class="rp-note">«حذف» بيشيل كل محاولات الطالب ده في الامتحان ده، بعد تأكيد باسمه.</p></div>'
           : '<p class="rp-note">مفيش طالب سلّم لسه.</p>');
       var rf = $("#rp-refresh");
       if (rf) rf.addEventListener("click", function () { loadExamReport(id); });
+      var rpdf = $("#rp-pdf");
+      if (rpdf) rpdf.addEventListener("click", function () {
+        if (!rows.length) { toast("مفيش نتايج لسه"); return; }
+        openPrint(resultsListHTML(rows, r.title || "امتحان"), "جهزنا كشف النتايج");
+      });
       box.onclick = function (e) {
+        var cb = e.target.closest("[data-rp='card']");
+        if (cb) {
+          var trc = cb.closest("tr");
+          var nmc = trc.getAttribute("data-name") || "";
+          var row = rows.filter(function (x) { return (x.name || "") === nmc; })[0];
+          if (row) openPrint(resultCardHTML(row, r.title || "امتحان", (EM.data && EM.data.duration) || 0), "جهزنا كارت النتيجة");
+          return;
+        }
         var ub = e.target.closest("[data-rp='unlock']");
         if (ub) {
           var att = ub.getAttribute("data-att");
@@ -1543,6 +1564,187 @@
         }).catch(function () { toast("مقدرناش نحذف"); });
       };
     }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب التقرير.</p>'; });
+  }
+
+  /* ---------- PDF لنتايج الطلبة ---------- */
+  function spentTxt(a, b) {
+    if (!a || !b) return "—";
+    var s2 = Math.round((new Date(b).getTime() - new Date(a).getTime()) / 1000);
+    if (!isFinite(s2) || s2 < 0) return "—";
+    var h = Math.floor(s2 / 3600), m = Math.round((s2 % 3600) / 60);
+    return (h ? h + " س " : "") + m + " د";
+  }
+
+  function resultsCSS() {
+    return ''
+      + '@font-face{font-family:Cairo;font-weight:400 800;src:url("' + new URL("assets/fonts/cairo-arabic.woff2", location.href).href + '") format("woff2");}'
+      + '*{box-sizing:border-box}body{font-family:Cairo,system-ui,sans-serif;direction:rtl;margin:0;color:#16202d;background:#fff}'
+      + '.sheet{max-width:820px;margin:0 auto;padding:26px 22px 40px}'
+      + '.phead{display:flex;align-items:center;gap:12px;border-bottom:2px solid #0d2340;padding-bottom:12px;margin-bottom:14px}'
+      + '.plogo{width:52px;height:52px;border-radius:14px;background:#0d2340;color:#f2b75c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px}'
+      + '.pwho b{display:block;font-size:17px}.pwho span{display:block;font-size:12px;color:#5b6b7f}'
+      + 'h1{font-size:21px;margin:8px 0 4px}.sub{font-size:12.5px;color:#5b6b7f;margin:0 0 14px}'
+      + 'table{width:100%;border-collapse:collapse;font-size:12.5px}'
+      + 'th{background:#0d2340;color:#fff;padding:7px 8px;text-align:right;font-weight:700}'
+      + 'td{border:1px solid #e3e9f1;padding:7px 8px}tr:nth-child(even) td{background:#f7fafd}'
+      + '.num{text-align:center}.b{font-weight:800}'
+      + '.card{border:2px solid #0d2340;border-radius:18px;padding:22px;margin-top:8px;text-align:center}'
+      + '.card .big{font-size:46px;font-weight:800;color:#1f5fae;line-height:1.1}'
+      + '.card .big small{font-size:18px;color:#5b6b7f}'
+      + '.card .who{font-size:19px;font-weight:800;margin:8px 0 2px}'
+      + '.card .meta{font-size:13px;color:#5b6b7f}'
+      + '.card .rows{margin:16px auto 0;max-width:460px;text-align:right}'
+      + '.card .rows div{display:flex;justify-content:space-between;border-bottom:1px dashed #e3e9f1;padding:7px 0;font-size:13px}'
+      + '.sign{margin-top:22px;display:flex;justify-content:space-between;font-size:12px;color:#5b6b7f}'
+      + '.foot{margin-top:16px;font-size:11.5px;color:#7a8798;text-align:center}'
+      + '@media print{@page{size:A4;margin:12mm}}';
+  }
+
+  function resultsHead(title, sub) {
+    return '<div class="phead"><div class="plogo">ع</div><div class="pwho"><b>م. عبدالناصر حنفي</b>'
+      + '<span>الأحياء والجيولوجيا · الصف الثالث الثانوي</span></div></div>'
+      + '<h1>' + esc(title) + '</h1><p class="sub">' + esc(sub) + '</p>';
+  }
+
+  function resultsListHTML(rows, examTitle) {
+    var body = resultsHead("كشف نتايج: " + examTitle,
+      "عدد الطلبة: " + rows.length + " · " + new Date().toLocaleDateString("ar-EG-u-nu-latn"))
+      + '<table><thead><tr><th class="num">#</th><th>الاسم</th><th>المجموعة</th><th class="num">الدرجة</th>'
+      + '<th class="num">النسبة</th><th class="num">الوقت</th><th class="num">التاريخ</th></tr></thead><tbody>';
+    rows.forEach(function (x, i) {
+      var pct = (x.total ? Math.round((x.score || 0) * 100 / x.total) : 0);
+      body += '<tr><td class="num">' + (i + 1) + '</td><td class="b">' + esc(x.name || "") + '</td>'
+        + '<td>' + esc(x.group || "") + '</td>'
+        + '<td class="num b">' + (x.score == null ? "—" : x.score + " / " + x.total) + '</td>'
+        + '<td class="num">' + pct + '%</td>'
+        + '<td class="num">' + spentTxt(x.started_at, x.submitted_at) + '</td>'
+        + '<td class="num">' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + '</td></tr>';
+    });
+    body += '</tbody></table><div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div>';
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف النتايج</title><style>'
+      + resultsCSS() + '</style></head><body><div class="sheet">' + body + '</div></body></html>';
+  }
+
+  function resultCardHTML(x, examTitle, examMinutes) {
+    var pct = (x.total ? Math.round((x.score || 0) * 100 / x.total) : 0);
+    var body = resultsHead("كارت نتيجة", examTitle)
+      + '<div class="card"><div class="big">' + (x.score == null ? "—" : x.score) + ' <small>/ ' + (x.total || "—") + '</small></div>'
+      + '<div class="who">' + esc(x.name || "") + '</div>'
+      + '<div class="meta">' + esc(x.group || "") + (x.code ? " · كود " + esc(x.code) : "") + '</div>'
+      + '<div class="rows">'
+      + '<div><span>الامتحان</span><b>' + esc(examTitle) + '</b></div>'
+      + '<div><span>النسبة</span><b>' + pct + '%</b></div>'
+      + '<div><span>مدة الامتحان</span><b>' + (examMinutes ? window.durText(examMinutes) : "—") + '</b></div>'
+      + '<div><span>الوقت اللي أخده</span><b>' + spentTxt(x.started_at, x.submitted_at) + '</b></div>'
+      + '<div><span>تاريخ التسليم</span><b>' + (x.submitted_at ? fmtWhen(x.submitted_at) : "—") + '</b></div>'
+      + '</div>'
+      + '<div class="sign"><span>توقيع المدرس: ....................</span><span>ولي الأمر: ....................</span></div>'
+      + '</div><div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div>';
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كارت نتيجة</title><style>'
+      + resultsCSS() + '</style></head><body><div class="sheet">' + body + '</div></body></html>';
+  }
+
+  function openPrint(html, label) {
+    var w = window.open("", "_blank");
+    if (!w) { toast("المتصفح منع فتح نافذة الطباعة · اسمح بالنوافذ المنبثقة"); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 700);
+    if (label) toast(label);
+  }
+
+  /* ---------- إصدار PDF للامتحان ---------- */
+  var AR = ["أ", "ب", "ج", "د", "هـ", "و"];
+
+  function examPrintHTML(d, withAnswers) {
+    d = d || {};
+    var qs = (d.questions || []).filter(function (q) { return q && String(q.q || "").trim(); });
+    var total = qs.reduce(function (a, q) { return a + Math.max(1, q.points || 1); }, 0);
+    var title = d.title || "امتحان";
+    var css = ''
+      + '@font-face{font-family:Cairo;font-weight:400 800;src:url("' + new URL("assets/fonts/cairo-arabic.woff2", location.href).href + '") format("woff2");}'
+      + '*{box-sizing:border-box}'
+      + 'body{font-family:Cairo,system-ui,sans-serif;direction:rtl;margin:0;color:#16202d;background:#fff}'
+      + '.sheet{max-width:820px;margin:0 auto;padding:26px 22px 40px}'
+      + '.phead{display:flex;align-items:center;gap:12px;border-bottom:2px solid #0d2340;padding-bottom:12px;margin-bottom:14px}'
+      + '.plogo{width:52px;height:52px;border-radius:14px;background:#0d2340;color:#f2b75c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;flex:0 0 auto}'
+      + '.pwho b{display:block;font-size:17px}'
+      + '.pwho span{display:block;font-size:12px;color:#5b6b7f}'
+      + 'h1{font-size:22px;margin:10px 0 6px}'
+      + '.pfacts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}'
+      + '.pfacts span{background:#f2f6fb;border:1px solid #e3e9f1;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#0d2340}'
+      + '.pnote{font-size:12.5px;color:#5b6b7f;margin:0 0 14px}'
+      + '.q{border:1px solid #e3e9f1;border-radius:12px;padding:12px 14px;margin:0 0 10px;page-break-inside:avoid}'
+      + '.qn{font-weight:800;color:#1f5fae;font-size:13px}'
+      + '.qt{font-size:14.5px;line-height:1.9;margin:4px 0 8px}'
+      + '.qimg{max-width:100%;border-radius:8px;margin:6px 0}'
+      + '.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}'
+      + '.opt{font-size:13.5px;line-height:1.8;display:flex;gap:6px}'
+      + '.opt i{font-style:normal;font-weight:800;color:#7a8798;min-width:16px}'
+      + '.right{background:#e7f6ee;border-radius:8px;padding:2px 8px}'
+      + '.key{margin-top:16px;border-top:2px solid #0d2340;padding-top:10px}'
+      + '.key h2{font-size:16px;margin:0 0 8px}'
+      + '.key table{width:100%;border-collapse:collapse;font-size:13px}'
+      + '.key td{border:1px solid #e3e9f1;padding:5px 7px;text-align:center}'
+      + '.foot{margin-top:18px;font-size:11.5px;color:#7a8798;text-align:center}'
+      + '@media print{body{background:#fff}.sheet{padding:0}@page{size:A4;margin:14mm}}';
+
+    var body = ''
+      + '<div class="sheet">'
+      + '<div class="phead"><div class="plogo">ع</div><div class="pwho"><b>م. عبدالناصر حنفي</b>'
+      + '<span>الأحياء والجيولوجيا · الصف الثالث الثانوي</span></div></div>'
+      + '<h1>' + esc(title) + '</h1>'
+      + '<div class="pfacts"><span>' + qs.length + ' سؤال</span><span>' + total + ' درجة</span>'
+      + (d.duration ? '<span>' + window.durText(d.duration) + '</span>' : "")
+      + (withAnswers ? '<span>نسخة المدرس · بمفتاح التصحيح</span>' : '<span>نسخة الطالب</span>') + '</div>'
+      + (d.note ? '<p class="pnote">' + esc(d.note) + '</p>' : "")
+      + '<p class="pnote">الاسم: ......................................... &nbsp;&nbsp; المجموعة: .........................................</p>';
+
+    qs.forEach(function (q, i) {
+      var opts = q.options || [];
+      var type = q.type || "mcq";
+      body += '<div class="q"><div class="qn">سؤال ' + (i + 1) + '</div>'
+        + '<div class="qt">' + esc(q.q || "") + '</div>'
+        + (q.image ? '<img class="qimg" src="' + q.image + '" alt="">' : "");
+      if (type === "essay") {
+        body += '<div class="qt" style="color:#7a8798">إجابة مقالية:</div>'
+          + '<div style="border-bottom:1px solid #e3e9f1;height:22px"></div>'
+          + '<div style="border-bottom:1px solid #e3e9f1;height:22px;margin-top:10px"></div>'
+          + '<div style="border-bottom:1px solid #e3e9f1;height:22px;margin-top:10px"></div>';
+      } else {
+        body += '<div class="opts">' + opts.map(function (o, j) {
+          var right = withAnswers && Number(q.correct) === j;
+          return '<div class="opt' + (right ? ' right' : '') + '"><i>' + (AR[j] || (j + 1)) + ')</i><span>' + esc(o) + '</span></div>';
+        }).join("") + '</div>';
+      }
+      body += '</div>';
+    });
+
+    if (withAnswers) {
+      var rows = qs.map(function (q, i) {
+        if ((q.type || "mcq") === "essay") return '<td>مقالي</td>';
+        var c = Number(q.correct);
+        return '<td>' + (c >= 0 ? (AR[c] || (c + 1)) : "—") + '</td>';
+      });
+      body += '<div class="key"><h2>مفتاح التصحيح</h2><table><tr>' +
+        qs.map(function (q, i) { return '<td><b>' + (i + 1) + '</b></td>'; }).join("") + '</tr><tr>' +
+        rows.join("") + '</tr></table></div>';
+    }
+
+    body += '<div class="foot">م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش</div></div>';
+
+    return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+      + '<title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + body + '</body></html>';
+  }
+
+  function printExam(withAnswers) {
+    if (!EM.data || !(EM.data.questions || []).length) { toast("الامتحان مفيش فيه أسئلة"); return; }
+    var w = window.open("", "_blank");
+    if (!w) { toast("المتصفح منع فتح نافذة الطباعة · اسمح بالنوافذ المنبثقة"); return; }
+    w.document.open();
+    w.document.write(examPrintHTML(EM.data, withAnswers));
+    w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 700);
+    toast(withAnswers ? "جهزنا نسخة المدرس بمفتاح التصحيح" : "جهزنا نسخة الطالب");
   }
 
   /* ---------- تحميل كل النتايج (تراكمي) ---------- */
