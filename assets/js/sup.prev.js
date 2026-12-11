@@ -367,4 +367,6 @@
   });
 
   boot();
+
+  window.__abnhBooted = true;
 })();
