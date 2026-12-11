@@ -884,6 +884,40 @@
       return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, type: q.type || "mcq",
         answer: (q.options || [])[q.correct] || "" };
     }).filter(function (x) { return x.type !== "essay" && x.mine !== x.correct; });
+    var essayCount = review.filter(function (q) { return (q.type || "mcq") === "essay"; }).length;
+    var blankEssays = review.filter(function (q, qi) {
+      if ((q.type || "mcq") !== "essay") return false;
+      var e = essaysMap[String(qi)] || {};
+      var graded = e.score !== null && e.score !== undefined;
+      return !(e.text || "").trim() && !graded;
+    }).length;
+    var lostMarks = Math.max(0, (r.total || 0) - (r.score || 0));
+    function bannerHtml() {
+      if (wrongList.length) {
+        return '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
+          wrongList.map(function (w) {
+            return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
+              (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') + "</div>";
+          }).join("") + "</div>";
+      }
+      if (pending) {
+        return '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة في الاختياري</h4>' +
+          '<p class="wa">فاضل تصحيح ' + (pending === 1 ? "سؤال مقالي" : pending + " أسئلة مقالية") + ".</p></div>";
+      }
+      if (essayCount && essayCount === review.length) {
+        return '<div class="res-wrongs perfect"><h4>إجاباتك وصلت</h4>' +
+          '<p class="wa">الامتحان كله أسئلة مقالية، والدرجة بتظهر بعد التصحيح.</p></div>';
+      }
+      if (lostMarks > 0 && essayCount) {
+        return '<div class="res-wrongs perfect"><h4>كل الاختيارات صح</h4>' +
+          '<p class="wa">الـ' + lostMarks + ' درجة الناقصة من الأسئلة المقالية' +
+          (blankEssays ? ' (' + blankEssays + ' من غير إجابة)' : "") + ".</p></div>";
+      }
+      if (lostMarks > 0) {
+        return '<div class="res-wrongs"><h4>راجع الأسئلة اللي تحت</h4><p class="wa">فيه ' + lostMarks + ' درجة ناقصة.</p></div>';
+      }
+      return '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>';
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     function essayBlock(q, qi) {
@@ -926,18 +960,14 @@
               window.marksText(pendingMarks).replace("درجة واحدة", "درجة واحدة").replace("درجتان", "درجتين") +
               " هتتضاف بعد التصحيح.</p></div></div>"
             : "") +
-          (wrongList.length
-            ? '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
-              wrongList.map(function (w) {
-                return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
-                  (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') + "</div>";
-              }).join("") + "</div>"
-            : (pending ? "" : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل الإجابات صح.</p></div>')) +
+          bannerHtml() +
           '<div class="res-stats">' +
             '<div class="stat ok"><b dir="ltr">' + r.score + "/" + shownTotal + '</b><span>درجتك</span></div>' +
             (pending
               ? '<div class="stat wait"><b dir="ltr">' + pending + '</b><span>فاضل تصحيح</span></div>'
-              : '<div class="stat bad"><b dir="ltr">' + (r.total - r.score) + '</b><span>غلط</span></div>') +
+              : (wrongList.length
+                  ? '<div class="stat bad"><b dir="ltr">' + (r.total - r.score) + '</b><span>غلط</span></div>'
+                  : '<div class="stat wait"><b dir="ltr">' + (r.total - r.score) + '</b><span>ناقص · مقالي</span></div>')) +
             '<div class="stat"><b dir="ltr">' + clock(spent) + "</b><span>الوقت</span></div>" +
           "</div>" +
           '<div class="review"><h4>مراجعة الإجابات</h4><div class="review-list">' +
