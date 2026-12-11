@@ -595,14 +595,40 @@
         return '<div class="alert-row ' + l.cls + (fresh ? " fresh" : "") + '">' +
           '<span class="al-ic" aria-hidden="true">' + l.ic + "</span>" +
           '<span class="al-txt">' + l.txt + "</span>" +
-          '<span class="al-time">' + fmtWhen(x.at) + "</span></div>";
+          '<span class="al-time">' + fmtWhen(x.at) + "</span>" +
+          '<button type="button" class="al-del" data-al="del" data-att="' + esc(x.id || "") + '" data-kind="' + esc(x.kind || "") +
+            '" data-at="' + esc(x.at || "") + '" title="مسح الإشعار" aria-label="مسح الإشعار">×</button></div>";
       }).join("") + "</div>";
+      Array.prototype.forEach.call(box.querySelectorAll('[data-al="del"]'), function (b) {
+        b.addEventListener("click", function () {
+          if (b.disabled) return;
+          b.disabled = true;
+          b.classList.add("busy");
+          window.REMOTE.adminNotificationDelete(DB.pw, b.getAttribute("data-att"), b.getAttribute("data-kind"), b.getAttribute("data-at"))
+            .then(function (r) {
+              if (r && r.ok) { loadAlerts(); return; }
+              b.disabled = false; b.classList.remove("busy");
+            })
+            .catch(function () { b.disabled = false; b.classList.remove("busy"); });
+        });
+      });
       alertsMarkSeen(Date.now());
       setTimeout(function () { paintAlertsBadge(rows); }, 50);
     }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الإشعارات.</p>'; });
   }
 
   if ($("#alerts-refresh")) $("#alerts-refresh").addEventListener("click", loadAlerts);
+  if ($("#alerts-clear")) $("#alerts-clear").addEventListener("click", function () {
+    if (!window.REMOTE.adminNotificationsClear) return;
+    if (!window.confirm("هتمسح كل الإشعارات نهائي؟ مش هترجع تاني.")) return;
+    var btn = this;
+    btn.disabled = true;
+    window.REMOTE.adminNotificationsClear(DB.pw).then(function () {
+      btn.disabled = false;
+      loadAlerts();
+      refreshAlertsBadge();
+    }).catch(function () { btn.disabled = false; });
+  });
 
   function loadExams() {
     var box = $("#exam-list");
