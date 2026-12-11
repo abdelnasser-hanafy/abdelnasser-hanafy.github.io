@@ -1201,6 +1201,7 @@
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
   }
-
-  window.__abnhBooted = true;
 })();
+
+/* علامة إن السكربت الأساسي اشتغل (بيستخدمها guard.js للرجوع التلقائي) */
+window.__abnhBooted = true;
