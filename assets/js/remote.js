@@ -247,6 +247,12 @@
   REMOTE.examSave = function (attempt, answers, essays) {
     return rpc("exam_save", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
+  REMOTE.examLastAttempt = function (exam, name, group) {
+    return rpc("exam_last_attempt", { p_exam: exam, p_name: name, p_group: group || "" });
+  };
+  REMOTE.examReviewWrong = function (attempt) {
+    return rpc("exam_review", { p_attempt: attempt, p_only_wrong: true });
+  };
   REMOTE.examSubmit = function (attempt, answers, essays) {
     return rpc("exam_submit", { p_attempt: attempt, p_answers: answers, p_essays: essays || {} }).then(function (r) { return r || {}; });
   };
