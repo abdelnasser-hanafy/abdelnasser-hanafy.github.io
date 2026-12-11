@@ -41,7 +41,8 @@
 
   var NEED = { open: "exam", admin: "admin", login: "login", home: "app", lesson: "app", chapter: "app", sup: "sup" };
   function bootedOk() {
-    var page = document.documentElement.getAttribute("data-page") || "";
+    var el = document.documentElement.getAttribute("data-page") ? document.documentElement : document.body;
+    var page = (el && el.getAttribute("data-page")) || "";
     var need = NEED[page];
     if (!need) return !!window.__abnhBooted;
     return window.__abnhBooted === need;
