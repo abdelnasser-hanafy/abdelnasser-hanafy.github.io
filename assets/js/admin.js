@@ -3116,4 +3116,6 @@
     window.__liveStop = function () { if (timer) { clearInterval(timer); timer = null; } };
   })();
 
+
+  window.__abnhBooted = true;
 })();
