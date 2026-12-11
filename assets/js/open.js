@@ -358,7 +358,7 @@
       var t = q.type || "mcq";
       return { q: q.q, image: q.image || "", options: t === "essay" ? [] : (q.options || []), type: t,
         points: Math.max(1, q.points || 1), correct: t === "essay" ? -1 : Number(q.correct),
-        why: q.why || "" };
+        why: q.why || "", media: q.media || {}, why_media: q.why_media || {} };
     });
     return Promise.resolve({ ok: true, attempt: null, title: cfg.title, note: "", minutes: cfg.minutes,
       questions: qs, show_feedback: true, access_mode: "anyone", name: name,
@@ -485,6 +485,32 @@
   }
 
   /* ---------- 3) الأسئلة ---------- */
+  function ytId(u) {
+    var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/.exec(u || "");
+    return m ? m[1] : "";
+  }
+  function mediaHTML(m) {
+    if (!m || !m.url) return "";
+    var kind = m.kind || "", url = m.url;
+    if (kind === "video") {
+      var id = ytId(url);
+      if (id) {
+        return '<figure class="qz-media qz-video"><iframe src="https://www.youtube.com/embed/' + id +
+          '" title="فيديو السؤال" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></figure>';
+      }
+      return '<a class="qz-media-link" href="' + esc(url) + '" target="_blank" rel="noopener">▶ شاهد الفيديو' +
+        (m.name ? " · " + esc(m.name) : "") + "</a>";
+    }
+    if (kind === "doc") {
+      return '<a class="qz-media-link doc" href="' + esc(url) + '" target="_blank" rel="noopener">📄 افتح المستند' +
+        (m.name ? " · " + esc(m.name) : "") + "</a>";
+    }
+    if (kind === "image") {
+      return '<figure class="qz-fig"><img src="' + esc(url) + '" alt="شكل السؤال" loading="lazy"></figure>';
+    }
+    return "";
+  }
+
   function renderQuiz() {
     var total = questions.length;
     mount.innerHTML = '' +
@@ -595,6 +621,7 @@
         return '<section class="qz-card is-essay" data-q="' + cur + '">' + head +
           '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
           (q.image ? '<figure class="qz-fig"><img src="' + esc(q.image) + '" alt="شكل السؤال" loading="lazy"></figure>' : "") +
+          mediaHTML(q.media) +
           '<p class="qz-essay-hint">اكتب إجابتك بأسلوبك. السؤال ده بيتصحح من المعلّم بعد التسليم.</p>' +
           '<textarea class="qz-essay" id="essay-in" rows="7" maxlength="2000" placeholder="اكتب إجابتك هنا…">' + esc(val) + "</textarea>" +
           '<div class="qz-essay-foot"><span dir="ltr" id="essay-count">' + val.length + "</span><span>من 2000 حرف</span></div>" +
@@ -621,12 +648,14 @@
           (!f.correct && f.answer !== null && f.answer >= 0 && q.options[f.answer]
             ? '<p class="qz-fb-ans">الإجابة الصح: <b>' + esc(q.options[f.answer]) + "</b></p>" : "") +
           (f.why ? '<p class="qz-fb-why">' + esc(f.why) + "</p>" : "") +
+          mediaHTML(q.why_media) +
           "</div>";
       }
 
       return '<section class="qz-card' + (type === "tf" ? " is-tf" : "") + '" data-q="' + cur + '">' + head +
         '<h2 class="qz-q">' + esc(q.q) + "</h2>" +
         (q.image ? '<figure class="qz-fig"><img src="' + esc(q.image) + '" alt="شكل السؤال" loading="lazy"></figure>' : "") +
+        mediaHTML(q.media) +
         '<div class="qz-opts">' + opts + "</div>" +
         feedback +
         "</section>";
