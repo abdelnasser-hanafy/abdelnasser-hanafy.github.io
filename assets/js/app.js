@@ -727,6 +727,7 @@
     if (window.REMOTE && window.REMOTE.load) window.REMOTE.load().then(start, start);
     else start();
   });
-
-  window.__abnhBooted = "app";
 })();
+
+/* علامة إن السكربت الأساسي اشتغل (بيستخدمها guard.js للرجوع التلقائي) */
+window.__abnhBooted = true;
