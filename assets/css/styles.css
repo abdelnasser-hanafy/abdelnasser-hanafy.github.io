@@ -1133,3 +1133,6 @@ html.phone-desktop .view-btn::before { font-size: 30px; }
 .fs-box h2 { font-size: 19px; margin: 0 0 10px; color: #0b1c33; }
 .fs-box p { font-size: 14.5px; line-height: 1.75; color: #43536b; margin: 0 0 16px; }
 .fs-box .btn { margin-bottom: 8px; }
+
+/* صفحة الامتحان: مفيش زرار تبديل عرض يغطي أزرار الطالب */
+body[data-page="open"] .view-box { display: none !important; }
