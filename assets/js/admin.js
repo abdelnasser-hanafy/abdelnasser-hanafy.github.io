@@ -155,6 +155,7 @@
     try { loadStudents(true); } catch (e) {}
     try { loadGrading(); } catch (e) {}
     try { mnRefreshIfOpen(); } catch (e) {}
+    try { nwRefreshIfOpen(); } catch (e) {}
     try { loadGroups(); } catch (e) {}
     try { loadSupPending(); loadSupList(); loadSupInvites(); loadSupLog(); } catch (e) {}
     setTimeout(function () {
@@ -192,6 +193,7 @@
     var st = $("#save-state");
     if (st && dbOn()) st.textContent = "التعديلات بتتحفظ على السيرفر وتظهر للطلاب";
     if (dbOn()) loadAnnouncements();
+    if (dbOn()) { try { nwStart(); } catch (e) {} }
     if (dbOn()) refreshGradeBadge();
     if (dbOn() && window.REMOTE.adminNotifications) {
       refreshAlertsBadge();
@@ -212,7 +214,7 @@
           !emAskDirty("فيه تعديلات في الامتحان لسه متحفظتش. تسيبها وتغيّر التاب؟")) return;
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["content", "exams", "live", "alerts", "grade", "answers", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
+      ["now", "content", "exams", "live", "alerts", "grade", "answers", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
@@ -228,6 +230,8 @@
       if (b.getAttribute("data-tab") === "settings") loadExcStatus();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
       if (b.getAttribute("data-tab") === "answers") mnBoot();
+      if (b.getAttribute("data-tab") === "now") nwStart();
+      else if (window.__nwStop) window.__nwStop();
       if (b.getAttribute("data-tab") === "weekly") loadWeekly();
       if (b.getAttribute("data-tab") === "content" && dbOn()) {
         loadAnnouncements();
@@ -2411,6 +2415,7 @@
   window.__mnRenderSheet = function (sheet) { MN.sheet = sheet; mnPaintSheet(); };
   window.__mnPrintHTML = function (sheets, title, cover) { return mnPrintHTML(sheets, title, cover); };
   window.__mnPdfFile = function (sheets, cover, name) { return mnPdfFile(sheets, cover, name); };
+  window.__nwPaint = function (d) { return nwPaint(d); };
 
   /* ---------- PDF: إجابات الطالب ---------- */
   function answersCSS() {
@@ -4258,6 +4263,202 @@
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
     else setTimeout(check, 800);
+  /* ---------- الامتحان دلوقتي ---------- */
+  var NW = { exam: "", title: "", timer: null, busy: false };
+
+  function nwEsc(s) { return esc(s); }
+
+  function nwLeft(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
+    var two = function (n) { return (n < 10 ? "0" : "") + n; };
+    return h > 0 ? h + ":" + two(m) + ":" + two(s2) : m + ":" + two(s2);
+  }
+
+  function nwPaint(d) {
+    var box = $("#nw-body");
+    if (!box) return;
+    if (!d || !d.ok) {
+      box.innerHTML = '<div class="panel nw-empty"><h3>مفيش امتحان شغال دلوقتي</h3>' +
+        '<p>أول ما تفتح امتحان وتظهره للطلبة، الشاشة دي هتوريك كل حاجة: مين دخل، مين سلّم، ومين لسه جوه.</p>' +
+        '<button type="button" class="btn btn-primary btn-block" id="nw-go-exams">روح للامتحانات</button></div>';
+      var g = $("#nw-go-exams");
+      if (g) g.addEventListener("click", function () { var t = document.querySelector('.atab[data-tab="exams"]'); if (t) t.click(); });
+      return;
+    }
+    var ex = d.exam || {}, c = d.counts || {}, rows = d.rows || [];
+    NW.exam = ex.id || "";
+    NW.title = ex.title || "امتحان";
+    var inside = rows.filter(function (r) { return !r.submitted_at; });
+    var submitted = rows.filter(function (r) { return !!r.submitted_at; });
+    var link = ex.token ? ("https://abdelnasser-hanafy.github.io/open.html?t=" + ex.token) : "";
+
+    var head = '<div class="nw-exam">' +
+        '<div class="nw-exam-top"><b>' + nwEsc(ex.title || "امتحان") + "</b>" +
+          '<span class="nw-badge ' + (ex.active ? "on" : "off") + '">' + (ex.active ? "ظاهر للطلبة" : "مخفي") + "</span></div>" +
+        '<div class="nw-exam-meta">' +
+          '<span>' + (ex.questions || 0) + " سؤال</span><i>·</i>" +
+          '<span>' + window.durText(ex.minutes || 0) + "</span>" +
+          (c.not_started == null ? "" : "<i>·</i><span>لسه ما دخلوش " + c.not_started + "</span>") +
+        "</div></div>";
+
+    var stats = '<div class="nw-stats">' +
+        '<div class="nw-stat"><b dir="ltr">' + (c.attempts || 0) + "</b><span>دخلوا</span></div>" +
+        '<div class="nw-stat ok"><b dir="ltr">' + (c.submitted || 0) + "</b><span>سلّموا</span></div>" +
+        '<div class="nw-stat live"><b dir="ltr">' + (c.in || 0) + "</b><span>لسه جوه</span></div>" +
+      "</div>";
+
+    var acts = '<div class="nw-acts">' +
+        '<button type="button" class="btn btn-primary" id="nw-xlsx">تحميل النتائج</button>' +
+        '<button type="button" class="btn btn-line" id="nw-refresh2">تحديث</button>' +
+        (ex.active ? '<button type="button" class="btn btn-line danger-line" id="nw-hide">إخفاء الامتحان</button>' : "") +
+      "</div>";
+
+    var list;
+    if (!rows.length) {
+      list = '<div class="nw-none"><b>محدش دخل الامتحان لسه</b><span>لينك الامتحان جاهز — ابعته للمجموعة.</span></div>';
+    } else if (!inside.length) {
+      list = '<div class="nw-none"><b>مفيش حد جوه دلوقتي</b><span>' +
+        (submitted.length ? "آخر واحد سلّم: " + nwEsc(submitted[0].name || "—") : "") + "</span></div>";
+    } else {
+      list = inside.map(function (x) {
+        return '<div class="nw-row' + (x.locked ? " locked" : "") + '">' +
+          '<div class="nw-row-top"><b>' + nwEsc(x.name || "—") + "</b>" +
+            (x.locked ? '<span class="tag-bad">مقفول</span>' : "") +
+            (x.leaves ? '<span class="tag-warn">خرج ' + x.leaves + " مرة</span>" : "") +
+          "</div>" +
+          '<div class="nw-row-sub">' + nwEsc(x.group || "من غير مجموعة") +
+            " · أجاب " + (x.answered || 0) + " من " + (ex.questions || 0) + "</div>" +
+          '<div class="nw-row-time"><b dir="ltr">' + nwLeft(x.left) + '</b><span>فاضل</span></div>' +
+          '<div class="nw-row-act">' +
+            '<button type="button" class="btn btn-line btn-sm" data-nw="extra" data-att="' + nwEsc(x.attempt) + '" data-name="' + nwEsc(x.name || "") + '">+ وقت</button>' +
+            (x.locked ? '<button type="button" class="btn btn-blue btn-sm" data-nw="unlock" data-att="' + nwEsc(x.attempt) + '" data-name="' + nwEsc(x.name || "") + '">افتح المحاولة</button>' : "") +
+          "</div></div>";
+      }).join("");
+    }
+
+    box.innerHTML = head + stats + acts +
+      '<div class="nw-sec"><div class="nw-sec-head"><h3>مين جوه دلوقتي</h3>' +
+        '<span class="nw-cnt" dir="ltr">' + inside.length + "</span></div>" + list + "</div>" +
+      (submitted.length
+        ? '<div class="nw-sec"><div class="nw-sec-head"><h3>آخر اللي سلّموا</h3>' +
+            '<span class="nw-cnt" dir="ltr">' + submitted.length + "</span></div>" +
+          submitted.slice(0, 5).map(function (x) {
+            return '<div class="nw-done"><b>' + nwEsc(x.name || "—") + "</b>" +
+              '<span dir="ltr">' + (x.score == null ? "—" : x.score) + " / " + (x.total == null ? "—" : x.total) + "</span>" +
+              "<i>" + (x.submitted_at ? fmtWhen(x.submitted_at) : "") + "</i></div>";
+          }).join("") + "</div>"
+        : "") +
+      (link ? '<div class="nw-link"><span>لينك الامتحان</span><input readonly dir="ltr" value="' + nwEsc(link) + '">' +
+        '<button type="button" class="btn btn-line btn-sm" id="nw-copy">نسخ</button></div>' : "");
+
+    var r2 = $("#nw-refresh2");
+    if (r2) r2.addEventListener("click", function () { nwLoad(false); });
+    var xb = $("#nw-xlsx");
+    if (xb) xb.addEventListener("click", function () { nwExcel(this); });
+    var hb = $("#nw-hide");
+    if (hb) hb.addEventListener("click", function () { nwHide(hb); });
+    var cb = $("#nw-copy");
+    if (cb) cb.addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast("اتنسخ"); }).catch(function () { toast("مقدرناش ننسخ"); });
+    });
+    var body = $("#nw-body");
+    if (body && !body.__nwBound) {
+      body.__nwBound = true;
+      body.addEventListener("click", function (e) {
+        var eb = e.target.closest("[data-nw='extra']");
+        if (eb) {
+          var v = prompt("تزوّد كام دقيقة لـ «" + (eb.getAttribute("data-name") || "الطالب") + "»؟", "15");
+          if (v === null) return;
+          var mins = parseInt(v, 10);
+          if (!mins || mins <= 0) { toast("اكتب عدد دقايق صحيح"); return; }
+          window.REMOTE.adminAttemptAddTime(DB.pw, eb.getAttribute("data-att"), mins).then(function (r) {
+            toast(r && r.ok ? "اتزودت " + mins + " دقيقة" : "مقدرناش نزوّد الوقت");
+            nwLoad(true);
+          }).catch(function () { toast("مقدرناش نزوّد الوقت"); });
+          return;
+        }
+        var ub = e.target.closest("[data-nw='unlock']");
+        if (ub) {
+          ub.disabled = true;
+          window.REMOTE.adminExamUnlock(DB.pw, ub.getAttribute("data-att")).then(function (res) {
+            toast(res && res.ok ? "اتفتحت المحاولة" : "مقدرناش نفتحها");
+            nwLoad(true);
+          }).catch(function () { ub.disabled = false; toast("مقدرناش نفتحها"); });
+        }
+      });
+    }
+  }
+
+  function nwLoad(quiet) {
+    if (NW.busy || !dbOn()) return;
+    NW.busy = true;
+    var at = $("#nw-at");
+    window.REMOTE.adminLiveMonitor(DB.pw, NW.exam || null).then(function (d) {
+      NW.busy = false;
+      try { nwPaint(d); } catch (e) { try { console.error("NWFAIL", e && e.message); } catch (x) {} }
+      if (at) at.textContent = "بيتحدّث لوحده · آخر تحديث " + new Date().toLocaleTimeString("ar-EG-u-nu-latn");
+      if (!quiet) toast("اتحدّث");
+    }).catch(function () {
+      NW.busy = false;
+      if (!quiet) toast("مقدرناش نجيب حالة الامتحان");
+    });
+  }
+
+  function nwExcel(btn) {
+    if (!NW.exam) return;
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "بنجهّز…"; }
+    window.REMOTE.adminExamResults(DB.pw, NW.exam).then(function (rows) {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      rows = Array.isArray(rows) ? rows : [];
+      if (!rows.length) { toast("مفيش نتايج لسه"); return; }
+      var head = [["الاسم", "المجموعة", "الكود", "الحالة", "الدرجة", "من", "النسبة %", "بدأ", "سلّم", "الوقت"]];
+      var body = rows.map(function (x) {
+        var pct = x.total ? Math.round((x.score || 0) * 100 / x.total) : 0;
+        return [String(x.name || ""), String(x.group_name || ""), String(x.code || ""),
+          x.done ? "سلّم" : "لسه جوه", x.score == null ? "" : x.score, x.total == null ? "" : x.total, pct,
+          x.started_at ? fmtWhen(x.started_at) : "", x.submitted_at ? fmtWhen(x.submitted_at) : "",
+          x.seconds == null ? "" : spentTxt(x.started_at, x.submitted_at)];
+      });
+      var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
+      var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+      var fname = String((NW.title || "امتحان")).replace(/[\\/:*?"<>|]+/g, "-") + " - نتايج - " + stamp + ".xlsx";
+      window.XLSXW.save(fname, window.XLSXW.build([{ name: "النتايج", rows: head.concat(body) }]));
+      toast("اتنزّل ملف النتايج");
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      toast("مقدرناش نجهّز الملف");
+    });
+  }
+
+  function nwHide(btn) {
+    if (!NW.exam) return;
+    if (!confirm("هتخفي الامتحان من قايمة الطلبة؟ اللي جوه دلوقتي هيكمّل عادي بلينكه.")) return;
+    if (btn) btn.disabled = true;
+    window.REMOTE.adminExamSetActive(DB.pw, NW.exam, false).then(function (r) {
+      toast(r && r.ok ? "الامتحان اتخفي من الطلبة" : "مقدرناش نخفيه");
+      nwLoad(true);
+    }).catch(function () { if (btn) btn.disabled = false; toast("مقدرناش نخفيه"); });
+  }
+
+  function nwStart() {
+    var t = $("#tab-now");
+    if (!t || t.hidden) return;
+    nwLoad(true);
+    if (NW.timer) clearInterval(NW.timer);
+    NW.timer = setInterval(function () {
+      if (document.hidden) return;
+      var tab = $("#tab-now");
+      if (!tab || tab.hidden) return;
+      nwLoad(true);
+    }, 15000);
+  }
+  function nwStop() { if (NW.timer) { clearInterval(NW.timer); NW.timer = null; } }
+  window.__nwStop = nwStop;
+  function nwRefreshIfOpen() { var t = $("#tab-now"); if (t && !t.hidden) nwLoad(true); }
+  if ($("#nw-refresh")) $("#nw-refresh").addEventListener("click", function () { NW.exam = ""; nwLoad(false); });
+
     /* ---------- متابعة الامتحان لايف ---------- */
   (function () {
     var pane = document.getElementById("tab-live");
