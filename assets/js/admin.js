@@ -2377,6 +2377,14 @@
   if ($("#an-all-pdf")) $("#an-all-pdf").addEventListener("click", function () { mnAllPdf(this); });
   if ($("#an-xlsx")) $("#an-xlsx").addEventListener("click", function () { mnExcel(this); });
 
+  /* خطّافات للاختبار المحلي (مش بتظهر في الواجهة) */
+  window.__mnFill = function (r) {
+    MN.rows = r.students || []; MN.title = r.title || ""; MN.marks = r.marks || 0;
+    mnFillExams(); mnFillGroups(); mnPaint();
+  };
+  window.__mnRenderSheet = function (sheet) { MN.sheet = sheet; mnPaintSheet(); };
+  window.__mnPrintHTML = function (sheets, title, cover) { return mnPrintHTML(sheets, title, cover); };
+
   /* ---------- PDF: إجابات الطالب ---------- */
   function answersCSS() {
     return resultsCSS()
@@ -2456,7 +2464,8 @@
       }
       var opts = (q.options || []).map(function (o, i) {
         var cls = i === q.correct ? "right" : (i === q.mine ? "wrong" : "");
-        var mark = i === q.correct ? "الصح ✓" : (i === q.mine ? "إجابته ✗" : "");
+        var mark = (i === q.correct && i === q.mine) ? "إجابته ✓"
+          : (i === q.correct ? "الصح ✓" : (i === q.mine ? "إجابته ✗" : ""));
         return '<div class="ak-opt ' + cls + '"><span>' + mnLetters(i) + "</span>" + esc(o) +
           (mark ? "<b>" + mark + "</b>" : "") + "</div>";
       }).join("");
