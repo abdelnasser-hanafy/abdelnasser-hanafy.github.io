@@ -4137,132 +4137,6 @@
     });
   }
 
-  window.__abnhPw = function () { return DB.pw; };
-
-})();
-
-  /* ---------- نسخة احتياطية ---------- */
-  (function () {
-    var dl = document.getElementById("bk-download");
-    var fi = document.getElementById("bk-file");
-    var msg = document.getElementById("bk-msg");
-    if (!dl) return;
-    function say(t) { if (msg) msg.textContent = t || ""; }
-    dl.addEventListener("click", function () {
-      dl.disabled = true; say("بنجهّز النسخة…");
-      window.REMOTE.adminBackup(window.__abnhPw ? window.__abnhPw() : "").then(function (data) {
-        dl.disabled = false;
-        if (!data || !data.app) { say("مقدرناش نجهّز النسخة"); return; }
-        var txt = JSON.stringify(data, null, 2);
-        var stamp = new Date().toLocaleDateString("ar-EG-u-nu-latn").replace(/\//g, "-");
-        var blob = new Blob([txt], { type: "application/json;charset=utf-8" });
-        var u = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = u; a.setAttribute("download", "نسخة-المنصة-" + stamp + ".json");
-        document.body.appendChild(a); a.click();
-        setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2500);
-        var c = data.counts || {};
-        say("اتنزّلت النسخة · " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة");
-      }).catch(function () { dl.disabled = false; say("مقدرناش نجهّز النسخة"); });
-    });
-    if (fi) fi.addEventListener("change", function () {
-      var f = fi.files && fi.files[0];
-      if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () {
-        var data = null;
-        try { data = JSON.parse(rd.result); } catch (e) { data = null; }
-        if (!data || data.app !== "abnh-platform") { say("الملف ده مش نسخة من المنصة"); fi.value = ""; return; }
-        var c = data.counts || {};
-        var m1 = "هستعيد النسخة دي: " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة";
-        var m2 = "البيانات الحالية هتتبدل، وهنحفظ نسخة منها الأول تلقائيًا. تكمل؟";
-        if (!confirm(m1 + "\n\n" + m2)) { fi.value = ""; return; }
-        say("بنستعيد…");
-        window.REMOTE.adminRestore(window.__abnhPw ? window.__abnhPw() : "", data).then(function (r) {
-          fi.value = "";
-          if (!r || !r.ok) { say(r && r.reason === "bad_file" ? "الملف مش نسخة من المنصة" : "مقدرناش نستعيد"); return; }
-          var k = r.counts || {};
-          var okMsg = "تمت الاستعادة · " + (k.exams || 0) + " امتحان · " + (k.questions || 0) + " سؤال · " + (k.students || 0) + " طالب · " + (k.attempts || 0) + " نتيجة";
-          say(okMsg);
-          try { toast("تمت الاستعادة، ونسخة البيانات القديمة محفوظة على السيرفر"); } catch (e) {}
-        }).catch(function (e) { fi.value = ""; say("مقدرناش نستعيد" + (e && e.message ? " · " + String(e.message).slice(0, 60) : "")); });
-      };
-      rd.readAsText(f);
-    });
-  })();
-
-  /* ---------- تحديث المنصة ---------- */
-  (function () {
-    var AUTO_SEC = 180;
-    var box = document.getElementById("upd-card");
-    if (!box) return;
-    var mine = (document.querySelector('meta[name="app-version"]') || {}).content || "";
-    function esc2(v) {
-      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
-        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-      });
-    }
-
-    function busy() {
-      var ed = document.querySelector(".em-form");
-      var editing = ed && ed.offsetParent !== null;
-      var a = document.activeElement;
-      var typing = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
-      return !!(editing || typing);
-    }
-
-    function apply(v) {
-      try { localStorage.setItem("abnh.upd.prev", mine); localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
-      location.reload();
-    }
-
-    function show(v) {
-      box.hidden = false;
-      var left = AUTO_SEC;
-      var notes = (v.notes || []).slice(0, 2);
-      box.innerHTML =
-        '<div class="upd-card">' +
-          '<div class="upd-head"><b>تحديث جديد في المنصة</b><span class="upd-ver" dir="ltr">' + esc2(v.version || "") + '</span></div>' +
-          '<ul class="upd-notes">' + notes.map(function (n) { return "<li>" + esc2(n) + "</li>"; }).join("") + "</ul>" +
-          '<div class="upd-actions">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="upd-go">حدّث دلوقتي</button>' +
-            '<span class="upd-wait" id="upd-wait">هيتحدّث لوحده بعد ' + Math.round(AUTO_SEC / 60) + ' دقيقة لو مدستش.</span>' +
-          "</div>" +
-        "</div>";
-      document.getElementById("upd-go").addEventListener("click", function () { apply(v); });
-      var t = setInterval(function () {
-        if (busy()) {
-          left = AUTO_SEC;
-          var w = document.getElementById("upd-wait");
-          if (w) w.textContent = "هيتحدّث أول ما تخلص اللي في إيدك.";
-          return;
-        }
-        left -= 5;
-        var w2 = document.getElementById("upd-wait");
-        if (left <= 0) { clearInterval(t); apply(v); return; }
-        if (w2) w2.textContent = "هيتحدّث لوحده بعد " + Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) + " لو مدستش.";
-      }, 5000);
-    }
-
-    function check() {
-      fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (v) {
-          if (!v || !v.version || !mine) { box.hidden = true; return; }
-          var applied = "";
-          try { applied = localStorage.getItem("abnh.upd.applied") || ""; } catch (e) {}
-          if (!applied) {
-            try { localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
-            box.hidden = true;
-            return;
-          }
-          if (applied === v.version) { box.hidden = true; return; }
-          show(v);
-        })
-        .catch(function () { box.hidden = true; });
-    }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
-    else setTimeout(check, 800);
   /* ---------- الامتحان دلوقتي ---------- */
   var NW = { exam: "", title: "", timer: null, busy: false };
 
@@ -4459,6 +4333,132 @@
   function nwRefreshIfOpen() { var t = $("#tab-now"); if (t && !t.hidden) nwLoad(true); }
   if ($("#nw-refresh")) $("#nw-refresh").addEventListener("click", function () { NW.exam = ""; nwLoad(false); });
 
+  window.__abnhPw = function () { return DB.pw; };
+
+})();
+
+  /* ---------- نسخة احتياطية ---------- */
+  (function () {
+    var dl = document.getElementById("bk-download");
+    var fi = document.getElementById("bk-file");
+    var msg = document.getElementById("bk-msg");
+    if (!dl) return;
+    function say(t) { if (msg) msg.textContent = t || ""; }
+    dl.addEventListener("click", function () {
+      dl.disabled = true; say("بنجهّز النسخة…");
+      window.REMOTE.adminBackup(window.__abnhPw ? window.__abnhPw() : "").then(function (data) {
+        dl.disabled = false;
+        if (!data || !data.app) { say("مقدرناش نجهّز النسخة"); return; }
+        var txt = JSON.stringify(data, null, 2);
+        var stamp = new Date().toLocaleDateString("ar-EG-u-nu-latn").replace(/\//g, "-");
+        var blob = new Blob([txt], { type: "application/json;charset=utf-8" });
+        var u = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = u; a.setAttribute("download", "نسخة-المنصة-" + stamp + ".json");
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 2500);
+        var c = data.counts || {};
+        say("اتنزّلت النسخة · " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة");
+      }).catch(function () { dl.disabled = false; say("مقدرناش نجهّز النسخة"); });
+    });
+    if (fi) fi.addEventListener("change", function () {
+      var f = fi.files && fi.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var data = null;
+        try { data = JSON.parse(rd.result); } catch (e) { data = null; }
+        if (!data || data.app !== "abnh-platform") { say("الملف ده مش نسخة من المنصة"); fi.value = ""; return; }
+        var c = data.counts || {};
+        var m1 = "هستعيد النسخة دي: " + (c.exams || 0) + " امتحان · " + (c.questions || 0) + " سؤال · " + (c.students || 0) + " طالب · " + (c.attempts || 0) + " نتيجة";
+        var m2 = "البيانات الحالية هتتبدل، وهنحفظ نسخة منها الأول تلقائيًا. تكمل؟";
+        if (!confirm(m1 + "\n\n" + m2)) { fi.value = ""; return; }
+        say("بنستعيد…");
+        window.REMOTE.adminRestore(window.__abnhPw ? window.__abnhPw() : "", data).then(function (r) {
+          fi.value = "";
+          if (!r || !r.ok) { say(r && r.reason === "bad_file" ? "الملف مش نسخة من المنصة" : "مقدرناش نستعيد"); return; }
+          var k = r.counts || {};
+          var okMsg = "تمت الاستعادة · " + (k.exams || 0) + " امتحان · " + (k.questions || 0) + " سؤال · " + (k.students || 0) + " طالب · " + (k.attempts || 0) + " نتيجة";
+          say(okMsg);
+          try { toast("تمت الاستعادة، ونسخة البيانات القديمة محفوظة على السيرفر"); } catch (e) {}
+        }).catch(function (e) { fi.value = ""; say("مقدرناش نستعيد" + (e && e.message ? " · " + String(e.message).slice(0, 60) : "")); });
+      };
+      rd.readAsText(f);
+    });
+  })();
+
+  /* ---------- تحديث المنصة ---------- */
+  (function () {
+    var AUTO_SEC = 180;
+    var box = document.getElementById("upd-card");
+    if (!box) return;
+    var mine = (document.querySelector('meta[name="app-version"]') || {}).content || "";
+    function esc2(v) {
+      return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function busy() {
+      var ed = document.querySelector(".em-form");
+      var editing = ed && ed.offsetParent !== null;
+      var a = document.activeElement;
+      var typing = a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+      return !!(editing || typing);
+    }
+
+    function apply(v) {
+      try { localStorage.setItem("abnh.upd.prev", mine); localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
+      location.reload();
+    }
+
+    function show(v) {
+      box.hidden = false;
+      var left = AUTO_SEC;
+      var notes = (v.notes || []).slice(0, 2);
+      box.innerHTML =
+        '<div class="upd-card">' +
+          '<div class="upd-head"><b>تحديث جديد في المنصة</b><span class="upd-ver" dir="ltr">' + esc2(v.version || "") + '</span></div>' +
+          '<ul class="upd-notes">' + notes.map(function (n) { return "<li>" + esc2(n) + "</li>"; }).join("") + "</ul>" +
+          '<div class="upd-actions">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="upd-go">حدّث دلوقتي</button>' +
+            '<span class="upd-wait" id="upd-wait">هيتحدّث لوحده بعد ' + Math.round(AUTO_SEC / 60) + ' دقيقة لو مدستش.</span>' +
+          "</div>" +
+        "</div>";
+      document.getElementById("upd-go").addEventListener("click", function () { apply(v); });
+      var t = setInterval(function () {
+        if (busy()) {
+          left = AUTO_SEC;
+          var w = document.getElementById("upd-wait");
+          if (w) w.textContent = "هيتحدّث أول ما تخلص اللي في إيدك.";
+          return;
+        }
+        left -= 5;
+        var w2 = document.getElementById("upd-wait");
+        if (left <= 0) { clearInterval(t); apply(v); return; }
+        if (w2) w2.textContent = "هيتحدّث لوحده بعد " + Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) + " لو مدستش.";
+      }, 5000);
+    }
+
+    function check() {
+      fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) {
+          if (!v || !v.version || !mine) { box.hidden = true; return; }
+          var applied = "";
+          try { applied = localStorage.getItem("abnh.upd.applied") || ""; } catch (e) {}
+          if (!applied) {
+            try { localStorage.setItem("abnh.upd.applied", v.version); } catch (e) {}
+            box.hidden = true;
+            return;
+          }
+          if (applied === v.version) { box.hidden = true; return; }
+          show(v);
+        })
+        .catch(function () { box.hidden = true; });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
+    else setTimeout(check, 800);
     /* ---------- متابعة الامتحان لايف ---------- */
   (function () {
     var pane = document.getElementById("tab-live");
