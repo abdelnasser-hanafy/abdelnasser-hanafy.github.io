@@ -285,6 +285,9 @@
   REMOTE.adminExamAnswers = function (pw, exam, attempts) {
     return rpc("admin_exam_answers", { p_password: pw, p_exam: exam, p_attempts: attempts || null });
   };
+  REMOTE.adminAttemptNote = function (pw, attempt, note) {
+    return rpc("admin_attempt_note", { p_password: pw, p_attempt: attempt, p_note: note == null ? "" : String(note) });
+  };
   REMOTE.adminExamAnalysis = function (pw, id) { return rpc("admin_exam_analysis", { p_password: pw, p_exam: id }); };
   REMOTE.examReview = function (attempt) { return rpc("exam_review", { p_attempt: attempt }); };
   REMOTE.exceptionStatus = function (pw) { return rpc("admin_exception_status", { p_password: pw }); };
