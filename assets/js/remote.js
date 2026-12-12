@@ -285,6 +285,10 @@
   REMOTE.adminExamAnswers = function (pw, exam, attempts) {
     return rpc("admin_exam_answers", { p_password: pw, p_exam: exam, p_attempts: attempts || null });
   };
+  REMOTE.adminLiveLink = function (pw, exam) { return rpc("admin_live_link", { p_password: pw, p_exam: exam }); };
+  REMOTE.adminLiveLinkSet = function (pw, exam, pass) { return rpc("admin_live_link_set", { p_password: pw, p_exam: exam, p_pass: pass }); };
+  REMOTE.adminLiveLinkRegen = function (pw, exam) { return rpc("admin_live_link_regen", { p_password: pw, p_exam: exam }); };
+  REMOTE.adminLiveLinkRevoke = function (pw, exam) { return rpc("admin_live_link_revoke", { p_password: pw, p_exam: exam }); };
   REMOTE.adminAttemptNote = function (pw, attempt, note) {
     return rpc("admin_attempt_note", { p_password: pw, p_attempt: attempt, p_note: note == null ? "" : String(note) });
   };

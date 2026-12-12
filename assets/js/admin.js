@@ -4224,8 +4224,10 @@
           }).join("") + "</div>"
         : "") +
       (link ? '<div class="nw-link"><span>لينك الامتحان</span><input readonly dir="ltr" value="' + nwEsc(link) + '">' +
-        '<button type="button" class="btn btn-line btn-sm" id="nw-copy">نسخ</button></div>' : "");
+        '<button type="button" class="btn btn-line btn-sm" id="nw-copy">نسخ</button></div>' : "") +
+      '<div class="panel nw-linkcard" id="nw-link"></div>';
 
+    try { nwLinkPaint(); } catch (e) {}
     var r2 = $("#nw-refresh2");
     if (r2) r2.addEventListener("click", function () { nwLoad(false); });
     var xb = $("#nw-xlsx");
@@ -4277,6 +4279,110 @@
       NW.busy = false;
       if (!quiet) toast("مقدرناش نجيب حالة الامتحان");
     });
+  }
+
+  /* ---------- لينك المعلم (قراءة فقط) ---------- */
+  function nwLinkUrl(tok) { return "https://abdelnasser-hanafy.github.io/live.html?t=" + tok; }
+
+  function nwDrawQr(cv, text) {
+    if (!cv || !window.qrcode) return;
+    var q = window.qrcode(0, "M");
+    q.addData(text);
+    q.make();
+    var n = q.getModuleCount(), size = 640, quiet = 4;
+    var scale = Math.floor(size / (n + quiet * 2));
+    var off = Math.round((size - n * scale) / 2);
+    var ctx = cv.getContext("2d");
+    cv.width = size; cv.height = size;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#0b1c33";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(off + c * scale, off + r * scale, scale, scale);
+  }
+
+  function nwLinkSet(btn) {
+    var inp = $("#nw-link-pw");
+    var p = (inp && inp.value || "").trim();
+    if (p.length < 6) { toast("كلمة السر 6 حروف على الأقل"); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "بنحفظ…"; }
+    window.REMOTE.adminLiveLinkSet(DB.pw, NW.exam, p).then(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = "حفظ"; }
+      if (!r || !r.ok) { toast("مقدرناش نحفظ كلمة السر"); return; }
+      toast("اتحفظت كلمة سر المعلم");
+      nwLinkPaint();
+    }).catch(function () { if (btn) { btn.disabled = false; } toast("مقدرناش نحفظ"); });
+  }
+
+  function nwLinkPaint() {
+    var box = $("#nw-link");
+    if (!box) return;
+    if (!NW.exam) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="muted">بنجيب لينك المعلم…</p>';
+    window.REMOTE.adminLiveLink(DB.pw, NW.exam).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = ""; return; }
+      if (!r.exists) {
+        box.innerHTML = '<h3>لينك المعلم</h3>' +
+          '<p>لينك لوحده للمعلم بكلمة سر خاصة بيه: يشوف مين امتحن ودرجاتهم وإجاباتهم وينزّل الملفات. قراءة فقط — مش بيدخل اللوحة ومش بيعدّل أي حاجة.</p>' +
+          '<label class="field"><span>كلمة سر المعلم (6 حروف على الأقل)</span>' +
+          '<input type="password" id="nw-link-pw" autocomplete="new-password" placeholder="••••••"></label>' +
+          '<button type="button" class="btn btn-blue btn-block" id="nw-link-make">إنشاء اللينك</button>';
+        var mk = $("#nw-link-make");
+        if (mk) mk.addEventListener("click", function () { nwLinkSet(mk); });
+        return;
+      }
+      var url = nwLinkUrl(r.token);
+      box.innerHTML = '<h3>لينك المعلم</h3>' +
+        '<div class="nw-link-row"><input readonly dir="ltr" id="nw-link-url" value="' + esc(url) + '">' +
+        '<button type="button" class="btn btn-line btn-sm" id="nw-link-copy">نسخ</button></div>' +
+        '<div class="nw-link-acts">' +
+          '<button type="button" class="btn btn-line btn-sm" id="nw-link-qr">QR</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="nw-link-pass">كلمة السر</button>' +
+          '<button type="button" class="btn btn-line btn-sm" id="nw-link-regen">لينك جديد</button>' +
+          '<button type="button" class="btn btn-line btn-sm danger-line" id="nw-link-revoke">إلغاء اللينك</button>' +
+        "</div>" +
+        '<div id="nw-link-passbox" hidden><label class="field"><span>كلمة السر (جديدة أو تغيير)</span>' +
+        '<input type="password" id="nw-link-pw" autocomplete="new-password" placeholder="••••••"></label>' +
+        '<button type="button" class="btn btn-blue btn-sm" id="nw-link-save">حفظ كلمة السر</button></div>' +
+        '<div id="nw-qr-wrap" hidden><canvas id="nw-qr"></canvas><p class="rp-note">صوّر الكود وابعته للمعلم مع اللينك.</p></div>' +
+        '<p class="rp-note">' + (r.has_pass ? "اللينك شغال بكلمة سر ✓" : "لسه مفيش كلمة سر — حطّها قبل ما تبعته.") +
+        (r.locked ? " · مقفول مؤقتًا بعد محاولات دخول غلط" : "") + "</p>";
+
+      var cp = $("#nw-link-copy");
+      if (cp) cp.addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("اتنسخ اللينك"); }).catch(function () { toast("مقدرناش ننسخ"); });
+      });
+      var qb = $("#nw-link-qr");
+      if (qb) qb.addEventListener("click", function () {
+        var w = $("#nw-qr-wrap");
+        if (!w) return;
+        w.hidden = !w.hidden;
+        if (!w.hidden) nwDrawQr($("#nw-qr"), url);
+      });
+      var pb = $("#nw-link-pass");
+      if (pb) pb.addEventListener("click", function () {
+        var b2 = $("#nw-link-passbox");
+        if (b2) b2.hidden = !b2.hidden;
+      });
+      var sv = $("#nw-link-save");
+      if (sv) sv.addEventListener("click", function () { nwLinkSet(sv); });
+      var rg = $("#nw-link-regen");
+      if (rg) rg.addEventListener("click", function () {
+        if (!confirm("لينك جديد معناه إن اللينك القديم يقف على طول. تعمل لينك جديد؟")) return;
+        rg.disabled = true;
+        window.REMOTE.adminLiveLinkRegen(DB.pw, NW.exam).then(function (res) {
+          toast(res && res.ok ? "اتعمل لينك جديد" : "مقدرناش");
+          nwLinkPaint();
+        }).catch(function () { rg.disabled = false; toast("مقدرناش"); });
+      });
+      var rv = $("#nw-link-revoke");
+      if (rv) rv.addEventListener("click", function () {
+        if (!confirm("هتلغي لينك المعلم؟ مش هيفتح تاني لحد ما تعمل واحد جديد.")) return;
+        rv.disabled = true;
+        window.REMOTE.adminLiveLinkRevoke(DB.pw, NW.exam).then(function () {
+          toast("اللينك اتلغى");
+          nwLinkPaint();
+        }).catch(function () { rv.disabled = false; toast("مقدرناش"); });
+      });
+    }).catch(function () { box.innerHTML = ""; });
   }
 
   function nwExcel(btn) {

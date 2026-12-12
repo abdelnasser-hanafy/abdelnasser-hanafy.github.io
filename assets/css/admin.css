@@ -1026,3 +1026,10 @@ body.em-editing .rf-btn{display:none}
   .nw-row{grid-template-columns:1fr auto auto;grid-template-areas:"top time act" "sub time act";align-items:center}
   .nw-row-act{margin-top:0}
 }
+.nw-linkcard{margin-top:4px}
+.nw-link-row{display:flex;gap:6px;align-items:center;margin:6px 0 8px}
+.nw-link-row input{flex:1 1 auto;min-width:0;font-size:11px;border:1px solid #E3E9F1;border-radius:9px;padding:8px 9px;background:#FBFDFF;color:#40566C}
+.nw-link-acts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.nw-link-acts .btn{flex:1 1 auto}
+#nw-qr-wrap{text-align:center;margin:8px 0}
+#nw-qr{width:180px;height:180px;max-width:70vw;border:1px solid #E3E9F1;border-radius:12px;background:#fff}
