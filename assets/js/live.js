@@ -54,6 +54,13 @@
     return q.mine === q.correct ? "ok" : "bad";
   }
 
+  function closed(kind) {
+    var h = kind === "revoked"
+      ? "<h1>اللينك ده اتقفل</h1><p>المدرس قفل لينكات النتايج بعد ما الامتحان خلص. لو محتاج تشوف النتايج تاني، اطلب منه لينك جديد.</p>"
+      : "<h1>اللينك مش موجود</h1><p>اتأكد إنك فاتح اللينك اللي المدرس بعته لك بالظبط، أو اطلب منه لينك جديد.</p>";
+    $("#lv-body").innerHTML = '<div class="lv-card lv-gate">' + h + "</div>";
+  }
+
   function gate(msg) {
     $("#lv-body").innerHTML =
       '<div class="lv-card lv-gate">' +
@@ -297,9 +304,15 @@
   }
 
   if (!T) { $("#lv-body").innerHTML = '<div class="lv-card"><p class="lv-muted">اللينك مش كامل. اطلب اللينك من المدرس تاني.</p></div>'; return; }
-  if (PW) {
-    load(function (ok) { if (ok) paint(); else { PW = ""; gate(""); } });
-  } else gate("");
+  function start() {
+    if (PW) {
+      load(function (ok) { if (ok) paint(); else { PW = ""; gate(""); } });
+    } else gate("");
+  }
+  rpc("live_link_state", { p_token: T }).then(function (st) {
+    if (st === "revoked" || st === "none") { closed(st); return; }
+    start();
+  }).catch(function () { start(); });
   setInterval(function () {
     if (document.hidden || !PW) return;
     load(function (ok) { var sh = $("#lv-sheet"); if (ok && sh && !sh.innerHTML) paint(); });
