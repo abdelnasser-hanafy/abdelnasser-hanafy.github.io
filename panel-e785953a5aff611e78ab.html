@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026.12.12.2">
+<meta name="app-version" content="2026.12.12.3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0D2340">
 <meta name="robots" content="noindex, nofollow">
@@ -10,7 +10,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261215b">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261217b">
 </head>
 <body data-page="admin">
 
@@ -62,6 +62,7 @@
       <button type="button" class="atab" data-tab="live">المتابعة</button>
       <button type="button" class="atab" data-tab="alerts">الإشعارات <span class="tab-badge" id="alerts-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
+      <button type="button" class="atab" data-tab="answers">مين امتحن</button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
       <button type="button" class="atab" data-tab="weekly">التقرير الأسبوعي</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
@@ -140,6 +141,35 @@
       <div class="tab-head"><div><h2>تصحيح المقالي</h2>
         <p class="tab-sub">كل إجابة مقالية سلّمها طالب ولسه محتاجة درجة. حدّد الدرجة واكتب ملاحظة لو حبيت، والطالب بيشوفها في نتيجته.</p></div></div>
       <div id="grade-list"><p class="muted">بنجيب الإجابات…</p></div>
+    </section>
+
+    <section class="tab" id="tab-answers" hidden>
+      <div class="tab-head">
+        <div>
+          <h2>مين امتحن</h2>
+          <p class="tab-sub">كل طالب سلّم الامتحان بإجاباته سؤال سؤال: إيه اللي صح، إيه اللي غلط، وإيه اللي سابه. تنزّل PDF لكل طالب لوحده، أو ملف واحد فيه كل الطلاب اللي سلّموا.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="an-top">
+          <label class="field"><span>الامتحان</span><select id="an-exam"></select></label>
+          <label class="field"><span>المجموعة</span><select id="an-group"><option value="">كل المجموعات</option></select></label>
+          <label class="field"><span>الترتيب</span><select id="an-sort">
+            <option value="best">الأعلى درجة</option>
+            <option value="low">الأقل درجة</option>
+            <option value="name">الاسم</option>
+            <option value="when">وقت التسليم</option>
+          </select></label>
+          <div class="an-top-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="an-all-pdf">PDF لكل الطلاب</button>
+            <button type="button" class="btn btn-blue btn-sm" id="an-xlsx">تحميل Excel</button>
+            <button type="button" class="btn btn-line btn-sm" id="an-refresh">تحديث</button>
+          </div>
+        </div>
+        <div class="an-stats" id="an-stats"></div>
+        <div id="an-list"><p class="muted">اختار الامتحان عشان تشوف الطلاب اللي سلّموا.</p></div>
+      </div>
+      <div id="an-sheet" hidden></div>
     </section>
 
     <section class="tab" id="tab-students" hidden>
@@ -322,7 +352,7 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261214k"></script>
+<script src="assets/js/remote.js?v=20261217b"></script>
 <script src="assets/js/pw.js?v=20261214c"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
@@ -330,7 +360,7 @@
 <script src="assets/js/poster.js?v=20261212e"></script>
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
-<script src="assets/js/admin.js?v=20261216a"></script>
+<script src="assets/js/admin.js?v=20261217b"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
