@@ -2137,7 +2137,16 @@
         '<div class="rp-stat"><b dir="ltr">' + (MN.marks || 0) + '</b><span>درجة الامتحان</span></div>' +
       '</div>';
     }
-    box.innerHTML = '<div class="an-list-head"><h6>الطلاب اللي سلّموا (' + rows.length + ')</h6>' +
+    var who = '<div class="an-who-block">' +
+        '<div class="an-who-count"><b dir="ltr">' + rows.length + '</b><span>' +
+          (rows.length === 1 ? "طالب امتحن" : "طالب امتحنوا") + '</span></div>' +
+        '<div class="an-who-names">' +
+          rows.map(function (x) {
+            return '<span class="an-name-chip"><b>' + esc(x.name || "—") + "</b>" +
+              '<i dir="ltr">' + (x.score == null ? "—" : x.score + " / " + x.total) + "</i></span>";
+          }).join("") +
+        "</div></div>";
+    box.innerHTML = who + '<div class="an-list-head"><h6>الطلاب اللي سلّموا (' + rows.length + ')</h6>' +
         '<span class="an-hint">دوس «إجاباته» تشوف إجابته سؤال سؤال، أو «PDF» تنزّل ملفه لوحده.</span></div>' +
       '<div class="oa-scroll"><table class="oa-table an-table"><thead><tr>' +
         '<th>الاسم</th><th>المجموعة</th><th>الدرجة</th><th>صح / غلط / فاضي</th><th>سلّم</th><th></th>' +

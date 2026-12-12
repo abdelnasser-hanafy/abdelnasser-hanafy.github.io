@@ -951,3 +951,24 @@ body.em-editing .rf-btn{display:none}
   .an-tools .btn{flex:1 1 auto}
   .an-q{padding:11px 12px}
 }
+/* بلوك: مين امتحن */
+.an-who-block{display:flex;align-items:stretch;gap:12px;margin:4px 0 14px;padding:12px 14px;
+  border:1px solid #E3E9F1;border-radius:16px;background:linear-gradient(135deg,#F7FAFE,#FFFFFF)}
+.an-who-count{flex:0 0 auto;min-width:104px;border-radius:14px;padding:10px 12px;text-align:center;
+  background:linear-gradient(135deg,#0D2340,#1B4C7E);color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px}
+.an-who-count b{font-size:26px;font-weight:800;line-height:1.1;color:#F2B75C}
+.an-who-count span{font-size:10.5px;color:#C7D8EA;font-weight:700;white-space:nowrap}
+.an-who-names{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;
+  max-height:150px;overflow-y:auto;min-width:0}
+.an-name-chip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #DDE6F0;
+  border-radius:999px;padding:4px 11px;font-size:11.5px;color:#22303F;max-width:100%}
+.an-name-chip b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.an-name-chip i{font-style:normal;font-weight:800;font-size:10.5px;color:#1F5FAE;background:#EEF3FA;
+  border-radius:99px;padding:1px 7px;flex:0 0 auto}
+@media (max-width:720px){
+  .an-who-block{flex-direction:column;gap:10px;padding:11px}
+  .an-who-count{flex-direction:row;gap:8px;min-width:0;padding:8px 12px;justify-content:flex-start}
+  .an-who-count b{font-size:22px}
+  .an-name-chip b{max-width:170px}
+}
