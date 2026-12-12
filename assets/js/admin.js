@@ -2178,11 +2178,11 @@
   function mnQCard(q) {
     var st = mnQState(q);
     var lbl = st === "ok" ? "صح" : st === "bad" ? "غلط" : st === "na" ? "متحلش" : "مقالي";
-    var head = '<div class="an-q-head"><span class="an-qn">س ' + q.n + "</span>" +
+    var head = '<div class="an-q-head"><span class="an-qn">' + q.n + "</span>" +
       '<span class="an-badge ' + st + '">' + lbl + "</span>" +
       '<span class="an-qpts">' + window.marksText(q.points) + "</span></div>";
     var text = '<p class="an-q-text">' + esc(q.q || "") + "</p>" +
-      (q.image ? '<img class="an-q-img" src="' + esc(q.image) + '" alt="صورة السؤال">' : "");
+      (q.image ? '<img class="an-q-img" src="' + esc(q.image) + '" alt="صورة السؤال" loading="lazy">' : "");
     if (st === "essay") {
       return '<div class="an-q essay">' + head + text +
         '<div class="an-essay">' + (q.essay ? esc(q.essay) : '<span class="muted">مكتبش إجابة.</span>') + "</div>" +
@@ -2191,7 +2191,7 @@
     }
     var opts = (q.options || []).map(function (o, i) {
       var cls = "an-opt", flag = "";
-      if (i === q.correct) { cls += " right"; flag = '<span class="an-flag ok">الصح</span>'; }
+      if (i === q.correct) { cls += " right"; flag = '<span class="an-flag ok">الصح ✓</span>'; }
       if (i === q.mine) {
         cls += " mine";
         flag = i === q.correct ? '<span class="an-flag ok">إجابته ✓</span>' : '<span class="an-flag bad">إجابته ✗</span>';
@@ -2209,31 +2209,36 @@
     if (!box || !s) return;
     var pct = s.total ? Math.round((s.score || 0) * 100 / s.total) : 0;
     var qs = s.questions || [];
-    box.innerHTML = '<div class="panel an-sheet">' +
-      '<div class="an-sheet-head">' +
-        '<div class="an-who"><h3>' + esc(s.name || "—") + "</h3>" +
-          '<p class="tab-sub">' + esc(s.group || "من غير مجموعة") +
-            " · سلّم " + (s.submitted_at ? fmtWhen(s.submitted_at) : "—") +
-            " · قعد " + spentTxt(s.started_at, s.submitted_at) + "</p></div>" +
-        '<div class="an-score"><b dir="ltr">' + (s.score == null ? "—" : s.score) + ' <small>/ ' + (s.total || "—") + "</small></b>" +
-          "<span>" + pct + "%</span></div>" +
-        '<div class="an-sheet-btns">' +
-          '<button type="button" class="btn btn-primary btn-sm" id="an-pdf-one">PDF للطالب</button>' +
-          '<button type="button" class="btn btn-line btn-sm" id="an-close">إغلاق</button>' +
+    var sub = esc(s.group || "من غير مجموعة") +
+      '<i>·</i> سلّم ' + (s.submitted_at ? fmtWhen(s.submitted_at) : "—") +
+      '<i>·</i> قعد ' + spentTxt(s.started_at, s.submitted_at) +
+      (s.code ? '<i>·</i> كود ' + esc(s.code) : "");
+    box.innerHTML = '<div class="an-hero">' +
+        '<div class="an-hero-top">' +
+          '<div><div class="an-hero-name">' + esc(s.name || "—") + "</div>" +
+            '<div class="an-hero-sub">' + sub + "</div></div>" +
+          '<div class="an-hero-score">' +
+            '<div class="an-hero-mark"><b dir="ltr">' + (s.score == null ? "—" : s.score) +
+              " <small>/ " + (s.total || "—") + "</small></b><span>الدرجة</span></div>" +
+            '<div class="an-ring" style="--p:' + pct + '"><i dir="ltr">' + pct + "%</i></div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="an-split">' +
+          '<span class="an-pill ok"><i></i> صح ' + (s.right || 0) + "</span>" +
+          '<span class="an-pill bad"><i></i> غلط ' + (s.wrong || 0) + "</span>" +
+          '<span class="an-pill na"><i></i> فاضي ' + (s.blank || 0) + "</span>" +
         "</div>" +
       "</div>" +
-      '<div class="an-tags">' +
-        '<span class="an-tag ok">صح ' + (s.right || 0) + "</span>" +
-        '<span class="an-tag bad">غلط ' + (s.wrong || 0) + "</span>" +
-        '<span class="an-tag na">فاضي ' + (s.blank || 0) + "</span>" +
+      '<div class="an-tools">' +
+        '<button type="button" class="btn btn-primary btn-sm" id="an-pdf-one">PDF للطالب</button>' +
+        '<button type="button" class="btn btn-line btn-sm" id="an-close">إغلاق</button>' +
       "</div>" +
       '<label class="field an-note-field"><span>ملاحظة المدرس (بتتحفظ مع تقرير الطالب)</span>' +
         '<textarea id="an-note" rows="2" maxlength="1000" placeholder="مثال: ضعيف في الهرمونات النباتية، محتاج مراجعة الباب التاني.">' +
         esc(s.note || "") + "</textarea></label>" +
       '<div class="an-note-row"><button type="button" class="btn btn-blue btn-sm" id="an-note-save">حفظ الملاحظة</button>' +
         '<span class="an-note-state" id="an-note-state"></span></div>' +
-      '<div class="an-qs">' + (qs.length ? qs.map(mnQCard).join("") : '<p class="muted">مفيش أسئلة في الامتحان.</p>') + "</div>" +
-    "</div>";
+      '<div class="an-qs">' + (qs.length ? qs.map(mnQCard).join("") : '<p class="muted">مفيش أسئلة في الامتحان.</p>') + "</div>";
     var pb = $("#an-pdf-one");
     if (pb) pb.addEventListener("click", function () { mnPdfSheets([MN.sheet], false); });
     var cl = $("#an-close");
@@ -2375,53 +2380,75 @@
   /* ---------- PDF: إجابات الطالب ---------- */
   function answersCSS() {
     return resultsCSS()
-      + '.ak-who{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid #e3e9f1;border-radius:12px;padding:10px 12px;margin:0 0 10px;background:#f8fbfe}'
-      + '.ak-who b{display:block;font-size:16px}.ak-who span{font-size:12px;color:#5b6b7f}'
-      + '.ak-score{text-align:left}.ak-score b{font-size:22px;color:#1f5fae}.ak-score span{display:block;font-size:12px;color:#5b6b7f}'
-      + '.ak-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}'
-      + '.ak-tag{font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;background:#eef3fa;color:#0d2340}'
-      + '.ak-tag.ok{background:#e8f6ee;color:#1b8a5a}.ak-tag.bad{background:#fdecec;color:#b3312f}.ak-tag.na{background:#f1f4f8;color:#7a8798}'
-      + '.ak-note{border:1px solid #e8d9b6;background:#fffaf0;border-radius:10px;padding:7px 10px;margin:0 0 12px;font-size:12px;color:#6b5320}'
+      + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+      + '.ak-hero{border:2px solid #0d2340;border-radius:14px;padding:11px 14px;margin:0 0 8px;'
+      + 'display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f5f9fe}'
+      + '.ak-hero-n{font-size:17px;font-weight:800;color:#0d2340;line-height:1.4}'
+      + '.ak-hero-s{font-size:11.5px;color:#5b6b7f;margin-top:3px}'
+      + '.ak-hero-s i{font-style:normal;opacity:.5;margin:0 4px}'
+      + '.ak-hero-sc{text-align:center;min-width:92px;border-inline-start:1px dashed #cfdae7;padding-inline-start:12px}'
+      + '.ak-hero-sc b{display:block;font-size:23px;color:#1f5fae;line-height:1.1}'
+      + '.ak-hero-sc b small{font-size:12px;color:#5b6b7f}'
+      + '.ak-hero-sc span{font-size:12px;color:#5b6b7f}'
+      + '.ak-split{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}'
+      + '.ak-pill{font-size:11px;font-weight:800;border-radius:999px;padding:3px 11px;background:#eef3fa;color:#0d2340}'
+      + '.ak-pill.ok{background:#e7f6ee;color:#14603c}'
+      + '.ak-pill.bad{background:#fdecec;color:#9e2b29}'
+      + '.ak-pill.na{background:#f1f4f8;color:#5b6b7f}'
+      + '.ak-note{border:1px solid #e8d9b6;background:#fffaf0;border-radius:10px;padding:7px 11px;margin:0 0 12px;font-size:12px;color:#6b5320}'
       + '.ak-note b{color:#8a6413}'
-      + '.ak-q{border:1px solid #e3e9f1;border-radius:10px;padding:8px 10px;margin:0 0 8px;page-break-inside:avoid}'
-      + '.ak-q.bad{border-color:#f2d2d2;background:#fffafa}.ak-q.na{background:#fbfcfe}'
+      + '.ak-q{position:relative;border:1px solid #e3e9f1;border-radius:10px;padding:8px 11px;margin:0 0 8px;'
+      + 'page-break-inside:avoid;background:#fff}'
+      + '.ak-q.bad{border-color:#f0d0d0;background:#fffafa}'
+      + '.ak-q.na{background:#fbfcfe}'
       + '.ak-qh{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#5b6b7f;margin-bottom:4px}'
-      + '.ak-qh b{color:#0d2340;font-size:12px}'
-      + '.ak-b{font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 8px;background:#eef3fa;color:#40566c}'
-      + '.ak-b.ok{background:#e8f6ee;color:#1b8a5a}.ak-b.bad{background:#fdecec;color:#b3312f}.ak-b.na{background:#f1f4f8;color:#7a8798}.ak-b.essay{background:#fff6e6;color:#b4772a}'
+      + '.ak-qn{min-width:22px;height:20px;border-radius:7px;background:#eef3fa;color:#0d2340;font-weight:800;'
+      + 'font-size:11px;display:inline-block;text-align:center;line-height:20px}'
+      + '.ak-b{font-size:10px;font-weight:800;border-radius:999px;padding:1px 8px;background:#eef3fa;color:#40566c}'
+      + '.ak-b.ok{background:#e7f6ee;color:#14603c}.ak-b.bad{background:#fdecec;color:#9e2b29}'
+      + '.ak-b.na{background:#f1f4f8;color:#5b6b7f}.ak-b.essay{background:#fff6e6;color:#b4772a}'
       + '.ak-pts{margin-inline-start:auto}'
-      + '.ak-t{font-size:12.5px;font-weight:700;margin:0 0 5px;line-height:1.7}'
-      + '.ak-ans{font-size:12px;color:#1b8a5a;margin:0}'
-      + '.ak-opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}'
-      + '.ak-opt{font-size:11.5px;border:1px solid #e9eef5;border-radius:8px;padding:3px 8px;display:flex;gap:6px;align-items:baseline}'
-      + '.ak-opt span{color:#8a97a8;font-weight:800}.ak-opt b{margin-inline-start:auto;font-size:11px}'
-      + '.ak-opt.right{border-color:#b9e2c9;background:#f2fbf6;color:#1b6b45}'
-      + '.ak-opt.wrong{border-color:#f0c9c9;background:#fdf3f3;color:#a52d2b}'
-      + '.ak-na{font-size:11.5px;color:#b3312f;margin:4px 0 0}'
-      + '.ak-why{font-size:11.5px;color:#40566c;margin:4px 0 0;line-height:1.75}'
-      + '.ak-essay{font-size:12px;background:#f8fbfe;border:1px dashed #d7e1ec;border-radius:8px;padding:6px 8px;margin:0;white-space:pre-wrap}'
+      + '.ak-t{font-size:12.5px;font-weight:700;margin:0 0 6px;line-height:1.75;color:#22303f}'
+      + '.ak-img{max-width:100%;max-height:150px;border:1px solid #e3e9f1;border-radius:8px;margin:0 0 6px}'
+      + '.ak-opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}'
+      + '.ak-opt{font-size:11.5px;border:1px solid #e9eef5;border-radius:8px;padding:3px 8px;display:flex;'
+      + 'gap:6px;align-items:baseline;background:#fcfdff;color:#33455a}'
+      + '.ak-opt span{color:#8a97a8;font-weight:800;flex:0 0 auto}'
+      + '.ak-opt b{margin-inline-start:auto;font-size:10.5px;white-space:nowrap}'
+      + '.ak-opt.right{border-color:#b7e3c8;background:#f1fbf5;color:#14603c}'
+      + '.ak-opt.right span{color:#14603c}'
+      + '.ak-opt.wrong{border-color:#f2c9c9;background:#fdf2f2;color:#9e2b29}'
+      + '.ak-opt.wrong span{color:#9e2b29}'
+      + '.ak-na{font-size:11px;color:#9e2b29;margin:4px 0 0}'
+      + '.ak-why{font-size:11px;color:#40566c;margin:4px 0 0;line-height:1.7}'
+      + '.ak-essay{font-size:12px;background:#fbfcfe;border:1px dashed #d7e1ec;border-radius:8px;padding:6px 9px;'
+      + 'margin:0;white-space:pre-wrap}'
       + '.ak-essay-note{font-size:11px;color:#5b6b7f;margin:4px 0 0}';
   }
 
   function mnSheetPrint(s, examTitle, today) {
     var pct = s.total ? Math.round((s.score || 0) * 100 / s.total) : 0;
     var head = resultsHead("إجابات الطالب", examTitle + " · " + today) +
-      '<div class="ak-who"><div><b>' + esc(s.name || "") + "</b><span>" + esc(s.group || "من غير مجموعة") +
-        (s.code ? " · كود " + esc(s.code) : "") + "</span></div>" +
-        '<div class="ak-score"><b dir="ltr">' + (s.score == null ? "—" : s.score) + " / " + (s.total || "—") + "</b>" +
-        "<span>" + pct + "%</span></div></div>" +
-      '<div class="ak-tags"><span class="ak-tag ok">صح ' + (s.right || 0) + "</span>" +
-        '<span class="ak-tag bad">غلط ' + (s.wrong || 0) + "</span>" +
-        '<span class="ak-tag na">فاضي ' + (s.blank || 0) + "</span>" +
-        '<span class="ak-tag">سلّم ' + (s.submitted_at ? fmtWhen(s.submitted_at) : "—") + "</span>" +
-        '<span class="ak-tag">قعد ' + spentTxt(s.started_at, s.submitted_at) + "</span></div>" +
+      '<div class="ak-hero"><div><div class="ak-hero-n">' + esc(s.name || "") + "</div>" +
+        '<div class="ak-hero-s">' + esc(s.group || "من غير مجموعة") +
+        "<i>·</i> سلّم " + (s.submitted_at ? fmtWhen(s.submitted_at) : "—") +
+        "<i>·</i> قعد " + spentTxt(s.started_at, s.submitted_at) +
+        (s.code ? "<i>·</i> كود " + esc(s.code) : "") + "</div></div>" +
+        '<div class="ak-hero-sc"><b dir="ltr">' + (s.score == null ? "—" : s.score) +
+        " <small>/ " + (s.total || "—") + '</small></b><span dir="ltr">' + pct + "%</span></div></div>" +
+      '<div class="ak-split">' +
+        '<span class="ak-pill ok">صح ' + (s.right || 0) + "</span>" +
+        '<span class="ak-pill bad">غلط ' + (s.wrong || 0) + "</span>" +
+        '<span class="ak-pill na">فاضي ' + (s.blank || 0) + "</span>" +
+      "</div>" +
       (s.note ? '<div class="ak-note"><b>ملاحظة المدرس:</b> ' + esc(s.note) + "</div>" : "");
     var body = (s.questions || []).map(function (q) {
       var st = mnQState(q);
-      var h = '<div class="ak-qh"><b>س ' + q.n + "</b>" +
+      var h = '<div class="ak-qh"><span class="ak-qn">س ' + q.n + "</span>" +
         '<span class="ak-b ' + st + '">' + (st === "ok" ? "صح" : st === "bad" ? "غلط" : st === "na" ? "متحلش" : "مقالي") + "</span>" +
         '<span class="ak-pts">' + window.marksText(q.points) + "</span></div>";
-      var t = '<p class="ak-t">' + esc(q.q || "") + "</p>";
+      var t = '<p class="ak-t">' + esc(q.q || "") + "</p>" +
+        (q.image ? '<img class="ak-img" src="' + esc(q.image) + '" alt="صورة السؤال">' : "");
       if (st === "essay") {
         return '<div class="ak-q essay">' + h + t +
           '<p class="ak-essay">' + (q.essay ? esc(q.essay) : "مكتبش إجابة.") + "</p>" +
@@ -2429,7 +2456,7 @@
       }
       var opts = (q.options || []).map(function (o, i) {
         var cls = i === q.correct ? "right" : (i === q.mine ? "wrong" : "");
-        var mark = i === q.correct ? "✓ الصح" : (i === q.mine ? "✗ إجابته" : "");
+        var mark = i === q.correct ? "الصح ✓" : (i === q.mine ? "إجابته ✗" : "");
         return '<div class="ak-opt ' + cls + '"><span>' + mnLetters(i) + "</span>" + esc(o) +
           (mark ? "<b>" + mark + "</b>" : "") + "</div>";
       }).join("");
