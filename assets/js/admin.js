@@ -2231,6 +2231,7 @@
       "</div>" +
       '<div class="an-tools">' +
         '<button type="button" class="btn btn-primary btn-sm" id="an-pdf-one">PDF للطالب</button>' +
+        '<button type="button" class="btn btn-blue btn-sm" id="an-share-one">مشاركة الـPDF</button>' +
         '<button type="button" class="btn btn-line btn-sm" id="an-close">إغلاق</button>' +
       "</div>" +
       '<label class="field an-note-field"><span>ملاحظة المدرس (بتتحفظ مع تقرير الطالب)</span>' +
@@ -2241,6 +2242,8 @@
       '<div class="an-qs">' + (qs.length ? qs.map(mnQCard).join("") : '<p class="muted">مفيش أسئلة في الامتحان.</p>') + "</div>";
     var pb = $("#an-pdf-one");
     if (pb) pb.addEventListener("click", function () { mnPdfSheets([MN.sheet], false); });
+    var sh1 = $("#an-share-one");
+    if (sh1) sh1.addEventListener("click", function () { mnShare([MN.sheet], false, sh1); });
     var cl = $("#an-close");
     if (cl) cl.addEventListener("click", function () { box.hidden = true; box.innerHTML = ""; MN.sheet = null; });
     var ns = $("#an-note-save");
@@ -2317,6 +2320,19 @@
     });
   }
 
+  function mnShareAll(btn) {
+    var rows = mnRows();
+    if (!rows.length) { toast("مفيش طلاب سلّموا"); return; }
+    var label = btn ? btn.textContent : "";
+    mnFetchAll(rows.map(function (x) { return x.attempt; }), btn, label, function (out) {
+      out.sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || ""), "ar"); });
+      mnShare(out, true, btn);
+    }, function (out) {
+      if (out.length) mnShare(out, true, btn);
+      else toast("مقدرناش نجيب الإجابات");
+    });
+  }
+
   function mnExcel(btn) {
     var rows = mnRows();
     if (!rows.length) { toast("مفيش طلاب سلّموا"); return; }
@@ -2376,6 +2392,7 @@
   if ($("#an-refresh")) $("#an-refresh").addEventListener("click", function () { MN.exams = []; mnBoot(); });
   if ($("#an-all-pdf")) $("#an-all-pdf").addEventListener("click", function () { mnAllPdf(this); });
   if ($("#an-xlsx")) $("#an-xlsx").addEventListener("click", function () { mnExcel(this); });
+  if ($("#an-share-all")) $("#an-share-all").addEventListener("click", function () { mnShareAll(this); });
 
   /* خطّافات للاختبار المحلي (مش بتظهر في الواجهة) */
   window.__mnFill = function (r) {
@@ -2384,6 +2401,7 @@
   };
   window.__mnRenderSheet = function (sheet) { MN.sheet = sheet; mnPaintSheet(); };
   window.__mnPrintHTML = function (sheets, title, cover) { return mnPrintHTML(sheets, title, cover); };
+  window.__mnPdfFile = function (sheets, cover, name) { return mnPdfFile(sheets, cover, name); };
 
   /* ---------- PDF: إجابات الطالب ---------- */
   function answersCSS() {
@@ -2504,6 +2522,375 @@
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' +
       esc(withCover ? "إجابات الطلاب" : "إجابات الطالب") + '</title><style>' + answersCSS() +
       "</style></head><body>" + cover + pages + "</body></html>";
+  }
+
+  /* ---------- PDF كملف حقيقي (رسم على canvas) عشان يبقى قابل للمشاركة ---------- */
+  var MNP = { W: 794, H: 1123, PAD: 34, SCALE: 1.5 };
+
+  function mnFont(w, size) { return (w ? w + " " : "") + size + "px Cairo, system-ui, sans-serif"; }
+  function mnRound(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function mnWrap(ctx, text, maxW) {
+    var words = String(text == null ? "" : text).split(/\s+/).filter(function (w) { return w.length; });
+    var lines = [], line = "";
+    for (var i = 0; i < words.length; i++) {
+      var t = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = words[i]; }
+      else line = t;
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+
+  function mnDrawSheets(sheets, withCover, examTitle) {
+    var W = MNP.W, H = MNP.H, PAD = MNP.PAD, S = MNP.SCALE;
+    var pages = [], ctx = null, y = 0, curName = "";
+
+    function newPage(name) {
+      var c = document.createElement("canvas");
+      c.width = Math.round(W * S); c.height = Math.round(H * S);
+      var x = c.getContext("2d");
+      x.scale(S, S);
+      x.direction = "rtl";
+      x.textBaseline = "alphabetic";
+      x.textAlign = "right";
+      x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+      pages.push(c);
+      ctx = x; y = PAD;
+      curName = name || "";
+      return x;
+    }
+    function endPage() {
+      ctx.save();
+      ctx.textAlign = "center"; ctx.font = mnFont(400, 9.5); ctx.fillStyle = "#8A97A8";
+      var line = "م. عبدالناصر حنفي · الأحياء سهلة… متصعبهاش";
+      if (curName) line = curName + " · " + line;
+      ctx.fillText(line, W / 2, H - 20);
+      ctx.restore();
+    }
+    function brand() {
+      ctx.save();
+      ctx.fillStyle = "#0D2340"; mnRound(ctx, PAD, y, 42, 42, 12); ctx.fill();
+      ctx.fillStyle = "#F2B75C"; ctx.textAlign = "center"; ctx.font = mnFont(800, 21);
+      ctx.fillText("ع", PAD + 21, y + 30);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#0D2340"; ctx.font = mnFont(800, 14.5);
+      ctx.fillText("م. عبدالناصر حنفي", W - PAD, y + 13);
+      ctx.fillStyle = "#5B6B7F"; ctx.font = mnFont(400, 10);
+      ctx.fillText("الأحياء والجيولوجيا · الصف الثالث الثانوي", W - PAD, y + 29);
+      y += 50;
+      ctx.strokeStyle = "#0D2340"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+      y += 16;
+      ctx.restore();
+    }
+    function studentHead(s, first) {
+      if (!first) {
+        ctx.save();
+        ctx.textAlign = "right"; ctx.font = mnFont(700, 11.5); ctx.fillStyle = "#40566C";
+        ctx.fillText(esc(s.name || "") + " — تابع", W - PAD, y + 10);
+        y += 20;
+        ctx.restore();
+      }
+      ctx.save();
+      var hh = 62;
+      ctx.fillStyle = "#F5F9FE"; ctx.strokeStyle = "#0D2340"; ctx.lineWidth = 1.6;
+      mnRound(ctx, PAD, y, W - PAD * 2, hh, 12); ctx.fill(); ctx.stroke();
+      ctx.textAlign = "right"; ctx.fillStyle = "#0D2340"; ctx.font = mnFont(800, 15.5);
+      ctx.fillText(esc(s.name || ""), W - PAD - 14, y + 25);
+      ctx.fillStyle = "#5B6B7F"; ctx.font = mnFont(400, 10);
+      ctx.fillText(esc(s.group || "من غير مجموعة") + " · سلّم " + (s.submitted_at ? fmtWhen(s.submitted_at) : "—") +
+        " · قعد " + spentTxt(s.started_at, s.submitted_at), W - PAD - 14, y + 43);
+      var pct = s.total ? Math.round((s.score || 0) * 100 / s.total) : 0;
+      ctx.textAlign = "left"; ctx.fillStyle = "#1F5FAE"; ctx.font = mnFont(800, 20);
+      ctx.fillText((s.score == null ? "—" : s.score) + " / " + (s.total || "—"), PAD + 14, y + 30);
+      ctx.fillStyle = "#5B6B7F"; ctx.font = mnFont(700, 11);
+      ctx.fillText(pct + "%", PAD + 14, y + 47);
+      y += hh + 10;
+      // pills
+      var pills = [["صح " + (s.right || 0), "#E7F6EE", "#14603C"], ["غلط " + (s.wrong || 0), "#FDECEC", "#9E2B29"], ["فاضي " + (s.blank || 0), "#F1F4F8", "#5B6B7F"]];
+      var px = W - PAD;
+      ctx.font = mnFont(800, 10.5);
+      pills.forEach(function (p) {
+        var w = ctx.measureText(p[0]).width + 22;
+        ctx.fillStyle = p[1]; mnRound(ctx, px - w, y, w, 20, 10); ctx.fill();
+        ctx.fillStyle = p[2]; ctx.textAlign = "center"; ctx.fillText(p[0], px - w / 2, y + 14);
+        px -= w + 6;
+      });
+      y += 26;
+      if (s.note) {
+        ctx.font = mnFont(400, 10.5);
+        var nl = mnWrap(ctx, "ملاحظة المدرس: " + s.note, W - PAD * 2 - 24);
+        var nh = nl.length * 15 + 14;
+        ctx.fillStyle = "#FFFAF0"; ctx.strokeStyle = "#E8D9B6"; ctx.lineWidth = 1;
+        mnRound(ctx, PAD, y, W - PAD * 2, nh, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#6B5320"; ctx.textAlign = "right";
+        nl.forEach(function (t, i) { ctx.fillText(t, W - PAD - 12, y + 16 + i * 15); });
+        y += nh + 10;
+      }
+      ctx.restore();
+    }
+
+    function cardParts(q) {
+      var innerW = W - PAD * 2 - 24;
+      ctx.save();
+      ctx.font = mnFont(700, 12);
+      var ql = mnWrap(ctx, q.q, innerW);
+      ctx.font = mnFont(400, 10.5);
+      var halfW = (innerW - 10) / 2;
+      var opts = (q.options || []).map(function (o, i) {
+        var flagged = (i === q.correct || i === q.mine);
+        return mnWrap(ctx, o, halfW - 34 - (flagged ? 50 : 0));
+      });
+      var rows = [], rowH = [];
+      for (var i = 0; i < opts.length; i += 2) {
+        var a = opts[i], b = opts[i + 1];
+        var ha = Math.max(18, a.length * 14 + 6);
+        var hb = b ? Math.max(18, b.length * 14 + 6) : 0;
+        rows.push([i, b ? i + 1 : -1]); rowH.push(Math.max(ha, hb));
+      }
+      var el = null, wl = null;
+      if ((q.type || "mcq") === "essay") { ctx.font = mnFont(400, 10.5); el = mnWrap(ctx, q.essay || "مكتبش إجابة.", innerW - 16); }
+      if (q.why) { ctx.font = mnFont(400, 10); wl = mnWrap(ctx, q.why, innerW - 12); }
+      ctx.restore();
+      return { ql: ql, opts: opts, rows: rows, rowH: rowH, el: el, wl: wl };
+    }
+
+    function cardHeight(q) {
+      var p = cardParts(q);
+      var h = 8 + 18 + 4 + p.ql.length * 16 + 5;
+      p.rowH.forEach(function (rh) { h += rh + 3; });
+      if (p.el) h += p.el.length * 14 + 10;
+      if (p.wl) h += p.wl.length * 14 + 8;
+      return h + 8;
+    }
+
+    function drawCard(q) {
+      var st = mnQState(q);
+      var x0 = PAD, w = W - PAD * 2;
+      var innerW = w - 24;
+      var p = cardParts(q);
+      var h = cardHeight(q);
+      var col = st === "ok" ? "#2E9E6B" : st === "bad" ? "#D9534F" : st === "na" ? "#C3CDD9" : "#E8A33D";
+      ctx.save();
+      ctx.fillStyle = st === "bad" ? "#FFFAFA" : "#FFFFFF";
+      ctx.strokeStyle = st === "bad" ? "#F0D0D0" : "#E3E9F1"; ctx.lineWidth = 1;
+      mnRound(ctx, x0, y, w, h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; mnRound(ctx, x0 + w - 4, y + 9, 4, h - 18, 2); ctx.fill();
+
+      var tx = x0 + w - 13;
+      ctx.fillStyle = st === "ok" ? "#E7F6EE" : st === "bad" ? "#FDECEC" : "#F1F4F8";
+      mnRound(ctx, tx - 22, y + 7, 22, 16, 5); ctx.fill();
+      ctx.fillStyle = col; ctx.textAlign = "center"; ctx.font = mnFont(800, 10);
+      ctx.fillText(String(q.n), tx - 11, y + 19);
+      var lbl = st === "ok" ? "صح" : st === "bad" ? "غلط" : st === "na" ? "متحلش" : "مقالي";
+      ctx.font = mnFont(800, 9.5);
+      var bw = ctx.measureText(lbl).width + 14;
+      ctx.fillStyle = st === "ok" ? "#E7F6EE" : st === "bad" ? "#FDECEC" : st === "na" ? "#F1F4F8" : "#FFF6E6";
+      mnRound(ctx, tx - 27 - bw, y + 7, bw, 16, 8); ctx.fill();
+      ctx.fillStyle = st === "ok" ? "#14603C" : st === "bad" ? "#9E2B29" : st === "na" ? "#5B6B7F" : "#B4772A";
+      ctx.fillText(lbl, tx - 27 - bw / 2, y + 19);
+      ctx.textAlign = "left"; ctx.fillStyle = "#8A97A8"; ctx.font = mnFont(600, 9);
+      ctx.fillText(window.marksText(q.points), x0 + 12, y + 19);
+
+      var cy = y + 8 + 16 + 4;
+      ctx.textAlign = "right"; ctx.fillStyle = "#22303F"; ctx.font = mnFont(700, 12);
+      p.ql.forEach(function (t) { ctx.fillText(t, tx, cy + 11); cy += 16; });
+      cy += 5;
+      var colW = (innerW - 10) / 2;
+      p.rows.forEach(function (pair, ri) {
+        var rh = p.rowH[ri];
+        pair.forEach(function (oi, ci) {
+          if (oi < 0) return;
+          var o = (q.options || [])[oi];
+          if (o == null) return;
+          var ox = ci === 0 ? x0 + w - 12 - colW : x0 + w - 12 - colW * 2 - 10;
+          var isRight = oi === q.correct, isMine = oi === q.mine;
+          ctx.fillStyle = isRight ? "#F1FBF5" : (isMine ? "#FDF2F2" : "#FCFDFF");
+          ctx.strokeStyle = isRight ? "#B7E3C8" : (isMine ? "#F2C9C9" : "#E9EEF5"); ctx.lineWidth = 1;
+          mnRound(ctx, ox, cy, colW, rh, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = isRight ? "#2E9E6B" : (isMine ? "#D9534F" : "#EEF3FA");
+          mnRound(ctx, ox + colW - 18, cy + (rh - 16) / 2, 18, 16, 5); ctx.fill();
+          ctx.fillStyle = isRight || isMine ? "#FFFFFF" : "#5B6B7F";
+          ctx.textAlign = "center"; ctx.font = mnFont(800, 9);
+          ctx.fillText(mnLetters(oi), ox + colW - 9, cy + (rh - 16) / 2 + 12);
+          ctx.textAlign = "right"; ctx.fillStyle = isRight ? "#14603C" : (isMine ? "#9E2B29" : "#33455A");
+          ctx.font = mnFont(isMine ? 700 : 400, 10.5);
+          p.opts[oi].forEach(function (t, li) { ctx.fillText(t, ox + colW - 23, cy + 12 + li * 14); });
+          var flag = (isRight && isMine) ? "إجابته ✓" : isRight ? "الصح ✓" : isMine ? "إجابته ✗" : "";
+          if (flag) {
+            ctx.font = mnFont(800, 8.5);
+            var fw = ctx.measureText(flag).width + 10;
+            ctx.fillStyle = isRight ? "#DDF3E6" : "#FBE0E0";
+            mnRound(ctx, ox + 5, cy + (rh - 14) / 2, fw, 14, 7); ctx.fill();
+            ctx.fillStyle = isRight ? "#14603C" : "#9E2B29"; ctx.textAlign = "center";
+            ctx.fillText(flag, ox + 5 + fw / 2, cy + (rh - 14) / 2 + 10);
+            ctx.textAlign = "right";
+          }
+        });
+        cy += rh + 3;
+      });
+      if (p.el) {
+        ctx.font = mnFont(400, 10.5); ctx.fillStyle = "#33455A"; ctx.textAlign = "right";
+        p.el.forEach(function (t) { ctx.fillText(t, tx - 6, cy + 11); cy += 14; });
+        cy += 3;
+      }
+      if (p.wl) {
+        ctx.font = mnFont(400, 10); ctx.fillStyle = "#40566C"; ctx.textAlign = "right";
+        p.wl.forEach(function (t) { ctx.fillText(t, tx - 5, cy + 10); cy += 14; });
+      }
+      ctx.restore();
+      y += h + 6;
+    }
+
+    function coverPage() {
+      newPage("");
+      brand();
+      ctx.save();
+      ctx.textAlign = "right"; ctx.fillStyle = "#0D2340"; ctx.font = mnFont(800, 19);
+      ctx.fillText("إجابات الطلاب · " + examTitle, W - PAD, y + 14);
+      y += 26;
+      ctx.fillStyle = "#5B6B7F"; ctx.font = mnFont(400, 10.5);
+      ctx.fillText(sheets.length + " طالب سلّموا · " + new Date().toLocaleDateString("ar-EG-u-nu-latn"), W - PAD, y + 10);
+      y += 26;
+      var cols = [["الاسم", 0.30], ["المجموعة", 0.18], ["الدرجة", 0.13], ["النسبة", 0.10], ["صح", 0.08], ["غلط", 0.08], ["فاضي", 0.08]];
+      var tw = W - PAD * 2;
+      // header row
+      ctx.fillStyle = "#0D2340"; ctx.fillRect(PAD, y, tw, 24);
+      var cx = W - PAD;
+      ctx.fillStyle = "#FFFFFF"; ctx.font = mnFont(700, 10); ctx.textAlign = "center";
+      cols.forEach(function (c) {
+        var cw = tw * c[1];
+        ctx.fillText(c[0], cx - cw / 2, y + 16);
+        cx -= cw;
+      });
+      y += 24;
+      ctx.font = mnFont(400, 10.5);
+      sheets.forEach(function (s, i) {
+        if (y > H - 120) { endPage(); newPage(""); y = PAD + 10; }
+        if (i % 2) { ctx.fillStyle = "#F7FAFD"; ctx.fillRect(PAD, y, tw, 22); }
+        var pct = s.total ? Math.round((s.score || 0) * 100 / s.total) : 0;
+        var vals = [s.name || "", s.group || "", (s.score == null ? "—" : s.score + " / " + s.total), pct + "%",
+          String(s.right || 0), String(s.wrong || 0), String(s.blank || 0)];
+        cx = W - PAD;
+        ctx.textAlign = "center"; ctx.fillStyle = "#22303F";
+        vals.forEach(function (v, ci) {
+          var cw = tw * cols[ci][1];
+          ctx.font = mnFont(ci === 0 ? 700 : 400, 10.5);
+          ctx.fillText(String(v).slice(0, 34), cx - cw / 2, y + 15);
+          cx -= cw;
+        });
+        y += 22;
+      });
+      y += 14;
+      ctx.textAlign = "right"; ctx.fillStyle = "#5B6B7F"; ctx.font = mnFont(400, 10);
+      ctx.fillText("كل طالب ليه صفحة لوحده بعد الصفحة دي، فيها إجاباته سؤال سؤال.", W - PAD, y + 10);
+      ctx.restore();
+      endPage();
+    }
+
+    if (withCover && sheets.length) coverPage();
+    sheets.forEach(function (s) {
+      newPage(s.name || "");
+      brand();
+      studentHead(s, true);
+      (s.questions || []).forEach(function (q) {
+        var need = cardHeight(q);
+        if (y + need > H - 40) { endPage(); newPage(s.name || ""); brand(); studentHead(s, false); }
+        drawCard(q);
+      });
+      endPage();
+    });
+    return pages;
+  }
+
+  function mnJpegBytes(canvas) {
+    var url = canvas.toDataURL("image/jpeg", 0.8);
+    var b64 = url.split(",")[1];
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  function mnBuildPdf(canvases) {
+    var parts = [], offsets = [], len = 0;
+    function put(x) {
+      var b = typeof x === "string" ? new TextEncoder().encode(x) : x;
+      parts.push(b); len += b.length;
+    }
+    function obj(n, body, stream) {
+      offsets[n] = len;
+      put(n + " 0 obj\n" + body + "\n");
+      if (stream) { put("stream\n"); put(stream); put("\nendstream\n"); }
+      put("endobj\n");
+    }
+    var n = canvases.length;
+    put("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    var kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + " 0 R");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Count " + n + " /Kids [" + kids.join(" ") + "] >>");
+    for (var j = 0; j < n; j++) {
+      var pageId = 3 + j * 3, contId = pageId + 1, imgId = pageId + 2;
+      var c = canvases[j];
+      var jpg = mnJpegBytes(c);
+      obj(pageId, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] " +
+        "/Resources << /XObject << /Im0 " + imgId + " 0 R >> >> /Contents " + contId + " 0 R >>");
+      var stream = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+      obj(contId, "<< /Length " + stream.length + " >>", new TextEncoder().encode(stream));
+      obj(imgId, "<< /Type /XObject /Subtype /Image /Width " + c.width + " /Height " + c.height +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpg.length + " >>", jpg);
+    }
+    var total = 2 + n * 3;
+    var xref = len;
+    var x = "xref\n0 " + (total + 1) + "\n0000000000 65535 f \n";
+    for (var k = 1; k <= total; k++) {
+      x += ("0000000000" + (offsets[k] || 0)).slice(-10) + " 00000 n \n";
+    }
+    x += "trailer\n<< /Size " + (total + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+    put(x);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  function mnPdfFile(sheets, withCover, name) {
+    return document.fonts.ready.then(function () {
+      var pages = mnDrawSheets(sheets, withCover, MN.title || "امتحان");
+      return mnBuildPdf(pages);
+    }).then(function (blob) {
+      return new File([blob], name, { type: "application/pdf" });
+    });
+  }
+
+  function mnShare(sheets, withCover, btn) {
+    if (!sheets || !sheets.length) { toast("مفيش إجابات للمشاركة"); return; }
+    var base = String(MN.title || "امتحان").replace(/[\\/:*?"<>|]+/g, "-");
+    var who = withCover ? "كل الطلاب" : String(sheets[0].name || "طالب").replace(/[\\/:*?"<>|]+/g, "-");
+    var name = "إجابات - " + base + " - " + who + ".pdf";
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "بنجهّز…"; }
+    mnPdfFile(sheets, withCover, name).then(function (file) {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      downloadBlob(file, name);
+      var canFiles = false;
+      try { canFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); } catch (e) { canFiles = false; }
+      if (canFiles) {
+        navigator.share({ files: [file], title: name }).catch(function () {});
+        toast("الملف اتنزّل، واختار واتساب من قايمة المشاركة");
+        return;
+      }
+      toast("الملف اتنزّل · هنفتح واتساب ترفقه في الشات اللي تختاره");
+      window.open("https://wa.me/", "_blank");
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = label; }
+      toast("مقدرناش نجهّز ملف المشاركة");
+    });
   }
 
   /* ---------- إصدار PDF للامتحان ---------- */
