@@ -31,6 +31,7 @@ body{background:#F2F5F9}
 .lv-stat span{display:block;font-size:10.5px;color:#5B6B7F;margin-top:3px}
 .lv-stat.g b{color:#B4772A}
 .lv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.lv-acts .btn:last-child{grid-column:1/-1}
 .lv-who{display:flex;gap:10px;align-items:center;border:1px solid #E3E9F1;border-radius:16px;padding:11px;background:linear-gradient(135deg,#F7FAFE,#fff);margin-bottom:12px}
 .lv-count{flex:0 0 auto;min-width:88px;border-radius:13px;padding:9px;text-align:center;background:linear-gradient(135deg,#0D2340,#1B4C7E);color:#fff}
 .lv-count b{display:block;font-size:24px;color:#F2B75C;font-weight:800;line-height:1.1}
@@ -60,7 +61,7 @@ body{background:#F2F5F9}
 .lv-o i{font-style:normal;font-weight:800;font-size:10px;margin-inline-start:auto;white-space:nowrap}
 .lv-note{font-size:11px;color:#B3312F;margin:5px 0 0}
 .lv-muted{font-size:12px;color:#5B6B7F;text-align:center;padding:14px}
-@media(min-width:721px){.lv-acts{grid-template-columns:repeat(3,auto);justify-content:start}.lv-acts .btn{width:auto;padding:10px 18px}}
+@media(min-width:721px){.lv-acts{grid-template-columns:repeat(3,auto);justify-content:start}.lv-acts .btn{width:auto;padding:10px 18px}.lv-acts .btn:last-child{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -73,6 +74,6 @@ body{background:#F2F5F9}
 </div>
 <script src="assets/js/config.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
-<script src="assets/js/live.js?v=20261218b"></script>
+<script src="assets/js/live.js?v=20261218c"></script>
 </body>
 </html>
