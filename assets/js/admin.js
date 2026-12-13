@@ -214,7 +214,7 @@
           !emAskDirty("فيه تعديلات في الامتحان لسه متحفظتش. تسيبها وتغيّر التاب؟")) return;
       $$(".atab").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
-      ["now", "content", "exams", "live", "alerts", "grade", "answers", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
+      ["now", "content", "exams", "live", "alerts", "grade", "attend", "answers", "students", "weekly", "data", "settings", "assistant"].forEach(function (t) {
         $("#tab-" + t).hidden = t !== b.getAttribute("data-tab");
       });
       if (b.getAttribute("data-tab") === "students" && dbOn()) {
