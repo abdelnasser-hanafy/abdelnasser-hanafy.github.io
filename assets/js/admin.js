@@ -2521,7 +2521,7 @@
     var head = '<div class="at-g-head"><div class="at-g-name"><b>' + esc(g.name) + "</b>" +
         '<span>دخلوا <b dir="ltr">' + total + "</b> · أنهوا <b dir=\"ltr\">" + fin.length +
         "</b> · خرجوا قبل التسليم <b dir=\"ltr\">" + (par.length + non.length) + "</b></span></div>" +
-        '<div class="at-g-mark"><b dir="ltr">' + fin.length + "</b><span>صح</span></div></div>";
+        '<div class="at-g-mark"><b dir="ltr">' + fin.length + "</b><span>سلّموا</span></div></div>";
     function sec(title, cls, list, render) {
       if (!list.length) return "";
       return '<div class="at-g-sec"><h6 class="' + cls + '">' + title + ' <b dir="ltr">' + list.length + "</b></h6>" +
