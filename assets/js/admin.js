@@ -229,6 +229,7 @@
       if (b.getAttribute("data-tab") === "settings") { try { initSup(); } catch (e) {} }
       if (b.getAttribute("data-tab") === "settings") loadExcStatus();
       if (b.getAttribute("data-tab") === "grade") loadGrading();
+      if (b.getAttribute("data-tab") === "attend") atBoot();
       if (b.getAttribute("data-tab") === "answers") mnBoot();
       if (b.getAttribute("data-tab") === "now") nwStart();
       else if (window.__nwStop) window.__nwStop();
@@ -2174,8 +2175,9 @@
       '<p class="rp-note">ملف الـPDF بيطلع من نافذة الطباعة: اختار «حفظ كـ PDF».</p>';
   }
 
-  function mnOpenSheet(att) {
-    var box = $("#an-sheet");
+  function mnOpenSheet(att, sel) {
+    MN.sheetSel = sel || "#an-sheet";
+    var box = $(MN.sheetSel);
     if (!box) return;
     box.hidden = false;
     box.innerHTML = '<div class="panel"><p class="muted">بنجيب إجاباته…</p></div>';
@@ -2218,7 +2220,7 @@
   }
 
   function mnPaintSheet() {
-    var box = $("#an-sheet"), s = MN.sheet;
+    var box = $(MN.sheetSel || "#an-sheet"), s = MN.sheet;
     if (!box || !s) return;
     var pct = s.total ? Math.round((s.score || 0) * 100 / s.total) : 0;
     var qs = s.questions || [];
@@ -2416,6 +2418,218 @@
   window.__mnPrintHTML = function (sheets, title, cover) { return mnPrintHTML(sheets, title, cover); };
   window.__mnPdfFile = function (sheets, cover, name) { return mnPdfFile(sheets, cover, name); };
   window.__nwPaint = function (d) { return nwPaint(d); };
+
+
+  /* ---------- الحضور: كل من دخل الامتحان ---------- */
+  var AT = { exams: [], exam: "", rows: [], counts: {}, title: "", q: 0, marks: 0 };
+
+  function atBox() { return $("#at-list"); }
+  function atView() { return ($("#at-view") && $("#at-view").value) || "students"; }
+  function atGroupOf(x) { return (x.group || "").trim() || "من غير مجموعة"; }
+
+  function atExamList(done) {
+    if (AT.exams.length) { done(); return; }
+    window.REMOTE.adminExams(DB.pw).then(function (rows) { AT.exams = rows || []; done(); })
+      .catch(function () { AT.exams = []; done(); });
+  }
+
+  function atFillExams() {
+    var sel = $("#at-exam");
+    if (!sel) return;
+    var list = AT.exams.slice().sort(function (a, b) { return (b.attempts || 0) - (a.attempts || 0); });
+    sel.innerHTML = list.map(function (e) {
+      return '<option value="' + esc(e.id) + '">' + esc(e.title || "امتحان") +
+        (e.attempts ? " · " + e.attempts + " محاولة" : " · مفيش دخول") + "</option>";
+    }).join("");
+    if (list.some(function (e) { return e.id === AT.exam; })) sel.value = AT.exam;
+    else AT.exam = sel.value || "";
+  }
+
+  function atBoot() {
+    var box = atBox();
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = '<p class="muted">الخانة دي بتشتغل بعد ما اللوحة تتصل بالسيرفر.</p>'; return; }
+    box.innerHTML = '<p class="muted">بنجيب الحضور…</p>';
+    atExamList(function () { atFillExams(); atLoad(); });
+  }
+
+  function atLoad() {
+    var box = atBox();
+    if (!box) return;
+    AT.exam = ($("#at-exam") && $("#at-exam").value) || AT.exam;
+    if (!AT.exam) { box.innerHTML = '<p class="muted">مفيش امتحانات لسه.</p>'; return; }
+    box.innerHTML = '<p class="muted">بنجيب الحضور…</p>';
+    window.REMOTE.adminAttendance(DB.pw, AT.exam).then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = '<p class="muted">مقدرناش نجيب الحضور.</p>'; return; }
+      AT.rows = r.rows || [];
+      AT.counts = r.counts || {};
+      AT.title = (r.exam && r.exam.title) || "امتحان";
+      AT.q = (r.exam && r.exam.questions) || 0;
+      AT.marks = (r.exam && r.exam.marks) || 0;
+      atPaint();
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الحضور دلوقتي.</p>'; });
+  }
+
+  function atStateTxt(st) {
+    return st === "finished" ? "أنهى الامتحان" : st === "partial" ? "دخل وحل وخرج" : "دخل وماحلش";
+  }
+
+  function atCard(x) {
+    var st = x.state;
+    var badge = '<span class="at-badge ' + (st === "finished" ? "ok" : st === "partial" ? "mid" : "off") + '">' +
+      atStateTxt(st) + "</span>";
+    var lock = x.locked ? '<span class="at-lock">اتقفل بعد ما خرج من الصفحة</span>' : "";
+    var mark = st === "finished"
+      ? '<span class="at-mark"><b dir="ltr">' + (x.score == null ? "—" : x.score) + "</b><span>من " +
+        (x.total || AT.marks) + "</span></span>"
+      : "";
+    var acts = st === "finished"
+      ? '<div class="at-acts"><button type="button" class="ic" data-at="view" data-att="' + esc(x.attempt) + '">إجاباته</button>' +
+        '<button type="button" class="ic" data-at="pdf" data-att="' + esc(x.attempt) + '">PDF</button></div>'
+      : "";
+    return '<div class="at-card ' + st + '">' +
+        '<div class="at-head"><div class="at-who"><b>' + esc(x.name || "—") + "</b>" +
+          '<span class="at-grp">' + esc(atGroupOf(x)) + "</span></div>" + badge + "</div>" +
+        '<div class="at-meta">' +
+          '<span class="at-fact">دخل <b dir="ltr">' + fmtWhen(x.started_at) + "</b></span>" +
+          '<span class="at-fact">اتجاوب <b dir="ltr">' + (x.answered || 0) + "</b> من <b dir=\"ltr\">" +
+            (x.questions || AT.q) + "</b></span>" +
+          (st === "finished" ? '<span class="at-fact">سلّم <b dir="ltr">' + fmtWhen(x.submitted_at) + "</b></span>" +
+            '<span class="at-fact">قعد <b>' + spentTxt(x.started_at, x.submitted_at) + "</b></span>" : "") +
+        "</div>" +
+        (mark || lock ? '<div class="at-foot">' + mark + lock + "</div>" : "") +
+        acts +
+      "</div>";
+  }
+
+  function atGroups() {
+    var map = {}, order = [];
+    AT.rows.forEach(function (x) {
+      var g = atGroupOf(x);
+      if (!map[g]) { map[g] = { name: g, finished: [], partial: [], none: [] }; order.push(g); }
+      map[g][x.state === "finished" ? "finished" : x.state === "partial" ? "partial" : "none"].push(x);
+    });
+    order.sort(function (a, b) { return String(a).localeCompare(String(b), "ar"); });
+    return order.map(function (g) { return map[g]; });
+  }
+
+  function atGroupCard(g) {
+    var fin = g.finished.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var byName = function (a, b) { return String(a.name || "").localeCompare(String(b.name || ""), "ar"); };
+    var par = g.partial.slice().sort(byName), non = g.none.slice().sort(byName);
+    var total = fin.length + par.length + non.length;
+    var head = '<div class="at-g-head"><div class="at-g-name"><b>' + esc(g.name) + "</b>" +
+        '<span>دخلوا <b dir="ltr">' + total + "</b> · أنهوا <b dir=\"ltr\">" + fin.length +
+        "</b> · خرجوا قبل التسليم <b dir=\"ltr\">" + (par.length + non.length) + "</b></span></div>" +
+        '<div class="at-g-mark"><b dir="ltr">' + fin.length + "</b><span>صح</span></div></div>";
+    function sec(title, cls, list, render) {
+      if (!list.length) return "";
+      return '<div class="at-g-sec"><h6 class="' + cls + '">' + title + ' <b dir="ltr">' + list.length + "</b></h6>" +
+        '<div class="at-g-rows">' + list.map(render).join("") + "</div></div>";
+    }
+    var h = head +
+      sec("أنهوا الامتحان", "ok", fin, function (x) {
+        return '<div class="at-g-row"><span class="at-g-nm">' + esc(x.name || "—") + "</span>" +
+          '<span class="at-g-v ok" dir="ltr">' + (x.score == null ? "—" : x.score) + "/" + (x.total || AT.marks) + "</span>" +
+          '<button type="button" class="ic" data-at="view" data-att="' + esc(x.attempt) + '">إجاباته</button></div>';
+      }) +
+      sec("دخلوا وحلوا وخرجوا قبل ما يسلّموا", "mid", par, function (x) {
+        return '<div class="at-g-row"><span class="at-g-nm">' + esc(x.name || "—") + "</span>" +
+          '<span class="at-g-v mid" dir="ltr">جاوب ' + (x.answered || 0) + " من " + (x.questions || AT.q) + "</span></div>";
+      }) +
+      sec("دخلوا وماحلوش حاجة", "off", non, function (x) {
+        return '<div class="at-g-row"><span class="at-g-nm">' + esc(x.name || "—") + "</span>" +
+          '<span class="at-g-v off">حضور بس</span></div>';
+      });
+    return '<div class="at-g-card">' + h + "</div>";
+  }
+
+  function atPaint() {
+    var box = atBox(), st = $("#at-stats");
+    if (!box) return;
+    var c = AT.counts || {};
+    if (st) {
+      st.innerHTML = '<div class="rp-stats">' +
+        '<div class="rp-stat"><b dir="ltr">' + (c.entered || 0) + "</b><span>دخلوا الامتحان</span></div>" +
+        '<div class="rp-stat ok"><b dir="ltr">' + (c.finished || 0) + "</b><span>أنهوا الامتحان</span></div>" +
+        '<div class="rp-stat gold"><b dir="ltr">' + (c.partial || 0) + "</b><span>حلوا وخرجوا</span></div>" +
+        '<div class="rp-stat"><b dir="ltr">' + (c.none || 0) + "</b><span>دخلوا وماحلوش</span></div>" +
+      "</div>";
+    }
+    if (!AT.rows.length) {
+      box.innerHTML = '<div class="an-empty"><p>محدش دخل الامتحان ده لسه.</p>' +
+        '<p class="muted">أول ما طالب يفتح الامتحان ويكتب اسمه ومجموعته هيظهر هنا على طول، حتى لو خرج من غير ما يجاوب.</p></div>';
+      return;
+    }
+    if (atView() === "groups") {
+      var gs = atGroups();
+      box.innerHTML = '<div class="at-g-list">' + gs.map(atGroupCard).join("") + "</div>";
+      return;
+    }
+    var rows = AT.rows.slice().sort(function (a, b) {
+      var rank = function (x) { return x.state === "partial" ? 0 : x.state === "none" ? 1 : 2; };
+      if (rank(a) !== rank(b)) return rank(a) - rank(b);
+      if (a.state === "finished" && b.state === "finished") return (b.score || 0) - (a.score || 0);
+      return new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime();
+    });
+    box.innerHTML = '<div class="at-list-head"><h6>كل اللي دخلوا (' + rows.length + ")</h6>" +
+      '<span class="an-hint">اللي مسلّمش بيتحسب حضور بس، ومش بيدخل في الدرجات ولا المتوسطات ولا ملفات النتايج.</span></div>' +
+      '<div class="at-list">' + rows.map(atCard).join("") + "</div>";
+  }
+
+  function atExcel(btn) {
+    if (!AT.rows.length) { toast("مفيش حد دخل الامتحان ده"); return; }
+    if (!window.XLSXW) { toast("مقدرناش نجهّز الملف"); return; }
+    var byName = function (a, b) { return String(a.name || "").localeCompare(String(b.name || ""), "ar"); };
+    var det = [["المجموعة", "الاسم", "الحالة", "اتجاوب", "من إجمالي", "الدرجة", "من", "دخل", "سلّم", "قعد"]];
+    var grp = [["المجموعة", "دخلوا", "أنهوا الامتحان", "حلوا وخرجوا", "دخلوا وماحلوش", "متوسط الدرجة"]];
+    var gs = atGroups();
+    gs.forEach(function (g) {
+      var all = g.finished.concat(g.partial).concat(g.none).sort(byName);
+      all.forEach(function (x) {
+        det.push([g.name, String(x.name || ""), atStateTxt(x.state),
+          x.answered || 0, x.questions || AT.q,
+          x.state === "finished" ? (x.score == null ? "" : x.score) : "",
+          x.state === "finished" ? (x.total || AT.marks) : "",
+          fmtWhen(x.started_at), x.submitted_at ? fmtWhen(x.submitted_at) : "",
+          x.submitted_at ? spentTxt(x.started_at, x.submitted_at) : ""]);
+      });
+      var scores = g.finished.map(function (x) { return x.score || 0; });
+      var avg = scores.length ? Math.round(scores.reduce(function (a, b) { return a + b; }, 0) / scores.length * 10) / 10 : "";
+      grp.push([g.name, all.length, g.finished.length, g.partial.length, g.none.length, avg]);
+    });
+    var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
+    var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    var fname = String(AT.title || "امتحان").replace(/[\\/:*?"<>|]+/g, "-") + " - الحضور - " + stamp + ".xlsx";
+    window.XLSXW.save(fname, window.XLSXW.build([{ name: "الحضور", rows: det }, { name: "ملخص المجموعات", rows: grp }]));
+    toast("اتنزّل ملف الحضور بصفحتين");
+  }
+
+  if ($("#at-exam")) $("#at-exam").addEventListener("change", function () { AT.exam = this.value; atLoad(); });
+  if ($("#at-view")) $("#at-view").addEventListener("change", atPaint);
+  if ($("#at-refresh")) $("#at-refresh").addEventListener("click", function () { AT.exams = []; atBoot(); });
+  if ($("#at-xlsx")) $("#at-xlsx").addEventListener("click", function () { atExcel(this); });
+  if ($("#at-list")) {
+    $("#at-list").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-at]");
+      if (!b) return;
+      var att = b.getAttribute("data-att");
+      if (!att) return;
+      if (b.getAttribute("data-at") === "view") {
+        MN.exam = AT.exam;
+        mnOpenSheet(att, "#at-sheet");
+      } else {
+        MN.exam = AT.exam;
+        mnPdfOne(att, b);
+      }
+    });
+  }
+  window.__atPaint = function (r) {
+    AT.rows = r.rows || []; AT.counts = r.counts || {};
+    AT.title = (r.exam && r.exam.title) || ""; AT.q = (r.exam && r.exam.questions) || 0;
+    AT.marks = (r.exam && r.exam.marks) || 0;
+    atFillExams(); atPaint();
+  };
 
   /* ---------- PDF: إجابات الطالب ---------- */
   function answersCSS() {

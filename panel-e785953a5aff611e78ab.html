@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026.12.12.4">
+<meta name="app-version" content="2026.12.13.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0D2340">
 <meta name="robots" content="noindex, nofollow">
@@ -10,7 +10,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261218c">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261219a">
 </head>
 <body data-page="admin">
 
@@ -63,6 +63,7 @@
       <button type="button" class="atab" data-tab="live">المتابعة</button>
       <button type="button" class="atab" data-tab="alerts">الإشعارات <span class="tab-badge" id="alerts-badge" hidden>0</span></button>
       <button type="button" class="atab" data-tab="grade">التصحيح <span class="tab-badge" id="grade-badge" hidden>0</span></button>
+      <button type="button" class="atab" data-tab="attend">الحضور</button>
       <button type="button" class="atab" data-tab="answers">مين امتحن</button>
       <button type="button" class="atab" data-tab="students">الطلاب</button>
       <button type="button" class="atab" data-tab="weekly">التقرير الأسبوعي</button>
@@ -153,6 +154,31 @@
       <div class="tab-head"><div><h2>تصحيح المقالي</h2>
         <p class="tab-sub">كل إجابة مقالية سلّمها طالب ولسه محتاجة درجة. حدّد الدرجة واكتب ملاحظة لو حبيت، والطالب بيشوفها في نتيجته.</p></div></div>
       <div id="grade-list"><p class="muted">بنجيب الإجابات…</p></div>
+    </section>
+
+    <section class="tab" id="tab-attend" hidden>
+      <div class="tab-head">
+        <div>
+          <h2>الحضور</h2>
+          <p class="tab-sub">كل طالب دخل الامتحان بيتسجل هنا من أول لحظة، حتى لو خرج من غير ما يجاوب ولا يسلّم. اللي أنهى الامتحان بيظهر بدرجته وإجاباته، واللي خرج قبله بيظهر حضور بس.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="at-top">
+          <label class="field"><span>الامتحان</span><select id="at-exam"></select></label>
+          <label class="field"><span>العرض</span><select id="at-view">
+            <option value="students">طالب طالب</option>
+            <option value="groups">مجموعة مجموعة</option>
+          </select></label>
+          <div class="at-top-btns">
+            <button type="button" class="btn btn-blue btn-sm" id="at-xlsx">تحميل Excel</button>
+            <button type="button" class="btn btn-line btn-sm" id="at-refresh">تحديث</button>
+          </div>
+        </div>
+        <div class="at-stats" id="at-stats"></div>
+        <div id="at-list"><p class="muted">اختار الامتحان عشان تشوف الحضور.</p></div>
+      </div>
+      <div id="at-sheet" hidden></div>
     </section>
 
     <section class="tab" id="tab-answers" hidden>
@@ -365,7 +391,7 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261218c"></script>
+<script src="assets/js/remote.js?v=20261219a"></script>
 <script src="assets/js/pw.js?v=20261214c"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
@@ -373,7 +399,7 @@
 <script src="assets/js/poster.js?v=20261212e"></script>
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
-<script src="assets/js/admin.js?v=20261218c"></script>
+<script src="assets/js/admin.js?v=20261219a"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>

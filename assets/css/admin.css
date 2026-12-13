@@ -1033,3 +1033,70 @@ body.em-editing .rf-btn{display:none}
 .nw-link-acts .btn{flex:1 1 auto}
 #nw-qr-wrap{text-align:center;margin:8px 0}
 #nw-qr{width:180px;height:180px;max-width:70vw;border:1px solid #E3E9F1;border-radius:12px;background:#fff}
+
+/* ===== الحضور: كل من دخل الامتحان ===== */
+.at-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-bottom:12px}
+.at-top .field{margin-bottom:0}
+.at-top-btns{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.at-top-btns .btn{flex:1 1 auto}
+.at-stats{margin-bottom:12px}
+.at-list{display:grid;gap:8px}
+.at-list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 8px;flex-wrap:wrap}
+.at-list-head h6{margin:0;font-size:13px;color:#40566C;font-weight:800}
+.at-card{border:1px solid #E6ECF3;border-radius:16px;background:#fff;padding:12px 13px}
+.at-card.partial{border-color:#F0DFC2;background:#FFFDF8}
+.at-card.none{border-color:#E6ECF3;background:#FBFCFE}
+.at-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.at-who{min-width:0}
+.at-who b{display:block;font-size:14.5px;font-weight:800;color:#0D2340;line-height:1.45}
+.at-grp{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#5B6B7F;
+  background:#F1F5FA;border-radius:99px;padding:2px 9px}
+.at-badge{flex:0 0 auto;font-size:11px;font-weight:800;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.at-badge.ok{background:#E8F6EE;color:#1B7A50}
+.at-badge.mid{background:#FFF3DE;color:#A5711F}
+.at-badge.off{background:#F1F4F8;color:#6C7C8E}
+.at-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px}
+.at-fact{font-size:11.5px;color:#5B6B7F}
+.at-fact b{color:#22303F;font-weight:800}
+.at-foot{display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+.at-mark{display:inline-flex;align-items:baseline;gap:4px;background:#F3F9F5;border:1px solid #CDE9D9;
+  border-radius:11px;padding:4px 11px}
+.at-mark b{font-size:16px;font-weight:800;color:#1B7A50}
+.at-mark span{font-size:10.5px;color:#5B8A70;font-weight:700}
+.at-lock{font-size:10.5px;font-weight:700;color:#B3312F}
+.at-acts{display:flex;gap:6px;margin-top:10px}
+.at-acts .ic{flex:1 1 auto}
+.at-g-list{display:grid;gap:12px}
+.at-g-card{border:1px solid #E3E9F1;border-radius:18px;background:#fff;padding:14px;
+  box-shadow:0 10px 24px -22px rgba(13,35,64,.6)}
+.at-g-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-bottom:1px solid #EEF2F7;padding-bottom:10px;margin-bottom:10px}
+.at-g-name{min-width:0}
+.at-g-name b{display:block;font-size:15px;font-weight:800;color:#0D2340}
+.at-g-name span{display:block;margin-top:4px;font-size:11px;color:#5B6B7F;font-weight:700}
+.at-g-name span b{display:inline;font-size:11px;color:#22303F}
+.at-g-mark{text-align:center;flex:0 0 auto;background:#F3F9F5;border:1px solid #CDE9D9;
+  border-radius:12px;padding:6px 12px}
+.at-g-mark b{display:block;font-size:18px;font-weight:800;color:#1B7A50;line-height:1}
+.at-g-mark span{font-size:10px;color:#5B8A70;font-weight:700}
+.at-g-sec{margin-top:10px}
+.at-g-sec h6{margin:0 0 6px;font-size:11.5px;font-weight:800;color:#40566C;display:flex;gap:6px;align-items:baseline}
+.at-g-sec h6.ok{color:#1B7A50}
+.at-g-sec h6.mid{color:#A5711F}
+.at-g-sec h6.off{color:#6C7C8E}
+.at-g-rows{display:grid;gap:4px}
+.at-g-row{display:flex;align-items:center;gap:8px;border:1px solid #EEF2F7;border-radius:10px;
+  padding:7px 10px;background:#FCFDFF}
+.at-g-nm{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;color:#22303F;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at-g-v{font-size:11.5px;font-weight:800;white-space:nowrap}
+.at-g-v.ok{color:#1B7A50}
+.at-g-v.mid{color:#A5711F}
+.at-g-v.off{color:#6C7C8E}
+.at-g-row .ic{flex:0 0 auto}
+@media(min-width:720px){
+  .at-top{grid-template-columns:1.3fr 1fr auto}
+  .at-top-btns{grid-column:auto;justify-content:flex-end}
+  .at-top-btns .btn{flex:0 0 auto}
+  .at-list{grid-template-columns:repeat(2,1fr)}
+}
