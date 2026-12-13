@@ -1100,3 +1100,4 @@ body.em-editing .rf-btn{display:none}
   .at-top-btns .btn{flex:0 0 auto}
   .at-list{grid-template-columns:repeat(2,1fr)}
 }
+@media(max-width:719px){ #at-stats .rp-stats{grid-template-columns:repeat(2,1fr)} }
