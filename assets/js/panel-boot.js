@@ -131,6 +131,151 @@
       });
     });
   }
+
+  /* ---------- طلبات الدخول ---------- */
+  function pwNow() { return sget(PKEY) || lget(PKEY) || ""; }
+  function sbRpc(fn, body) {
+    var cfg = window.SUPABASE || {};
+    if (!cfg.url || !cfg.key) return Promise.reject(new Error("no-config"));
+    return fetch(String(cfg.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: cfg.key, Authorization: "Bearer " + cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) { var e = new Error(t || String(r.status)); e.status = r.status; throw e; }
+        try { return JSON.parse(t); } catch (e2) { return t; }
+      });
+    });
+  }
+  function whenTxt(v) {
+    try {
+      var d = new Date(v);
+      return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" }) + " · " +
+        d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
+  function esc2(v) { return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  var REQ = { busy: false, box: null, list: null, msg: null, count: null, timer: null, note: "", noteAt: 0 };
+
+  function reqBox() {
+    if (REQ.box && document.body.contains(REQ.box)) return REQ.box;
+    var tab = document.getElementById("tab-now");
+    var panel = document.getElementById("panel");
+    if (!tab || !panel || panel.hidden) return null;
+    var box = document.createElement("div");
+    box.className = "panel";
+    box.id = "req-panel";
+    box.innerHTML = '<h3>طلبات الدخول <span id="req-count" dir="ltr"></span></h3>' +
+      '<p class="em-hint" id="req-msg">بنجيب الطلبات…</p>' +
+      '<div id="req-list"></div>';
+    tab.insertBefore(box, tab.firstChild);
+    REQ.box = box;
+    REQ.list = box.querySelector("#req-list");
+    REQ.msg = box.querySelector("#req-msg");
+    REQ.count = box.querySelector("#req-count");
+    return box;
+  }
+
+  function reqRow(x) {
+    return '<div class="rp-open-row" data-req="' + esc2(x.id) + '">' +
+      '<div class="rp-open-main"><b>' + esc2(x.name || "طالب") + '</b><span>' + esc2(x.group || "من غير مجموعة") + '</span></div>' +
+      '<div class="rp-open-meta"><span>' + esc2(whenTxt(x.at)) + '</span></div>' +
+      '<button type="button" class="btn btn-blue btn-sm" data-req-ok="' + esc2(x.id) + '">قبول</button>' +
+      '<button type="button" class="btn btn-line btn-sm" data-req-no="' + esc2(x.id) + '">رفض</button>' +
+      '</div>';
+  }
+
+  function loadRequests(quiet) {
+    if (!reqBox() || REQ.busy) return;
+    var pw = pwNow();
+    if (!pw) return;
+    REQ.busy = true;
+    sbRpc("admin_requests_list", { p_password: pw }).then(function (r) {
+      REQ.busy = false;
+      if (!r || r.ok === false) {
+        if (REQ.msg) REQ.msg.textContent = (r && r.reason === "bad_password")
+          ? "كلمة سر اللوحة مش مطابقة، فمش بنقدر نجيب الطلبات." : "مقدرناش نجيب الطلبات.";
+        if (REQ.count) REQ.count.textContent = "";
+        return;
+      }
+      var list = (r.requests || []);
+      if (REQ.count) REQ.count.textContent = list.length ? "(" + list.length + ")" : "";
+      var noteFresh = REQ.note && (Date.now() - (REQ.noteAt || 0) < 15000);
+      if (REQ.msg) REQ.msg.textContent = (noteFresh ? REQ.note : "") || (list.length
+        ? "دوس «قبول» يفتح للطالب محاولته بنفس الوقت الفاضل، أو «رفض» يقولّه يكلّم الدعم."
+        : "مفيش طلبات معلقة دلوقتي.");
+      if (REQ.list) REQ.list.innerHTML = list.map(reqRow).join("");
+    }).catch(function (e) {
+      REQ.busy = false;
+      var st = e && e.status;
+      if (REQ.msg) REQ.msg.textContent = (st === 404 || st === 400)
+        ? "طلبات الدخول لسه مش متفعّلة على السيرفر (الدوال مش موجودة)."
+        : "مشكلة في الاتصال — بنحاول تاني لوحدنا.";
+      if (REQ.count) REQ.count.textContent = "";
+    });
+  }
+
+  function act(id, kind) {
+    var pw = pwNow();
+    if (!pw) return;
+    var box = REQ.box;
+    var btns = box ? box.querySelectorAll('[data-req-ok="' + id + '"], [data-req-no="' + id + '"]') : [];
+    Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
+    var fn = kind === "ok" ? "admin_request_approve" : "admin_request_reject";
+    sbRpc(fn, { p_password: pw, p_id: Number(id) }).then(function (r) {
+      if (r && r.ok) {
+        REQ.note = kind === "ok" ? "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو."
+          : "الطلب اترفض، والطالب هيشوف رسالة يكلّم الدعم.";
+        REQ.noteAt = Date.now();
+        if (REQ.msg) REQ.msg.textContent = kind === "ok"
+          ? "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو."
+          : "الطلب اترفض، والطالب هيشوف رسالة يكلّم الدعم.";
+      } else {
+        var why = r && r.reason;
+        if (REQ.msg) REQ.msg.textContent = why === "bad_password" ? "كلمة سر اللوحة مش مطابقة."
+          : why === "unlock_failed" ? "مقدرناش نفتح المحاولة (يمكن رقمها مش صحيح). الطلب لسه معلّق."
+          : why === "not_found" ? "الطلب مش موجود." : "مقدرناش ننفّذ الطلب.";
+      }
+      loadRequests(true);
+    }).catch(function () {
+      Array.prototype.forEach.call(btns, function (b) { b.disabled = false; });
+      if (REQ.msg) REQ.msg.textContent = "مشكلة في الاتصال — جرّب تاني.";
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var ok = t.closest("[data-req-ok]"), no = t.closest("[data-req-no]");
+    if (ok) { act(ok.getAttribute("data-req-ok"), "ok"); return; }
+    if (no) { act(no.getAttribute("data-req-no"), "no"); return; }
+  });
+
+  function startRequests() {
+    if (REQ.timer) return;
+    REQ.timer = setInterval(function () {
+      if (document.hidden) return;
+      var panel = document.getElementById("panel");
+      if (!panel || panel.hidden) return;
+      var tabNow = document.getElementById("tab-now");
+      if (!tabNow || tabNow.hidden) return;
+      loadRequests(true);
+    }, 60000);
+    setTimeout(function () { loadRequests(false); }, 1500);
+  }
+  function watchPanel() {
+    var panel = document.getElementById("panel");
+    if (!panel || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      if (!panel.hidden) { loadRequests(true); }
+    }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  function bootRequests() { startRequests(); watchPanel(); setTimeout(function () { loadRequests(true); }, 2500); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootRequests);
+  else bootRequests();
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();
