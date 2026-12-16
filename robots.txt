@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /panel-
+Disallow: /sup.html
 
 Sitemap: https://abdelnasser-hanafy.github.io/sitemap.xml
