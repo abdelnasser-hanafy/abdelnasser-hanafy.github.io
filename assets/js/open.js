@@ -384,6 +384,77 @@
     t += " — ممكن تدخلني؟";
     return waLink(t);
   }
+  /* ---------- طلب إعادة دخول: بيتسجل في جدول الطلبات + واتساب ---------- */
+  var REQPOLL = { timer: null, tries: 0, slow: false };
+  function sbRpc(fn, body) {
+    var c = window.SUPABASE || {};
+    if (!c.url || !c.key) return Promise.reject(new Error("no-config"));
+    return fetch(String(c.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) { var e = new Error(t || String(r.status)); e.status = r.status; throw e; }
+        try { return JSON.parse(t); } catch (e2) { return t; }
+      });
+    });
+  }
+  function reqState(txt) {
+    var el = document.getElementById("qz-req-state");
+    if (el) { el.textContent = txt; el.classList.add("show"); }
+  }
+  function stopPoll() { if (REQPOLL.timer) { clearInterval(REQPOLL.timer); REQPOLL.timer = null; } }
+  function pollRequest() {
+    if (!attempt) return;
+    var tick = function () {
+      if (REQPOLL.tries++ > 12 && !REQPOLL.slow) {
+        REQPOLL.slow = true;
+        if (REQPOLL.timer) { clearInterval(REQPOLL.timer); REQPOLL.timer = setInterval(tick, 60000); }
+      }
+      if (navigator.onLine === false) return;
+      sbRpc("exam_request_status", { p_attempt: attempt }).then(function (r) {
+        var st = r && r.status;
+        if (st === "pending") { reqState("طلبك وصل، مستني موافقة المعلّم."); return; }
+        if (st === "approved") { reqState("اتوافق عليك — دوس «جرّب تفتح تاني»."); stopPoll(); return; }
+        if (st === "rejected") { reqState("طلبك اترفض — كلّم الدعم."); stopPoll(); }
+      }).catch(function () {});
+    };
+    tick();
+    if (!REQPOLL.timer) { REQPOLL.tries = 0; REQPOLL.slow = false; REQPOLL.timer = setInterval(tick, 30000); }
+  }
+  function openRequest() {
+    if (!attempt) { reqState("مفيش محاولة مسجّلة هنا."); return; }
+    reqState("بنبعت طلبك…");
+    var fail = function (e) {
+      var st = e && e.status;
+      reqState((st === 404 || st === 400)
+        ? "طلبات الدخول لسه مش متفعّلة — ابعت واتساب."
+        : "مشكلة في الاتصال — الطلب مش اتبعت.");
+    };
+    /* لو الطلب اتراجع قبل كده متبعتش طلب جديد يلخبط حالة المدرس */
+    sbRpc("exam_request_status", { p_attempt: attempt }).then(function (r0) {
+      var st0 = r0 && r0.status;
+      if (st0 === "approved") { reqState("اتوافق عليك — دوس «جرّب تفتح تاني»."); return; }
+      if (st0 === "rejected") { reqState("طلبك اترفض — كلّم الدعم."); return; }
+      sbRpc("exam_request_open", {
+        p_exam: targetId || examId || "", p_attempt: attempt,
+        p_name: resShow || resName || "", p_group: resGroup || ""
+      }).then(function (r) {
+        reqState(r && r.ok ? "طلبك وصل، مستني موافقة المعلّم." : "مقدرناش نبعت الطلب.");
+        if (r && r.ok) pollRequest();
+      }).catch(fail);
+    }).catch(function () {
+      sbRpc("exam_request_open", {
+        p_exam: targetId || examId || "", p_attempt: attempt,
+        p_name: resShow || resName || "", p_group: resGroup || ""
+      }).then(function (r) {
+        reqState(r && r.ok ? "طلبك وصل، مستني موافقة المعلّم." : "مقدرناش نبعت الطلب.");
+        if (r && r.ok) pollRequest();
+      }).catch(fail);
+    });
+  }
+
   function supportA(label) {
     return '<a class="sup-link" href="' + esc(supportHref()) + '" target="_blank" rel="noopener">' +
       esc(label || "كلّم الدعم") + "</a>";
@@ -1170,8 +1241,12 @@
             '<a class="btn btn-primary" id="qz-lock-ask" href="' + esc(reentryHref()) + '" target="_blank" rel="noopener">اطلب إعادة دخول</a>' +
             '<button type="button" class="btn btn-line" id="qz-lock-retry">جرّب تفتح تاني</button>' +
             '<p class="qz-hint" id="qz-lock-hint"></p>' +
+            '<p class="qz-hint" id="qz-req-state"></p>' +
             supportRow() +
           "</div>";
+        var ask = document.getElementById("qz-lock-ask");
+        if (ask) ask.addEventListener("click", function () { setTimeout(openRequest, 250); });
+        pollRequest();
         var retry = document.getElementById("qz-lock-retry");
         retry.addEventListener("click", function () {
           retry.disabled = true;
