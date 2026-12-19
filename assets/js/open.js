@@ -1723,7 +1723,7 @@
         '<div class="essay-answer"><span>إجابتك:</span><p>' + (e.text ? esc(e.text) : '<i class="muted">مفيش إجابة</i>') + "</p></div>" +
         (graded
           ? '<p class="ans essay-grade">درجة السؤال: <b class="tag-ok" dir="ltr">' + e.score + " / " + pts + "</b>" +
-            (e.note ? "<br><span class=\"essay-note\">ملاحظة المعلّم: " + esc(e.note) + "</span>" : "") + "</p>"
+            (e.note ? "<br><span class=\"essay-note\">" + (/^تصحيح تلقائي/.test(e.note) ? "" : "ملاحظة المعلّم: ") + esc(e.note) + "</span>" : "") + "</p>"
           : '<p class="ans essay-wait">' + ICON.clock + " في انتظار تصحيح المعلّم</p>") +
         "</div>";
     }
