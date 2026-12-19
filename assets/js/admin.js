@@ -3780,8 +3780,9 @@
     var st = $("#push-state"), on = $("#push-on"), test = $("#push-test");
     function paint(ok, text) {
       if (st) { st.textContent = text; st.className = "pb-state" + (ok ? " ok" : ""); }
-      if (on) on.hidden = !!ok;
-      if (test) test.hidden = !ok;
+      var granted = window.PUSH && window.PUSH.permission() === "granted";
+      if (on) on.hidden = granted;
+      if (test) test.hidden = !(granted || ok);
     }
     if (!window.PUSH || !window.PUSH.supported()) {
       paint(false, "المتصفح ده مش بيدعم الإشعارات — افتح اللوحة من كروم على الموبايل.");
@@ -3797,7 +3798,11 @@
     if (window.REMOTE && window.REMOTE.adminPushStatus && dbOn()) {
       window.REMOTE.adminPushStatus(DB.pw).then(function (r) {
         if (!r || !r.ok) return;
-        if (r.teacher_subs > 0) paint(true, "الإشعارات مفعّلة على " + r.teacher_subs + " جهاز.");
+        if (r.teacher_subs > 0) {
+          paint(true, window.PUSH.permission() === "granted"
+            ? "الإشعارات مفعّلة على " + r.teacher_subs + " جهاز."
+            : "الإشعارات مفعّلة على " + r.teacher_subs + " جهاز تاني — لو ده جهاز جديد دوس «شغّل الإشعارات».");
+        }
       }).catch(function () {});
     }
     if (on) {
