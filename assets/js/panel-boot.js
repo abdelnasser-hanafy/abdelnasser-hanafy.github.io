@@ -392,6 +392,13 @@
     if (pnl) pnl.hidden = true;
     var lgn = document.getElementById("login");
     if (lgn) lgn.hidden = true;
+    var keep = setInterval(function () {
+      if (!document.getElementById("abnh-lock")) { clearInterval(keep); return; }
+      var p2 = document.getElementById("panel");
+      if (p2 && !p2.hidden) p2.hidden = true;
+      var l2 = document.getElementById("login");
+      if (l2 && !l2.hidden) l2.hidden = true;
+    }, 400);
     var go = d.querySelector("#lk-go");
     var alt = d.querySelector("#lk-pw");
     var msg = d.querySelector("#lk-msg");
