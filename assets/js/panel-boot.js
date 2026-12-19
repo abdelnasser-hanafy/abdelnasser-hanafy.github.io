@@ -9,6 +9,8 @@
   var PKEY = "abnh.admin.pw";
   var SKEY = "abnh.admin.session";
   var AKEY = "abnh.admin.local";   /* علامة إن الجهاز ده متسجل */
+  var LKEY = "abnh.admin.lock";    /* قفل البصمة مفعّل */
+  var CKEY = "abnh.admin.cred";    /* معرّف مفتاح الجهاز (passkey) */
 
   function ls() { try { return window.localStorage; } catch (e) { return null; } }
   function ss() { try { return window.sessionStorage; } catch (e) { return null; } }
@@ -77,9 +79,11 @@
     return;   /* مش بنكمل باقي الشغل في نفس التحميل ده */
   }
 
-  /* تحميل عادي: لو الجهاز متسجل، بنجهّز الجلسة قبل admin.js */
+  /* تحميل عادي: لو الجهاز متسجل، بنجهّز الجلسة قبل admin.js
+     — إلا لو قفل البصمة مفعّل: بنستنى البصمة الأول. */
   var saved = lget(PKEY);
-  if (saved) armSession(saved);
+  var lockOn = !!saved && lget(LKEY) === "1" && !!lget(CKEY);
+  if (saved && !lockOn) armSession(saved);
 
   /* خروج: نمسح اللي على الجهاز كمان */
   document.addEventListener("click", function (e) {
@@ -87,6 +91,8 @@
     if (!b) return;
     ldel(PKEY);
     ldel(AKEY);
+    ldel(LKEY);
+    ldel(CKEY);
     try { if (window.Auth && window.Auth.signOut) window.Auth.signOut(); } catch (e2) {}
   }, true);
 
@@ -291,4 +297,169 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
+
+  /* ---------- قفل البصمة (passkey) على الجهاز ---------- */
+  function b64u(buf) {
+    var b = new Uint8Array(buf), out = "";
+    for (var i = 0; i < b.length; i++) out += String.fromCharCode(b[i]);
+    return btoa(out).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function unb64u(str) {
+    var x = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    while (x.length % 4) x += "=";
+    var raw = atob(x), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function rnd(n) {
+    var a = new Uint8Array(n);
+    try { (window.crypto || {}).getRandomValues && window.crypto.getRandomValues(a); } catch (e) {}
+    return a;
+  }
+  function waOk() {
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  }
+  function lockEnabled() { return lget(LKEY) === "1" && !!lget(CKEY); }
+  function enableLock() {
+    if (!waOk()) return Promise.reject(new Error("unsupported"));
+    var credId = lget(CKEY);
+    var creating = !credId;
+    var opts = creating ? {
+      publicKey: {
+        challenge: rnd(32),
+        rp: { id: location.hostname, name: "منصة عبدالناصر حنفي" },
+        user: { id: rnd(16), name: "teacher", displayName: "المعلّم" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+        timeout: 60000,
+        attestation: "none"
+      }
+    } : {
+      publicKey: {
+        challenge: rnd(32),
+        allowCredentials: [{ type: "public-key", id: unb64u(credId) }],
+        userVerification: "required",
+        timeout: 60000
+      }
+    };
+    return navigator.credentials[creating ? "create" : "get"](opts).then(function (c) {
+      if (!c) throw new Error("cancelled");
+      if (creating) lset(CKEY, b64u(c.rawId));
+      lset(LKEY, "1");
+      return true;
+    });
+  }
+  function disableLock() { ldel(LKEY); ldel(CKEY); }
+  function verifyLock() {
+    var credId = lget(CKEY);
+    if (!credId || !waOk()) return Promise.reject(new Error("no_cred"));
+    return navigator.credentials.get({
+      publicKey: {
+        challenge: rnd(32),
+        allowCredentials: [{ type: "public-key", id: unb64u(credId) }],
+        userVerification: "required",
+        timeout: 60000
+      }
+    }).then(function (c) { if (!c) throw new Error("cancelled"); return true; });
+  }
+
+  function lockOverlay() {
+    if (document.getElementById("abnh-lock")) return;
+    var st = document.createElement("style");
+    st.textContent = ""
+      + ".abnh-lock{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#0b2039,#14375f);display:flex;align-items:center;justify-content:center;padding:22px;font-family:inherit}"
+      + ".abnh-lock .lk{width:100%;max-width:330px;background:#fff;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}"
+      + ".abnh-lock .lk-ic{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#0f2b4c;display:flex;align-items:center;justify-content:center;font-size:28px}"
+      + ".abnh-lock h2{margin:0 0 6px;font-size:19px;color:#0f2b4c}"
+      + ".abnh-lock p{margin:0 0 16px;font-size:13.5px;color:#5b6b7f;line-height:1.7}"
+      + ".abnh-lock .lk-btn{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:15px;background:#0f2b4c;color:#fff;cursor:pointer}"
+      + ".abnh-lock .lk-btn[disabled]{opacity:.65}"
+      + ".abnh-lock .lk-alt{margin-top:12px;background:none;border:0;color:#1d5fa8;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
+      + ".abnh-lock .lk-msg{margin-top:10px;font-size:12.5px;color:#b4453a;min-height:16px}";
+    document.head.appendChild(st);
+    var d = document.createElement("div");
+    d.className = "abnh-lock";
+    d.id = "abnh-lock";
+    d.innerHTML = '<div class="lk"><div class="lk-ic">🔒</div>'
+      + "<h2>لوحة التحكم مقفولة</h2>"
+      + "<p>دوس على البصمة عشان تدخل. كده لو حد فتح الموبايل، اللوحة مش هتفتح لوحدها.</p>"
+      + '<button class="lk-btn" id="lk-go" type="button">ادخل بالبصمة</button>'
+      + '<button class="lk-alt" id="lk-pw" type="button">الدخول بكلمة السر</button>'
+      + '<p class="lk-msg" id="lk-msg"></p></div>';
+    document.body.appendChild(d);
+    var go = d.querySelector("#lk-go");
+    var alt = d.querySelector("#lk-pw");
+    var msg = d.querySelector("#lk-msg");
+    go.addEventListener("click", function () {
+      go.disabled = true;
+      go.textContent = "بيستنى البصمة…";
+      verifyLock().then(function () {
+        armSession(lget(PKEY) || "");
+        location.reload();
+      }).catch(function (e) {
+        go.disabled = false;
+        go.textContent = "ادخل بالبصمة";
+        msg.textContent = (e && e.name === "NotAllowedError")
+          ? "مفيش بصمة اتقبلت. جرّب تاني أو ادخل بكلمة السر."
+          : "المتصفح مش قادر يفتح بالبصمة. استخدم كلمة السر.";
+      });
+    });
+    alt.addEventListener("click", function () {
+      d.remove();
+      var l = document.getElementById("login");
+      if (l) l.hidden = false;
+    });
+  }
+
+  function mountLockCard() {
+    var tab = document.getElementById("tab-settings");
+    if (!tab || document.getElementById("lock-panel")) return;
+    var box = document.createElement("div");
+    box.className = "panel";
+    box.id = "lock-panel";
+    var on = lockEnabled();
+    box.innerHTML = '<h3>الدخول بالبصمة</h3>'
+      + '<p class="em-hint">اللوحة بتفضل مفتوحة على الجهاز ده، وبصمة الإصبع بتحميها. لو حد فتح الموبايل مش هيقدر يدخل من غير بصمتك.</p>'
+      + '<p class="em-hint" id="lock-state"></p>'
+      + '<button class="btn btn-primary btn-block" type="button" id="lock-toggle"></button>'
+      + '<p class="em-hint" id="lock-msg"></p>';
+    tab.insertBefore(box, tab.firstChild);
+    var btn = box.querySelector("#lock-toggle");
+    var stt = box.querySelector("#lock-state");
+    var msg = box.querySelector("#lock-msg");
+    function paint() {
+      var isOn = lockEnabled();
+      stt.textContent = isOn ? "مفعّل على الجهاز ده ✓" : "مقفول دلوقتي — أي حد يفتح الموبايل بيدخل اللوحة على طول.";
+      btn.textContent = isOn ? "اقفل الدخول بالبصمة" : "فعّل الدخول بالبصمة";
+      btn.className = "btn " + (isOn ? "btn-line" : "btn-primary") + " btn-block";
+      if (!waOk()) { stt.textContent = "المتصفح ده مش بيدعم البصمة."; btn.hidden = true; }
+    }
+    paint();
+    btn.addEventListener("click", function () {
+      msg.textContent = "";
+      if (lockEnabled()) {
+        disableLock();
+        paint();
+        msg.textContent = "اتقفل. لو حبيت ترجع تفعّله دوس تاني.";
+        return;
+      }
+      btn.disabled = true;
+      enableLock().then(function () {
+        paint();
+        msg.textContent = "تمام، المرة الجاية هتدخل بالبصمة.";
+      }).catch(function (e) {
+        msg.textContent = (e && e.name === "NotAllowedError")
+          ? "البصمة اتلغت أو الجهاز مش مسجّل بصمة."
+          : "مقدرناش نفعّل البصمة على المتصفح ده.";
+      }).then(function () { btn.disabled = false; });
+    });
+  }
+  setInterval(mountLockCard, 1500);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountLockCard);
+  else mountLockCard();
+
+  if (lockEnabled()) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lockOverlay);
+    else lockOverlay();
+  }
 })();
