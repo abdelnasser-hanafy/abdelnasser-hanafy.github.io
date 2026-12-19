@@ -1865,6 +1865,9 @@
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
 
+    if (!PREVIEW && attempt && window.PUSH && window.PUSH.supported() && window.PUSH.permission() === "granted") {
+      try { window.PUSH.enable({ role: "student", attempt: attempt }); } catch (e) {}
+    }
     var pbtn = document.getElementById("push-on");
     if (pbtn) pbtn.addEventListener("click", function () {
       pbtn.disabled = true;
