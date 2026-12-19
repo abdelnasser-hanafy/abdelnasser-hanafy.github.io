@@ -1101,3 +1101,13 @@ body.em-editing .rf-btn{display:none}
   .at-list{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:719px){ #at-stats .rp-stats{grid-template-columns:repeat(2,1fr)} }
+
+/* ---------- التصحيح التلقائي للمقالي ---------- */
+.q-key textarea{min-height:74px;font-family:inherit}
+.q-key-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 2px}
+.q-key-hint{font-size:12px;color:#5b6b7f}
+.grade-auto-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between;margin:22px 0 10px;padding-top:16px;border-top:1px dashed #d7e1ec}
+.grade-auto-head h3{margin:0 0 4px;font-size:17px}
+.grade-card.auto{border-right:3px solid #2f7d5b}
+.grade-card.auto.low{border-right-color:#c9821f;background:#fffdf7}
+.gc-auto-note{font-size:12px;color:#5b6b7f;margin:2px 0 8px}
