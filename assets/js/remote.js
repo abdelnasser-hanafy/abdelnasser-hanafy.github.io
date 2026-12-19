@@ -311,6 +311,11 @@
   REMOTE.adminStudentsBrief = function (pw) { return rpc("admin_students_brief", { p_password: pw, p_token: ownerTok() }); };
   REMOTE.essayStatus = function (token) { return rpc("student_essay_status", { p_token: token || null }).then(function (r) { return r || []; }); };
   REMOTE.adminPendingEssays = function (pw, limit) { return rpc("admin_pending_essays", { p_password: pw, p_limit: limit || 300 }).then(function (r) { return r || []; }); };
+  REMOTE.pushSubTeacher = function (pw, sub) { return rpc("push_subscribe_teacher", { p_password: pw, p_sub: sub }); };
+  REMOTE.pushSubStudent = function (attempt, sub) { return rpc("push_subscribe_student", { p_attempt: attempt, p_sub: sub }); };
+  REMOTE.pushUnsub = function (endpoint) { return rpc("push_unsub", { p_endpoint: endpoint }); };
+  REMOTE.adminPushStatus = function (pw) { return rpc("admin_push_status", { p_password: pw }); };
+  REMOTE.adminPushTest = function (pw) { return rpc("admin_push_test", { p_password: pw }); };
   REMOTE.adminEssayAutoList = function (pw, exam, onlyLow) {
     return rpc("admin_essay_auto_list", { p_password: pw, p_exam: exam || null, p_only_low: !!onlyLow }).then(function (r) { return r || []; });
   };
