@@ -597,6 +597,19 @@
   /* ---------- مفيش امتحان محدّد: قايمة الامتحانات المتاحة ---------- */
   function renderNoExam() {
     var C = window.CHEERS || {};
+    function pushCardHTML() {
+      if (!window.PUSH || !window.PUSH.supported()) return "";
+      if (window.PUSH.permission() === "granted") return "";
+      return '<div class="push-card" id="push-card">' +
+        '<div class="pc-top"><span class="pc-bell">🔔</span>' +
+          '<div class="pc-txt"><b>عايز تعرف درجتك أول واحد؟</b>' +
+          '<p>شغّل الإشعارات: أول ما درجة سؤالك المقالي تتحسب، أو امتحان جديد يفتح، هيوصلك إشعار على شاشة الموبايل.</p></div>' +
+        '</div>' +
+        '<div class="pc-acts"><button type="button" class="btn btn-primary" id="push-on">شغّل الإشعارات</button>' +
+        '<span class="pc-note" id="push-note">دوسة واحدة، وتقدر توقفها في أي وقت من المتصفح.</span></div>' +
+      '</div>';
+    }
+
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="panel cheer-empty">' +
@@ -1793,6 +1806,7 @@
               '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
+          pushCardHTML() +
           (expired
             ? '<div class="res-expired"><b>الوقت خلص.</b> الامتحان اتسلّم لوحده، والدرجة محسوبة على اللي جاوبته — اللي سيبته فاضي بيتحسب غلط.</div>'
             : "") +
@@ -1849,6 +1863,32 @@
 
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
+
+    var pbtn = document.getElementById("push-on");
+    if (pbtn) pbtn.addEventListener("click", function () {
+      pbtn.disabled = true;
+      pbtn.textContent = "بنجهّز…";
+      window.PUSH.enable({ role: "student", attempt: attempt }).then(function (res) {
+        var card = document.getElementById("push-card");
+        if (res && res.ok) {
+          if (card) {
+            card.classList.add("done");
+            card.innerHTML = '<div class="pc-top"><span class="pc-bell">✓</span>' +
+              '<div class="pc-txt"><b>تمام، الإشعارات شغالة</b>' +
+              '<p>هنبلّغك أول ما درجتك تتحدّث أو امتحان جديد يفتح.</p></div></div>';
+          }
+          return;
+        }
+        pbtn.disabled = false;
+        pbtn.textContent = "شغّل الإشعارات";
+        var note = document.getElementById("push-note");
+        if (note) {
+          note.textContent = (res && res.reason === "denied")
+            ? "المتصفح رفض الإشعارات — تقدر تسمح بيها من إعدادات الموقع (علامة القفل جنب العنوان)."
+            : "مش قادرين نشغّل الإشعارات على المتصفح ده.";
+        }
+      });
+    });
   }
   /* ---------- تكبير صورة السؤال ---------- */
   function zoomPic(url) {
