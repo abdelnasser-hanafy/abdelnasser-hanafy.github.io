@@ -1216,3 +1216,16 @@ body[data-page="home"] .rf-btn, body[data-page="login"] .rf-btn { bottom: 12px; 
 .img-zoom.zoomed img{max-width:none;max-height:none;border-radius:0;box-shadow:none;cursor:zoom-out}
 .img-zoom-hint{position:absolute;bottom:16px;inset-inline:0;text-align:center;color:rgba(255,255,255,.82);font-size:12px;pointer-events:none}
 .img-zoom-x{position:absolute;top:14px;inset-inline-start:14px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#0D2340;font-size:19px;font-weight:800;cursor:pointer}
+
+/* ---------- تحذير الأسئلة الفاضية قبل التسليم ---------- */
+.qz-blank{margin:10px 0 4px;padding:14px 16px;border:1px solid #f0c98a;background:#fffaf0;border-radius:14px}
+.qz-blank[hidden]{display:none}
+.qb-head{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.qb-head b{font-size:15px;color:#8a5a13}
+.qb-head span{font-size:13px;color:#6b7684}
+.qb-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.qb-chip{border:1px solid #e2c48e;background:#fff;color:#8a5a13;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.qb-chip:hover{background:#fff3dd}
+.qb-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.qz-dots .qz-dot.is-blank{box-shadow:0 0 0 2px #e0a23a inset;color:#a9701a;border-color:#e0a23a}
+.qz-dots .qz-dot.is-blank.is-cur{box-shadow:0 0 0 2px #fff inset,0 0 0 3px #e0a23a}
