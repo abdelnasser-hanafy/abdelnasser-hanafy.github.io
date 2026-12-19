@@ -1181,6 +1181,7 @@
         '<div class="qz-dots" id="qz-dots">' + questions.map(function (q, i) {
           return '<button type="button" class="qz-dot" data-jump="' + i + '" aria-label="سؤال ' + (i + 1) + '"><span>' + (i + 1) + "</span></button>";
         }).join("") + "</div>" +
+        '<div class="qz-blank" id="qz-blank" hidden></div>' +
         '<div class="qz-actions">' +
           '<button class="btn btn-line qz-prev" type="button" id="qz-prev">' + ICON.back + " السابق</button>" +
           '<button class="btn btn-primary qz-next" type="button" id="qz-next">التالي ' + ICON.next + "</button>" +
@@ -1531,24 +1532,73 @@
         hint.textContent = "السؤال ده من غير إجابة — هيتحسب غلط لو سلّمت كده. تقدر ترجع له في أي وقت.";
         hint.classList.add("show");
       }
-      if (cur === questions.length - 1) { submit(false); return; }
+      if (cur === questions.length - 1) { requestSubmit(); return; }
       cur++; paint();
     }
     next.addEventListener("click", goNext);
-    var fin = document.getElementById("qz-finish");
-    if (fin) fin.addEventListener("click", function () {
-      var left = 0;
+
+    /* ---------- تحذير الأسئلة الفاضية (مرة واحدة وبعدها التسليم بيمشي) ---------- */
+    var warnedBlanks = false;
+    function blankList() {
+      var out = [];
       questions.forEach(function (q, i) {
         var isE = (q.type || "mcq") === "essay";
         var empty = isE ? !(essays[i] || "").trim() : answers[i] === null;
-        if (empty) left++;
+        if (empty) out.push(i);
       });
-      var msg = left
-        ? "فاضل " + left + " سؤال من غير إجابة. لو سلّمت دلوقتي هيتحسبوا غلط. تسلّم؟"
-        : "كل الأسئلة متجاوبة. تسلّم الامتحان؟";
-      if (!window.confirm(msg)) return;
+      return out;
+    }
+    function paintBlankDots(list) {
+      if (!dots) return;
+      Array.prototype.forEach.call(dots.children, function (d, i) {
+        if (!d || !d.classList) return;
+        d.classList.toggle("is-blank", list.indexOf(i) >= 0);
+      });
+    }
+    function showBlankBox(list) {
+      var box = document.getElementById("qz-blank");
+      if (!box) return;
+      box.innerHTML = '<div class="qb-head">' +
+          "<b>" + (list.length === 1 ? "فاضل سؤال واحد من غير إجابة" : "فاضل " + list.length + " أسئلة من غير إجابة") + "</b>" +
+          "<span>لو سلّمت كده، الأسئلة دي بتتحسب غلط (صفر).</span></div>" +
+        '<div class="qb-chips">' + list.map(function (i) {
+          return '<button type="button" class="qb-chip" data-blank="' + i + '">سؤال ' + (i + 1) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="qb-acts">' +
+          '<button type="button" class="btn btn-line btn-sm" id="qb-back">رجوع للأسئلة</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="qb-send">سلّم برضه</button>' +
+        "</div>";
+      box.hidden = false;
+      paintBlankDots(list);
+      box.onclick = function (e) {
+        var chip = e.target.closest("[data-blank]");
+        if (chip) {
+          cur = Number(chip.getAttribute("data-blank"));
+          box.hidden = true;
+          paint();
+          return;
+        }
+        if (e.target.closest("#qb-send")) { box.hidden = true; submit(false); return; }
+        if (e.target.closest("#qb-back")) {
+          box.hidden = true;
+          var first = list[0];
+          if (first != null) { cur = first; paint(); }
+          return;
+        }
+      };
+      if (box.scrollIntoView) box.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function requestSubmit() {
+      var blanks = blankList();
+      if (blanks.length && !warnedBlanks) {
+        warnedBlanks = true;
+        showBlankBox(blanks);
+        return;
+      }
       submit(false);
-    });
+    }
+    var fin = document.getElementById("qz-finish");
+    if (fin) fin.addEventListener("click", requestSubmit);
     prev.addEventListener("click", function () { if (cur > 0) { cur--; paint(); } });
     dots.addEventListener("click", function (e) {
       var b = e.target.closest("[data-jump]");
