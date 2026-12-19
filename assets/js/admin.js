@@ -487,12 +487,12 @@
   /* ---------- أنواع الأسئلة ---------- */
   var QTYPES = { mcq: "اختيار من متعدد", tf: "صح أو خطأ", essay: "مقالي" };
   function qType(q) { return (q && q.type) || "mcq"; }
-  function blankQ() { return { q: "", image: "", media: {}, why_media: {}, options: ["", "", "", ""], correct: 0, why: "", type: "mcq", points: 1 }; }
+  function blankQ() { return { q: "", image: "", media: {}, why_media: {}, options: ["", "", "", ""], correct: 0, why: "", essay_key: [], type: "mcq", points: 1 }; }
   function setQType(q, t) {
     q.type = t;
     q.points = Math.max(1, q.points || 1);
     if (t === "tf") { q.options = ["صح", "خطأ"]; q.correct = (q.correct === 1 ? 1 : 0); }
-    else if (t === "essay") { q.options = []; q.correct = -1; }
+    else if (t === "essay") { q.options = []; q.correct = -1; if (!Array.isArray(q.essay_key)) q.essay_key = []; }
     else { q.options = ["", "", "", ""]; q.correct = 0; }
   }
   var MEDIA_KINDS = [["", "بدون"], ["image", "صورة"]];
@@ -542,9 +542,15 @@
       }).join("") + "</div>" +
       '<input class="in-why" data-f="why" value="' + esc(q.why || "") + '" placeholder="سبب الإجابة (اختياري · بيظهر للطالب في المراجعة)">';
     } else if (t === "essay") {
+      var kpts = Array.isArray(q.essay_key) ? q.essay_key : [];
       body = '<label class="q-model"><span>الإجابة النموذجية · بتظهر لك وقت التصحيح (اختياري)</span>' +
         '<textarea class="in-why" data-f="why" rows="3" placeholder="النقاط اللي لازم تكون في إجابة الطالب">' + esc(q.why || "") + "</textarea></label>" +
-        '<p class="q-essay-note">الطالب بيكتب إجابته، وبتوصلك في تاب «التصحيح» تديها درجة.</p>';
+        '<label class="q-model q-key"><span>نقاط التصحيح التلقائي · سطر لكل نقطة</span>' +
+          '<textarea class="in-key" data-f="essay_key" rows="3" placeholder="مثال:\n٢٠٠٠٠\n٤٠٠٠٠">' + esc(kpts.join("\n")) + "</textarea></label>" +
+        '<div class="q-key-acts">' +
+          '<button type="button" class="btn btn-line btn-sm" data-f="key-from-why">استخرج النقاط من الإجابة النموذجية</button>' +
+          '<span class="q-key-hint">' + (kpts.length ? "التصحيح التلقائي شغال · " + kpts.length + " نقطة" : "من غير نقاط: السؤال بيتصحح يدوي زي الأول") + "</span></div>" +
+        '<p class="q-essay-note">الطالب بياخد جزء من الدرجة على كل نقطة يجيبها بمعناها، ودرجته بتظهر له فورًا بعد التسليم. تقدر تعدّل أي درجة من تاب «التصحيح».</p>';
     } else {
       body = '<p class="q-ans-hint">اضغط على الدايرة جنب الإجابة الصح — السؤال اللي من غير إجابة هيفضل في عدّاد فوق</p>' +
         (q.options || []).map(function (o, oi) {
@@ -591,6 +597,10 @@
         if (tag) tag.textContent = i === q.correct ? "✓ الصح" : "";
       });
       return "correct";
+    }
+    if (f === "essay_key") {
+      q.essay_key = String(target.value || "").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      return "essay_key";
     }
     if (f === "q") q.q = target.value;
     else if (f === "why") q.why = target.value;
@@ -1253,6 +1263,21 @@
       paintMissing();
     };
     box.onclick = function (e) {
+      var kf = e.target.closest("[data-f='key-from-why']");
+      if (kf) {
+        var cardK = kf.closest(".q-edit");
+        var qK = cardK ? EM.data.questions[Number(cardK.getAttribute("data-q"))] : null;
+        if (!qK) return;
+        var whyEl = cardK.querySelector("[data-f='why']");
+        var src = ((whyEl && whyEl.value) || qK.why || "").trim();
+        var parts = src.split(/[\n.،؛]+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+        if (!parts.length) { toast("اكتب الإجابة النموذجية الأول أو اكتب النقاط بإيدك"); return; }
+        qK.why = src;
+        qK.essay_key = parts;
+        renderExamQuestions();
+        toast("استخرجنا " + parts.length + " نقطة — شيل اللي مش لازم");
+        return;
+      }
       var zm = e.target.closest("[data-f='img-zoom']");
       if (zm) {
         var cardZ = e.target.closest(".q-edit");
@@ -1345,6 +1370,7 @@
         options: t === "essay" ? [] : (t === "tf" ? ["صح", "خطأ"] : q.options),
         correct: t === "essay" ? -1 : (t === "tf" ? (q.correct === 1 ? 1 : 0) : Number(q.correct) || 0),
         why: q.why || "",
+        essay_key: t === "essay" ? (q.essay_key || []).map(function (x) { return String(x || "").trim(); }).filter(Boolean) : [],
         media: q.media || {}, why_media: q.why_media || {}
       };
     });
@@ -3628,6 +3654,7 @@
     b.hidden = !n;
   }
   function loadGrading() {
+    try { loadAutoGrading(); } catch (e) {}
     var box = $("#grade-list");
     if (!box) return;
     if (!dbOn()) { box.innerHTML = '<div class="panel"><p>التصحيح محتاج اتصال بالسيرفر.</p></div>'; return; }
@@ -3677,6 +3704,71 @@
         });
       };
     }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الإجابات.</p>'; });
+  }
+
+  /* ---------- مراجعة التصحيح التلقائي ---------- */
+  function loadAutoGrading() {
+    var box = $("#grade-auto-list");
+    if (!box) return;
+    if (!dbOn()) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="muted">بنجيب الدرجات اللي اتحسبت لوحدها…</p>';
+    window.REMOTE.adminEssayAutoList(DB.pw, null, false).then(function (rows) {
+      rows = rows || [];
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-grade"><div class="eg-ic">✓</div>' +
+          "<h3>مفيش درجات تلقائية لسه</h3>" +
+          "<p>أول ما طالب يسلّم سؤال مقالي معمول له نقاط تصحيح، درجته بتتحسب لوحدها وتظهر هنا للمراجعة.</p></div>";
+        return;
+      }
+      box.innerHTML = rows.map(function (r, i) {
+        var low = r.points ? (r.score / r.points) < 0.5 : false;
+        return '<article class="grade-card auto' + (low ? " low" : "") + '" data-i="' + i + '">' +
+          '<div class="gc-top"><div class="gc-who"><b>' + esc(r.who) + "</b>" +
+            (r.group_name ? ' <span class="gc-code">' + esc(r.group_name) + "</span>" : "") +
+            '<p class="gc-meta">' + esc(r.title) + " · سؤال " + (r.index + 1) + " · " + esc(fmtWhen(r.at)) + "</p></div>" +
+            '<span class="gc-max" dir="ltr">' + r.score + " / " + r.points + "</span></div>" +
+          '<p class="gc-q">' + esc(r.question) + "</p>" +
+          '<div class="gc-answer">' + esc(r.text || "") + "</div>" +
+          '<p class="gc-auto-note">' + (r.auto ? "تصحيح تلقائي" : "تصحيح يدوي") +
+            (r.points_total ? " · " + (r.matched || 0) + " من " + r.points_total + " نقطة" : "") + "</p>" +
+          '<div class="gc-form">' +
+            '<label class="gc-score"><span>عدّل الدرجة من ' + r.points + "</span>" +
+              '<input type="number" min="0" max="' + r.points + '" value="' + r.score + '" dir="ltr"></label>' +
+            '<input type="text" class="gc-note" placeholder="ملاحظة للطالب (اختياري)" value="' + esc(r.note || "") + '">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-grade="save">حفظ الدرجة</button>' +
+          "</div></article>";
+      }).join("");
+      box.onclick = function (e) {
+        var b = e.target.closest("[data-grade='save']");
+        if (!b) return;
+        var card = b.closest(".grade-card");
+        var r = rows[Number(card.getAttribute("data-i"))];
+        var sc = Number(card.querySelector(".gc-score input").value) || 0;
+        var note = (card.querySelector(".gc-note").value || "").trim();
+        b.disabled = true; b.textContent = "بنحفظ…";
+        window.REMOTE.adminGradeEssay(DB.pw, r.kind, r.row, r.index, sc, note).then(function (res) {
+          if (!res || !res.ok) { b.disabled = false; b.textContent = "حفظ الدرجة"; toast("مقدرناش نحفظ"); return; }
+          card.querySelector(".gc-max").textContent = sc + " / " + r.points;
+          card.classList.remove("low");
+          if (r.points && (sc / r.points) < 0.5) card.classList.add("low");
+          b.disabled = false; b.textContent = "حفظ الدرجة";
+          toast("اتحفظت الدرجة");
+        }).catch(function () { b.disabled = false; b.textContent = "حفظ الدرجة"; toast("مقدرناش نحفظ"); });
+      };
+    }).catch(function () { box.innerHTML = '<p class="muted">مقدرناش نجيب الدرجات.</p>'; });
+    var run = $("#grade-auto-run");
+    if (run && !run.onclick) {
+      run.onclick = function () {
+        if (!dbOn()) { toast("محتاج اتصال بالسيرفر"); return; }
+        run.disabled = true;
+        window.REMOTE.adminEssayAutograde(DB.pw, null).then(function (res) {
+          run.disabled = false;
+          toast(res && res.graded ? "اتصحح " + res.graded + " إجابة تلقائيًا" : "مفيش حاجة مستنية التصحيح");
+          loadGrading();
+          try { refreshGradeBadge(); } catch (e) {}
+        }).catch(function () { run.disabled = false; toast("مقدرناش نصحح"); });
+      };
+    }
   }
 
   function renderSchema() {
