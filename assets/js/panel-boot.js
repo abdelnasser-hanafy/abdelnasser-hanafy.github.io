@@ -387,6 +387,11 @@
       + '<button class="lk-alt" id="lk-pw" type="button">الدخول بكلمة السر</button>'
       + '<p class="lk-msg" id="lk-msg"></p></div>';
     document.body.appendChild(d);
+    /* نخبّي اللوحة واللوجين اللي ورا القفل */
+    var pnl = document.getElementById("panel");
+    if (pnl) pnl.hidden = true;
+    var lgn = document.getElementById("login");
+    if (lgn) lgn.hidden = true;
     var go = d.querySelector("#lk-go");
     var alt = d.querySelector("#lk-pw");
     var msg = d.querySelector("#lk-msg");
@@ -406,6 +411,8 @@
     });
     alt.addEventListener("click", function () {
       d.remove();
+      var pp = document.getElementById("panel");
+      if (pp) pp.hidden = true;
       var l = document.getElementById("login");
       if (l) l.hidden = false;
     });
