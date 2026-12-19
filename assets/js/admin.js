@@ -154,6 +154,7 @@
     try { loadAlerts(); } catch (e) {}
     try { loadStudents(true); } catch (e) {}
     try { loadGrading(); } catch (e) {}
+    try { initPushCard(); } catch (e) {}
     try { mnRefreshIfOpen(); } catch (e) {}
     try { nwRefreshIfOpen(); } catch (e) {}
     try { loadGroups(); } catch (e) {}
@@ -3767,6 +3768,56 @@
           loadGrading();
           try { refreshGradeBadge(); } catch (e) {}
         }).catch(function () { run.disabled = false; toast("مقدرناش نصحح"); });
+      };
+    }
+  }
+
+  /* ---------- إشعارات الموبايل ---------- */
+  function initPushCard() {
+    var box = $("#push-card");
+    if (!box) return;
+    var st = $("#push-state"), on = $("#push-on"), test = $("#push-test");
+    function paint(ok, text) {
+      if (st) { st.textContent = text; st.className = "pb-state" + (ok ? " ok" : ""); }
+      if (on) on.hidden = !!ok;
+      if (test) test.hidden = !ok;
+    }
+    if (!window.PUSH || !window.PUSH.supported()) {
+      paint(false, "المتصفح ده مش بيدعم الإشعارات — افتح اللوحة من كروم على الموبايل.");
+      if (on) on.hidden = true;
+      return;
+    }
+    var perm = window.PUSH.permission();
+    if (perm === "granted") paint(true, "الإشعارات مفعّلة على الجهاز ده.");
+    else if (perm === "denied") {
+      paint(false, "الإشعارات مرفوضة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها.");
+      if (on) on.hidden = true;
+    } else paint(false, "لسه مشغّلتهاش على الجهاز ده.");
+    if (window.REMOTE && window.REMOTE.adminPushStatus && dbOn()) {
+      window.REMOTE.adminPushStatus(DB.pw).then(function (r) {
+        if (!r || !r.ok) return;
+        if (r.teacher_subs > 0) paint(true, "الإشعارات مفعّلة على " + r.teacher_subs + " جهاز.");
+      }).catch(function () {});
+    }
+    if (on) {
+      on.onclick = function () {
+        on.disabled = true;
+        on.textContent = "بنشغّل…";
+        window.PUSH.enable({ role: "teacher", password: DB.pw }).then(function (r) {
+          on.disabled = false;
+          on.textContent = "شغّل الإشعارات";
+          if (r && r.ok) { paint(true, "الإشعارات مفعّلة على الجهاز ده."); toast("تمام، الإشعارات شغالة"); return; }
+          if (r && r.reason === "denied") { paint(false, "لازم تسمح بالإشعارات من نافذة المتصفح."); toast("لازم تسمح بالإشعارات"); return; }
+          toast("مقدرناش نشغّل الإشعارات على المتصفح ده");
+        });
+      };
+    }
+    if (test) {
+      test.onclick = function () {
+        test.disabled = true;
+        window.REMOTE.adminPushTest(DB.pw).then(function () {
+          toast("بعتناه — استنى الإشعار على الموبايل");
+        }).catch(function () { toast("مقدرناش نبعت"); }).then(function () { test.disabled = false; });
       };
     }
   }
