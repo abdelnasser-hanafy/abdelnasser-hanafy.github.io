@@ -233,10 +233,10 @@
     </section>
 
     <section class="tab" id="tab-students" hidden>
-      <div class="tab-head"><div><h2>الطلاب والأكواد</h2>
-        <p class="tab-sub">الكود بيشتغل أول دخول بس، وبعد كده الطالب بيدخل بالكود وكلمة السر بتاعته. تقدر تجدد أي كود وقت ما تحب، والقديم بيموت.</p></div></div>
+      <div class="tab-head"><div><h2>الطلاب</h2>
+        <p class="tab-sub">بحث وتجديد أكواد الطلاب. قسم توليد الأكواد القديم مخفي (البيانات زي ما هي).</p></div></div>
       <div class="data-grid">
-        <div class="panel">
+        <div class="panel" hidden>
           <h3>صلاحية الأكواد</h3>
           <p>الكود اللي لسه متستخدمش بيقف عن الشغل بعد المدة دي. صفر يعني من غير تاريخ.</p>
           <label class="field"><span>المدة بالأيام</span><input type="number" id="expiry-days" min="0" step="1" value="30"></label>
@@ -317,7 +317,7 @@
           <p>يمسح كل التعديلات ويرجّع المحتوى الافتراضي (3 أبواب و9 دروس).</p>
           <button class="btn btn-line btn-block" type="button" id="reset-json">إرجاع الافتراضي</button>
         </div>
-        <div class="panel">
+        <div class="panel" hidden>
           <h3>أكواد الطلاب</h3>
           <p>ملف الأكواد اللي بيتوزّع على الطلاب (CSV فيه عمود الكود code). الطالب بيدخل بكوده أول مرة ويختار كلمة سر، وبعد كده بيدخل بالكود وكلمة السر.</p>
           <p class="codes-count" id="codes-count">لسه مفيش أكواد مستوردة</p>
@@ -421,8 +421,8 @@
 <script src="assets/js/poster.js?v=20261212e"></script>
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
-<script src="assets/js/panel-boot.js?v=20261219e"></script>
-<script src="assets/js/admin.js?v=20261220d"></script>
+<script src="assets/js/panel-boot.js?v=20261220a"></script>
+<script src="assets/js/admin.js?v=20261220e"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
