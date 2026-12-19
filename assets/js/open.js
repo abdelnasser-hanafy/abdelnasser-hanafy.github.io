@@ -598,6 +598,7 @@
   function renderNoExam() {
     var C = window.CHEERS || {};
     function pushCardHTML() {
+      if (PREVIEW) return "";
       if (!window.PUSH || !window.PUSH.supported()) return "";
       if (window.PUSH.permission() === "granted") return "";
       return '<div class="push-card" id="push-card">' +
