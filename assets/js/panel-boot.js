@@ -418,11 +418,20 @@
     box.className = "panel";
     box.id = "lock-panel";
     var on = lockEnabled();
+    if (!document.getElementById("abnh-lockstyle")) {
+      var st2 = document.createElement("style");
+      st2.id = "abnh-lockstyle";
+      st2.textContent = ""
+        + "#lock-panel .lk-hint{margin:0 0 10px;font-size:12.5px;line-height:1.8;color:#5b6b7f}"
+        + "#lock-panel .lk-state{margin:0 0 12px;font-size:13px;font-weight:800;color:#0f2b4c}"
+        + "#lock-panel .lk-msg{margin:10px 0 0;font-size:12.5px;line-height:1.7;color:#b4453a}";
+      document.head.appendChild(st2);
+    }
     box.innerHTML = '<h3>الدخول بالبصمة</h3>'
-      + '<p class="em-hint">اللوحة بتفضل مفتوحة على الجهاز ده، وبصمة الإصبع بتحميها. لو حد فتح الموبايل مش هيقدر يدخل من غير بصمتك.</p>'
-      + '<p class="em-hint" id="lock-state"></p>'
+      + '<p class="lk-hint">اللوحة بتفضل مفتوحة على الجهاز ده، وبصمة الإصبع بتحميها. لو حد فتح الموبايل مش هيقدر يدخل من غير بصمتك.</p>'
+      + '<p class="lk-state" id="lock-state"></p>'
       + '<button class="btn btn-primary btn-block" type="button" id="lock-toggle"></button>'
-      + '<p class="em-hint" id="lock-msg"></p>';
+      + '<p class="lk-msg" id="lock-msg"></p>';
     tab.insertBefore(box, tab.firstChild);
     var btn = box.querySelector("#lock-toggle");
     var stt = box.querySelector("#lock-state");
