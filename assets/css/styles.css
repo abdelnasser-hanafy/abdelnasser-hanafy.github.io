@@ -1241,3 +1241,10 @@ body[data-page="home"] .rf-btn, body[data-page="login"] .rf-btn { bottom: 12px; 
 .pc-acts .btn{background:#e8a33d;color:#20160a;font-weight:700;border:0}
 .pc-acts .btn:disabled{opacity:.7}
 .pc-note{font-size:12px;color:#c2d3e6}
+
+/* ---------- زرار إشعارات المنصة (الصفحة الرئيسية) ---------- */
+.push-pill{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:9px 16px;border-radius:999px;border:1px solid #d7e1ec;background:#fff;color:#20405f;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(13,35,64,.06)}
+.push-pill:hover{background:#f6f9fc}
+.push-pill:disabled{opacity:.65;cursor:default}
+.push-pill .pp-ic{font-size:15px;line-height:1}
+.push-pill[hidden]{display:none}
