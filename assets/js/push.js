@@ -67,7 +67,8 @@ window.PUSH = (function () {
         .then(function (sub) {
           var body = subJSON(sub);
           if (opts.role === "teacher") return window.REMOTE.pushSubTeacher(opts.password, body);
-          return window.REMOTE.pushSubStudent(opts.attempt, body);
+          if (opts.attempt) return window.REMOTE.pushSubStudent(opts.attempt, body);
+          return window.REMOTE.pushSubStudentWeb(body);
         })
         .then(function (res) {
           return res && res.ok ? { ok: true } : { ok: false, reason: "server", res: res };
