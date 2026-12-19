@@ -42,11 +42,6 @@
         <span class="entry-cta-ic" aria-hidden="true">‹</span>
       </button>
 
-      <button type="button" class="push-pill entry-push" id="push-pill" hidden>
-        <span class="pp-ic" aria-hidden="true">🔔</span>
-        <span class="pp-txt">شغّل إشعارات المنصة</span>
-      </button>
-
       <button type="button" class="entry-btn student is-soon" id="entry-student" disabled aria-disabled="true">
         <span class="entry-ic" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
@@ -367,18 +362,29 @@
 <script src="assets/js/support.js?v=20261216a"></script>
 <script src="assets/js/push.js?v=20261220b"></script>
 <style>
-  .entry-push{display:flex;width:100%;justify-content:center;gap:8px;margin:12px 0 4px}
-  .entry-push[hidden]{display:none}
+  .push-fab{position:fixed;left:10px;bottom:138px;z-index:60;display:flex;flex-direction:column;align-items:center;gap:5px;background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit}
+  .push-fab[hidden]{display:none}
+  .pf-ic{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:#0f2b4c;color:#f2b75c;border:1.5px solid rgba(232,163,61,.75);box-shadow:0 8px 20px rgba(13,35,64,.28)}
+  .pf-lbl{font-size:11px;font-weight:700;color:#0f2b4c;background:#fff;border-radius:999px;padding:3px 9px;box-shadow:0 3px 10px rgba(13,35,64,.14);white-space:nowrap}
+  .push-fab:active .pf-ic{transform:scale(.95)}
+  @keyframes pfPulse{0%{box-shadow:0 8px 20px rgba(13,35,64,.28),0 0 0 0 rgba(232,163,61,.5)}70%{box-shadow:0 8px 20px rgba(13,35,64,.28),0 0 0 14px rgba(232,163,61,0)}100%{box-shadow:0 8px 20px rgba(13,35,64,.28),0 0 0 0 rgba(232,163,61,0)}}
+  .pf-ic{animation:pfPulse 2.6s ease-out 3}
+  @media (prefers-reduced-motion: reduce){.pf-ic{animation:none}}
+  @media (max-height:560px){.push-fab{bottom:110px}}
 </style>
+<button type="button" class="push-fab" id="push-pill" hidden aria-label="شغّل إشعارات المنصة">
+  <span class="pf-ic" aria-hidden="true">🔔</span>
+  <span class="pf-lbl">شغّل الإشعارات</span>
+</button>
 <script>
-  /* إشعارات المنصة من أول شاشة */
+  /* إشعارات المنصة — زرار عائم على جنب الشاشة */
   (function () {
     var b = document.getElementById("push-pill");
     if (!b || !window.PUSH || !window.PUSH.supported()) return;
     if (window.PUSH.permission() === "granted") return;
     b.hidden = false;
     b.addEventListener("click", function () {
-      var t = b.querySelector(".pp-txt");
+      var t = b.querySelector(".pf-lbl");
       b.disabled = true;
       if (t) t.textContent = "بنجهّز…";
       window.PUSH.enable({ role: "student" }).then(function (r) {
@@ -386,8 +392,8 @@
         b.disabled = false;
         if (t) {
           t.textContent = (r && r.reason === "denied")
-            ? "الإشعارات مرفوضة — اسمح بيها من إعدادات الموقع"
-            : "شغّل إشعارات المنصة";
+            ? "اسمح بالإشعارات من إعدادات الموقع"
+            : "شغّل الإشعارات";
         }
       });
     });
