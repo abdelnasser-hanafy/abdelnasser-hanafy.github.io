@@ -793,6 +793,7 @@
         '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>');
       return;
     }
+    if (r && r.reason === "other_device") { deviceBlocked(name, group, r && r.ident); return; }
     var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
       r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
       r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
@@ -801,6 +802,88 @@
       r && r.reason === "locked" ? "الامتحان اتقفل لأنك خرجت من الصفحة أكتر من المسموح. كلّم م. عبدالناصر حنفي عشان يفتحه لك تاني." :
       r && r.reason === "closed" ? "الامتحان اتقفل." : "جرّب تحدّث الصفحة.";
     msgBox(r && r.reason === "locked" ? "الامتحان مقفول" : "مش عارفين نبدأ", txt);
+  }
+
+  /* ---------- الجهاز مربوط بجهاز تاني: طلب تغيير الجهاز ---------- */
+  var DEVPOLL = { timer: null, tries: 0, done: false, blocked: false };
+  var DEVTRY = 0;
+  function devClient() {
+    var c = "";
+    try { c = (window.REMOTE && window.REMOTE.device) ? window.REMOTE.device() : ""; } catch (e) { c = ""; }
+    if (!c) { try { c = localStorage.getItem("abnh.device") || ""; } catch (e2) { c = ""; } }
+    return c || "";
+  }
+  function devKey(ident) {
+    var c = devClient();
+    return (c && ident) ? ("dev:" + c + "|" + ident) : "";
+  }
+  function devState(txt) {
+    var el = document.getElementById("dev-state");
+    if (el) { el.textContent = txt; el.classList.add("show"); }
+  }
+  function stopDevPoll() { if (DEVPOLL.timer) { clearInterval(DEVPOLL.timer); DEVPOLL.timer = null; } }
+  function deviceBlocked(name, group, ident) {
+    stopDevPoll();
+    DEVPOLL.tries = 0;
+    DEVPOLL.done = false;
+    DEVPOLL.blocked = false;
+    mount.innerHTML = '<div class="panel open-msg">' +
+      '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+      "<h2>الامتحان مفتوح على جهاز تاني</h2>" +
+      "<p>الامتحان ده بيتفتح من أول جهاز بدأت منه بس، وإنت دلوقتي على جهاز أو متصفح مختلف.</p>" +
+      '<ul class="ready-rules" style="text-align:start;margin:10px 0 0">' +
+        "<li>لو معاك الجهاز اللي بدأت منه، افتح الامتحان منه وكمّل عادي.</li>" +
+        "<li>لو الجهاز باظ أو بيانات المتصفح اتمسحت، بنبعت طلب للمستر يسمح بالجهاز ده.</li>" +
+      "</ul>" +
+      '<p class="open-hint show" id="dev-state">بنسجّل طلبك…</p>' +
+      '<div class="open-msg-actions">' +
+        '<button type="button" class="btn btn-primary" id="dev-retry">جرّب تفتح تاني</button>' +
+        '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
+      "</div>" +
+      supportRow() +
+      "</div>";
+    var btn = document.getElementById("dev-retry");
+    if (btn) btn.addEventListener("click", function () {
+      if (DEVPOLL.blocked) { devState("طلبك اترفض — كلّم الدعم عشان يتصرف."); return; }
+      start(name, group);
+    });
+    pollDev(name, group, ident);
+  }
+  function pollDev(name, group, ident) {
+    var key = devKey(ident);
+    if (!key) { devState("مقدرناش نتابع الطلب — كلّم الدعم."); return; }
+    var tick = function () {
+      if (DEVPOLL.done) return;
+      if (navigator.onLine === false) return;
+      DEVPOLL.tries++;
+      if (DEVPOLL.tries === 40 && DEVPOLL.timer) {
+        clearInterval(DEVPOLL.timer);
+        DEVPOLL.timer = setInterval(tick, 60000);
+      }
+      sbRpc("exam_request_status", { p_attempt: key }).then(function (r) {
+        var st = r && r.status;
+        if (st === "pending") { devState("طلبك وصل، مستني موافقة المستر. الصفحة هتفتح لوحدها أول ما يوافق."); return; }
+        if (st === "approved") {
+          DEVPOLL.done = true;
+          stopDevPoll();
+          if (DEVTRY < 1) { DEVTRY++; devState("اتوافق على الجهاز ده — بنفتح الامتحان…"); start(name, group); return; }
+          devState("اتوافق على الطلب، بس الصفحة لسه مش عارفة تفتح. حدّث الصفحة، ولو لسه، كلّم الدعم.");
+          return;
+        }
+        if (st === "rejected") {
+          DEVPOLL.done = true;
+          DEVPOLL.blocked = true;
+          stopDevPoll();
+          var b = document.getElementById("dev-retry");
+          if (b) b.disabled = true;
+          devState("طلبك اترفض — كلّم الدعم عشان يتصرف.");
+          return;
+        }
+        devState("لسه مفيش طلب مسجّل. دوس «جرّب تفتح تاني»، أو كلّم الدعم.");
+      }).catch(function () { devState("مشكلة في الاتصال — بنحاول تاني لوحدنا."); });
+    };
+    tick();
+    if (!DEVPOLL.timer) DEVPOLL.timer = setInterval(tick, 20000);
   }
 
   /* مراجعة الغلطات بعد ما الامتحان يقفل (من غير أي تغيير في الدرجة) */

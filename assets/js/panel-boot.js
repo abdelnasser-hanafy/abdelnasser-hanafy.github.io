@@ -178,10 +178,16 @@
     return box;
   }
 
+  function isDevReq(x) { return String((x && x.attempt_id) || "").indexOf("dev:") === 0; }
   function reqRow(x) {
+    var dev = isDevReq(x);
     return '<div class="rp-open-row" data-req="' + esc2(x.id) + '">' +
-      '<div class="rp-open-main"><b>' + esc2(x.name || "طالب") + '</b><span>' + esc2(x.group || "من غير مجموعة") + '</span></div>' +
-      '<div class="rp-open-meta"><span>' + esc2(whenTxt(x.at)) + '</span></div>' +
+      '<div class="rp-open-main"><b>' + esc2(x.name || "طالب") + '</b><span>' + esc2(x.group || "من غير مجموعة") + '</span>' +
+        (dev ? '<span style="display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#FFF4E5;border:1px solid #F3C98B;color:#8A5A00;font-size:11.5px;font-weight:800">جهاز جديد — مش جهازه الأول</span>' : "") +
+      '</div>' +
+      '<div class="rp-open-meta"><span>' + esc2(whenTxt(x.at)) + '</span>' +
+        (dev ? '<span style="display:block;color:#8A5A00">دوس «قبول» ينقل الامتحان للجهاز ده بنفس المحاولة والوقت الفاضل.</span>' : "") +
+      '</div>' +
       '<button type="button" class="btn btn-blue btn-sm" data-req-ok="' + esc2(x.id) + '">قبول</button>' +
       '<button type="button" class="btn btn-line btn-sm" data-req-no="' + esc2(x.id) + '">رفض</button>' +
       '</div>';
@@ -203,8 +209,10 @@
       var list = (r.requests || []);
       if (REQ.count) REQ.count.textContent = list.length ? "(" + list.length + ")" : "";
       var noteFresh = REQ.note && (Date.now() - (REQ.noteAt || 0) < 15000);
+      REQ.dev = {};
+      list.forEach(function (x) { if (isDevReq(x)) REQ.dev[String(x.id)] = true; });
       if (REQ.msg) REQ.msg.textContent = (noteFresh ? REQ.note : "") || (list.length
-        ? "دوس «قبول» يفتح للطالب محاولته بنفس الوقت الفاضل، أو «رفض» يقولّه يكلّم الدعم."
+        ? "دوس «قبول» يفتح للطالب محاولته بنفس الوقت الفاضل أو ينقل الامتحان لجهازه الجديد، أو «رفض» يقولّه يكلّم الدعم."
         : "مفيش طلبات معلقة دلوقتي.");
       if (REQ.list) REQ.list.innerHTML = list.map(reqRow).join("");
     }).catch(function (e) {
@@ -224,13 +232,18 @@
     var btns = box ? box.querySelectorAll('[data-req-ok="' + id + '"], [data-req-no="' + id + '"]') : [];
     Array.prototype.forEach.call(btns, function (b) { b.disabled = true; });
     var fn = kind === "ok" ? "admin_request_approve" : "admin_request_reject";
+    var wasDev = !!(REQ.dev && REQ.dev[String(id)]);
     sbRpc(fn, { p_password: pw, p_id: Number(id) }).then(function (r) {
       if (r && r.ok) {
-        REQ.note = kind === "ok" ? "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو."
+        REQ.note = kind === "ok" ? (wasDev
+            ? "اتنقل الامتحان للجهاز الجديد ✔ قول للطالب يدوس «جرّب تفتح تاني» — نفس المحاولة والوقت الفاضل زي ما هما."
+            : "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو.")
           : "الطلب اترفض، والطالب هيشوف رسالة يكلّم الدعم.";
         REQ.noteAt = Date.now();
         if (REQ.msg) REQ.msg.textContent = kind === "ok"
-          ? "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو."
+          ? (wasDev
+            ? "اتنقل الامتحان للجهاز الجديد ✔ قول للطالب يدوس «جرّب تفتح تاني» — نفس المحاولة والوقت الفاضل زي ما هما."
+            : "اتفتحت المحاولة ✔ قول للطالب يدوس «جرّب تفتح تاني» — الوقت الفاضل زي ما هو.")
           : "الطلب اترفض، والطالب هيشوف رسالة يكلّم الدعم.";
       } else {
         var why = r && r.reason;
