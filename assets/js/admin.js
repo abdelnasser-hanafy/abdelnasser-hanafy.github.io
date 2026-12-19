@@ -905,6 +905,7 @@
   }
 
   function loadAlerts() {
+    try { initPushCard(); } catch (e) {}
     var box = $("#alerts-list");
     if (!box) return;
     if (!dbOn()) { box.innerHTML = '<p class="muted">الإشعارات بتشتغل بعد ما اللوحة تتصل بالسيرفر.</p>'; return; }
