@@ -1229,3 +1229,15 @@ body[data-page="home"] .rf-btn, body[data-page="login"] .rf-btn { bottom: 12px; 
 .qb-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
 .qz-dots .qz-dot.is-blank{box-shadow:0 0 0 2px #e0a23a inset;color:#a9701a;border-color:#e0a23a}
 .qz-dots .qz-dot.is-blank.is-cur{box-shadow:0 0 0 2px #fff inset,0 0 0 3px #e0a23a}
+
+/* ---------- كارت إشعارات الموبايل (للطالب) ---------- */
+.push-card{margin:16px 0;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#0f2b4c,#1a3f6b);color:#fff;box-shadow:0 12px 26px rgba(13,35,64,.22)}
+.push-card.done{background:linear-gradient(135deg,#0f3b2e,#17553f)}
+.pc-top{display:flex;gap:12px;align-items:flex-start}
+.pc-bell{font-size:26px;line-height:1.1}
+.pc-txt b{display:block;font-size:17px;margin-bottom:6px;color:#fff}
+.pc-txt p{margin:0;font-size:13.5px;line-height:1.75;color:#dbe6f2}
+.pc-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.pc-acts .btn{background:#e8a33d;color:#20160a;font-weight:700;border:0}
+.pc-acts .btn:disabled{opacity:.7}
+.pc-note{font-size:12px;color:#c2d3e6}
