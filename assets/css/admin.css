@@ -1111,3 +1111,15 @@ body.em-editing .rf-btn{display:none}
 .grade-card.auto{border-right:3px solid #2f7d5b}
 .grade-card.auto.low{border-right-color:#c9821f;background:#fffdf7}
 .gc-auto-note{font-size:12px;color:#5b6b7f;margin:2px 0 8px}
+
+/* ---------- كارت إشعارات الموبايل (للمعلّم) ---------- */
+.push-box{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between;margin:0 0 16px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#0f2b4c,#1a3f6b);color:#fff;box-shadow:0 10px 22px rgba(13,35,64,.18)}
+.pb-ic{font-size:26px;line-height:1.1}
+.pb-txt{flex:1 1 260px;min-width:220px}
+.pb-txt b{display:block;font-size:16px;margin-bottom:5px;color:#fff}
+.pb-txt p{margin:0;font-size:13px;line-height:1.7;color:#dbe6f2}
+.pb-state{color:#ffd79a;font-weight:600;margin-top:6px !important}
+.pb-state.ok{color:#9ff0c4}
+.pb-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pb-acts .btn-primary{background:#e8a33d;color:#20160a;font-weight:700;border:0}
+.pb-acts .btn-line{background:transparent;color:#e8f1fb;border:1px solid rgba(255,255,255,.35)}
