@@ -105,6 +105,8 @@
   function afterLogin(pw) {
     DB.pw = pw;
     try { sessionStorage.setItem("abnh.admin.pw", pw); } catch (e) {}
+    /* نفضل مسجّلين على الجهاز ده (وقفل البصمة بيحمي الدخول بعد كده) */
+    try { localStorage.setItem("abnh.admin.pw", pw); localStorage.setItem("abnh.admin.local", "1"); } catch (e) {}
     window.Auth.signIn();
     openPanel();
   }
