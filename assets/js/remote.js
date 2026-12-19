@@ -313,6 +313,7 @@
   REMOTE.adminPendingEssays = function (pw, limit) { return rpc("admin_pending_essays", { p_password: pw, p_limit: limit || 300 }).then(function (r) { return r || []; }); };
   REMOTE.pushSubTeacher = function (pw, sub) { return rpc("push_subscribe_teacher", { p_password: pw, p_sub: sub }); };
   REMOTE.pushSubStudent = function (attempt, sub) { return rpc("push_subscribe_student", { p_attempt: attempt, p_sub: sub }); };
+  REMOTE.pushSubStudentWeb = function (sub) { return rpc("push_subscribe_student_web", { p_sub: sub }); };
   REMOTE.pushUnsub = function (endpoint) { return rpc("push_unsub", { p_endpoint: endpoint }); };
   REMOTE.adminPushStatus = function (pw) { return rpc("admin_push_status", { p_password: pw }); };
   REMOTE.adminPushTest = function (pw) { return rpc("admin_push_test", { p_password: pw }); };
