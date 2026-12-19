@@ -5,12 +5,13 @@
 <meta name="app-version" content="2026.12.13.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0D2340">
+  <link rel="manifest" href="/manifest.webmanifest">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230F2B4C'/%3E%3Crect x='3.5' y='3.5' width='57' height='57' rx='12' fill='none' stroke='%23E8A33D' stroke-width='2' opacity='.6'/%3E%3Cpath d='M45 11l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z' fill='%23E8A33D'/%3E%3Ctext x='30' y='46' font-size='34' font-family='sans-serif' font-weight='700' fill='%23F2B75C' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261220a">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261220b">
 </head>
 <body data-page="admin">
 
@@ -144,6 +145,18 @@
     </section>
 
     <section class="tab" id="tab-alerts" hidden>
+      <div class="push-box" id="push-card">
+        <div class="pb-ic">🔔</div>
+        <div class="pb-txt">
+          <b>إشعارات على الموبايل</b>
+          <p>أول ما طالب يدخل أو يسلّم، الإشعار يوصلك على شاشة الموبايل — حتى لو اللوحة مقفولة.</p>
+          <p class="pb-state" id="push-state"></p>
+        </div>
+        <div class="pb-acts">
+          <button type="button" class="btn btn-primary btn-sm" id="push-on">شغّل الإشعارات</button>
+          <button type="button" class="btn btn-line btn-sm" id="push-test" hidden>إشعار تجريبي</button>
+        </div>
+      </div>
       <div class="tab-head"><div><h2>الإشعارات</h2>
         <p class="tab-sub">كل اللي بيحصل في امتحاناتك: مين بدأ، مين سلّم ودرجته، مين وقته خلص، ومين لسه جوه. الجديد بيتعلّم عليه لوحده أول ما تفتح الخانة.</p></div>
         <div class="tab-actions"><button type="button" class="btn btn-line btn-sm" id="alerts-clear">مسح الكل</button><button type="button" class="btn btn-line btn-sm" id="alerts-refresh">تحديث</button></div></div>
@@ -399,7 +412,8 @@
 <script src="assets/js/content.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261220a"></script>
+<script src="assets/js/remote.js?v=20261220b"></script>
+  <script src="assets/js/push.js?v=20261220a"></script>
 <script src="assets/js/pw.js?v=20261214c"></script>
 <script src="assets/js/student-auth.js"></script>
 <script src="assets/js/xlsx.js?v=20261212c"></script>
@@ -408,7 +422,7 @@
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
 <script src="assets/js/panel-boot.js?v=20261219e"></script>
-<script src="assets/js/admin.js?v=20261220a"></script>
+<script src="assets/js/admin.js?v=20261220b"></script>
 <script src="assets/js/assistant.js?v=20261211p"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
