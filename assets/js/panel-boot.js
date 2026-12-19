@@ -183,7 +183,7 @@
     var dev = isDevReq(x);
     return '<div class="rp-open-row" data-req="' + esc2(x.id) + '">' +
       '<div class="rp-open-main"><b>' + esc2(x.name || "طالب") + '</b><span>' + esc2(x.group || "من غير مجموعة") + '</span>' +
-        (dev ? '<span style="display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#FFF4E5;border:1px solid #F3C98B;color:#8A5A00;font-size:11.5px;font-weight:800">جهاز جديد — مش جهازه الأول</span>' : "") +
+        (dev ? '<span style="align-self:flex-start;display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;background:#FFF4E5;border:1px solid #F3C98B;color:#8A5A00;font-size:11.5px;font-weight:800">جهاز جديد — مش جهازه الأول</span>' : "") +
       '</div>' +
       '<div class="rp-open-meta"><span>' + esc2(whenTxt(x.at)) + '</span>' +
         (dev ? '<span style="display:block;color:#8A5A00">دوس «قبول» ينقل الامتحان للجهاز ده بنفس المحاولة والوقت الفاضل.</span>' : "") +
