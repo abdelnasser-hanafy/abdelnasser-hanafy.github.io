@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0D2340">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230F2B4C'/%3E%3Crect x='3.5' y='3.5' width='57' height='57' rx='12' fill='none' stroke='%23E8A33D' stroke-width='2' opacity='.6'/%3E%3Cpath d='M45 11l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z' fill='%23E8A33D'/%3E%3Ctext x='30' y='46' font-size='34' font-family='sans-serif' font-weight='700' fill='%23F2B75C' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
 <title>دخول الطالب · الأحياء والجيولوجيا</title>
-<link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261220d">
 <link rel="stylesheet" href="assets/css/admin.css?v=20261211h">
 </head>
 <body data-page="login">
@@ -40,6 +40,11 @@
       <button type="button" class="entry-cta" id="entry-open">
         <span>ادخل على الامتحان</span>
         <span class="entry-cta-ic" aria-hidden="true">‹</span>
+      </button>
+
+      <button type="button" class="push-pill entry-push" id="push-pill" hidden>
+        <span class="pp-ic" aria-hidden="true">🔔</span>
+        <span class="pp-txt">شغّل إشعارات المنصة</span>
       </button>
 
       <button type="button" class="entry-btn student is-soon" id="entry-student" disabled aria-disabled="true">
@@ -99,7 +104,7 @@
 </div>
 
 <script src="assets/js/config.js"></script>
-<script src="assets/js/remote.js?v=20261213c"></script>
+<script src="assets/js/remote.js?v=20261220c"></script>
 <script src="assets/js/pw.js?v=20261214c"></script>
 <script src="assets/js/cheers.js"></script>
 <script src="assets/js/student-auth.js?v=20261214b"></script>
@@ -360,6 +365,34 @@
 <script src="assets/js/announce-bar.js?v=20261212b"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
 <script src="assets/js/support.js?v=20261216a"></script>
+<script src="assets/js/push.js?v=20261220b"></script>
+<style>
+  .entry-push{display:flex;width:100%;justify-content:center;gap:8px;margin:12px 0 4px}
+  .entry-push[hidden]{display:none}
+</style>
+<script>
+  /* إشعارات المنصة من أول شاشة */
+  (function () {
+    var b = document.getElementById("push-pill");
+    if (!b || !window.PUSH || !window.PUSH.supported()) return;
+    if (window.PUSH.permission() === "granted") return;
+    b.hidden = false;
+    b.addEventListener("click", function () {
+      var t = b.querySelector(".pp-txt");
+      b.disabled = true;
+      if (t) t.textContent = "بنجهّز…";
+      window.PUSH.enable({ role: "student" }).then(function (r) {
+        if (r && r.ok) { b.hidden = true; return; }
+        b.disabled = false;
+        if (t) {
+          t.textContent = (r && r.reason === "denied")
+            ? "الإشعارات مرفوضة — اسمح بيها من إعدادات الموقع"
+            : "شغّل إشعارات المنصة";
+        }
+      });
+    });
+  })();
+</script>
 <script src="assets/js/zoom.js"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
 </body>
