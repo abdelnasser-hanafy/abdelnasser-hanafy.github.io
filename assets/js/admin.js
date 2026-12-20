@@ -1642,7 +1642,7 @@
     window.REMOTE.adminBankList(DB.pw).then(function (r) {
       var items = (r && r.items) || [];
       if (!items.length) {
-        box.innerHTML = '<div class="bank-head"><b>بنك الأسئلة</b></div><p class="muted">البنك فاضي. اضغط «احفظ أسئلة الامتحان في البنك» من أي امتحان، وبعدها تقدر تضيفهم هنا في أي امتحان تاني.</p>';
+        box.innerHTML = '<div class="bank-head"><b>بنك الأسئلة</b></div><p class="muted">البنك فاضي. اضغط «احفظ أسئلة الامتحان في البنك» من أي امتحان، وبعدها تقدر تضيفهم هنا في أي امتحان تاني. الأسئلة اللي في البنك هي كمان اللي بتظهر للطلبة في «تدريب سريع».</p>';
         return;
       }
       box.innerHTML = '<div class="bank-head"><b>بنك الأسئلة</b><span class="cnt" dir="ltr">' + items.length + '</span></div>' +
