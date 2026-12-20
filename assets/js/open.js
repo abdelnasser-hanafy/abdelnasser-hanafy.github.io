@@ -294,6 +294,7 @@
     return out;
   }
   var startedAt = 0, tick = null, submitted = false, resName = "", resShow = "", resGroup = "", endsAt = 0;
+  var lastLeaveAt = 0;   /* آخر خروج محسوب — عشان الخروج الواحد مايتحسبش مرتين */
   var wmEl = null, guardBound = false, lockedScreen = false, lockHook = null;
   var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
 
@@ -1279,11 +1280,17 @@
         }, true);
       }
 
+      /* خروج واحد = مرة واحدة: بنتجاهل أي إشارة خروج تانية خلال ١٠ ثواني
+         (المتصفح بيبلّغ مرتين: الصفحة اتخفت + الصفحة اتقفلت) */
+      var LEAVE_GAP = 10000;
       function leave(kindName) {
         if (busy || lockedScreen || submitted) return;
+        var nowMs = Date.now();
+        if (nowMs - lastLeaveAt < LEAVE_GAP) return;
         var soft = false;
         try { soft = sessionStorage.getItem("qz.soft") === "1"; } catch (e) {}
         if (soft) { try { sessionStorage.removeItem("qz.soft"); } catch (e) {} return; }
+        lastLeaveAt = nowMs;
         busy = true;
         if (!window.REMOTE || !window.REMOTE.examLeave) { busy = false; return; }
         window.REMOTE.examLeave(attempt).then(function (r) {
