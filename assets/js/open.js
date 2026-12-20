@@ -584,8 +584,7 @@
       return;
     }
     renderIntro();
-  }).catch(function (e) {
-    try { window.__openErr = String((e && (e.stack || e.message)) || e); } catch (x) {}
+  }).catch(function () {
     /* النت قاطع: بنكمّل من اللي محفوظ على الجهاز */
     var loc = lread();
     if (loc && loc.state === "submitting" && loc.attempt) { resumePending(loc); return; }
@@ -1715,11 +1714,25 @@
         failed(false);
         return;
       }
-      try { done(r); } catch (dbg) { try { window.__openErr = "RESULT " + String(dbg && (dbg.stack || dbg.message || dbg)); } catch (z) {} throw dbg; }
+      done(r);
     }).catch(function () { failed(true); });
   }
 
   /* ---------- 5) النتيجة ---------- */
+  function pushCardHTML() {
+    if (PREVIEW) return "";
+    if (!window.PUSH || !window.PUSH.supported()) return "";
+    if (window.PUSH.permission() === "granted") return "";
+    return '<div class="push-card" id="push-card">' +
+      '<div class="pc-top"><span class="pc-bell">🔔</span>' +
+        '<div class="pc-txt"><b>عايز تعرف درجتك أول واحد؟</b>' +
+        '<p>شغّل الإشعارات: أول ما درجة سؤالك المقالي تتحسب، أو امتحان جديد يفتح، هيوصلك إشعار على شاشة الموبايل.</p></div>' +
+      '</div>' +
+      '<div class="pc-acts"><button type="button" class="btn btn-primary" id="push-on">شغّل الإشعارات</button>' +
+      '<span class="pc-note" id="push-note">دوسة واحدة، وتقدر توقفها في أي وقت من المتصفح.</span></div>' +
+    '</div>';
+  }
+
   function renderResult(r, expired) {
     if (beat) { clearInterval(beat); beat = null; }
     if (tick) { clearInterval(tick); tick = null; }
