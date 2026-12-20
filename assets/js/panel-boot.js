@@ -11,6 +11,7 @@
   var AKEY = "abnh.admin.local";   /* علامة إن الجهاز ده متسجل */
   var LKEY = "abnh.admin.lock";    /* قفل البصمة مفعّل */
   var CKEY = "abnh.admin.cred";    /* معرّف مفتاح الجهاز (passkey) */
+  var ULKEY = "abnh.admin.unlocked"; /* اتفتح بالبصمة في الجلسة دي (sessionStorage) */
 
   function ls() { try { return window.localStorage; } catch (e) { return null; } }
   function ss() { try { return window.sessionStorage; } catch (e) { return null; } }
@@ -19,6 +20,7 @@
   function ldel(k) { var s = ls(); try { if (s) s.removeItem(k); } catch (e) {} }
   function sget(k) { var s = ss(); try { return s ? s.getItem(k) : null; } catch (e) { return null; } }
   function sset(k, v) { var s = ss(); try { if (s) s.setItem(k, v); } catch (e) {} }
+  function sdel(k) { var s = ss(); try { if (s) s.removeItem(k); } catch (e) {} }
 
   function keyFromUrl() {
     var k = "";
@@ -82,7 +84,8 @@
   /* تحميل عادي: لو الجهاز متسجل، بنجهّز الجلسة قبل admin.js
      — إلا لو قفل البصمة مفعّل: بنستنى البصمة الأول. */
   var saved = lget(PKEY);
-  var lockOn = !!saved && lget(LKEY) === "1" && !!lget(CKEY);
+  var unlockedNow = sget(ULKEY) === "1";
+  var lockOn = !!saved && lget(LKEY) === "1" && !!lget(CKEY) && !unlockedNow;
   if (saved && !lockOn) armSession(saved);
 
   /* خروج: نمسح اللي على الجهاز كمان */
@@ -93,6 +96,7 @@
     ldel(AKEY);
     ldel(LKEY);
     ldel(CKEY);
+    sdel(ULKEY);
     try { if (window.Auth && window.Auth.signOut) window.Auth.signOut(); } catch (e2) {}
   }, true);
 
@@ -406,6 +410,7 @@
       go.disabled = true;
       go.textContent = "بيستنى البصمة…";
       verifyLock().then(function () {
+        sset(ULKEY, "1");
         armSession(lget(PKEY) || "");
         location.reload();
       }).catch(function (e) {
@@ -424,6 +429,17 @@
       if (l) l.hidden = false;
     });
   }
+
+  /* لو دخل بكلمة السر، الجلسة دي تبقى مفتوحة (لحد ما التاب يتقفل) */
+  function watchUnlockByPassword() {
+    var pnl = document.getElementById("panel");
+    if (!pnl || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      if (!pnl.hidden && lget(PKEY) && !document.getElementById("abnh-lock")) sset(ULKEY, "1");
+    }).observe(pnl, { attributes: true, attributeFilter: ["hidden"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchUnlockByPassword);
+  else watchUnlockByPassword();
 
   function mountLockCard() {
     var tab = document.getElementById("tab-settings");
@@ -468,6 +484,7 @@
       }
       btn.disabled = true;
       enableLock().then(function () {
+        sdel(ULKEY);
         paint();
         msg.textContent = "تمام، المرة الجاية هتدخل بالبصمة.";
       }).catch(function (e) {
