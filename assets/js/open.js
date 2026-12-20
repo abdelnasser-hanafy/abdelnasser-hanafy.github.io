@@ -2044,7 +2044,9 @@
     if (!get) return;
     certStyles();
     var cv = document.createElement("canvas");
-    var who = resShow || resName || "طالب";
+    /* الاسم المطبوع = نفس الاسم المسجّل مع المحاولة على السيرفر */
+    var who = (r && r.name && String(r.name).trim()) ? String(r.name).trim()
+      : ((resShow || resName || "").trim() || "طالب");
     drawCert(cv, {
       name: who,
       exam: cfg.title || "",
