@@ -369,7 +369,7 @@
     '<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.6-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.7 2.7 4.2 3.7 2.1.8 2.5.7 2.9.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.1-.1-.3-.2Z"/></svg>';
   function waLink(text) { return "https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(text); }
   function supportMsg() {
-    var t = "السلام عليكم أ/ سعيد،";
+    var t = "السلام عليكم م/ سعيد،";
     t += (cfg && cfg.title) ? " عندي مشكلة في امتحان " + cfg.title : " عندي مشكلة في المنصة";
     var nm = resShow || resName;
     if (nm) t += " — اسمي: " + nm;
@@ -377,7 +377,7 @@
   }
   function supportHref() { return waLink(supportMsg()); }
   function reentryHref() {
-    var t = "السلام عليكم أ/ سعيد، محاولتي مقفولة في امتحان " + ((cfg && cfg.title) || "");
+    var t = "السلام عليكم م/ سعيد، محاولتي مقفولة في امتحان " + ((cfg && cfg.title) || "");
     var nm = resShow || resName;
     if (nm) t += " — اسمي: " + nm;
     if (resGroup) t += " — مجموعتي: " + resGroup;
