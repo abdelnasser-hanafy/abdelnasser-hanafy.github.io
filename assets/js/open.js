@@ -584,7 +584,8 @@
       return;
     }
     renderIntro();
-  }).catch(function () {
+  }).catch(function (e) {
+    try { window.__openErr = String((e && (e.stack || e.message)) || e); } catch (x) {}
     /* النت قاطع: بنكمّل من اللي محفوظ على الجهاز */
     var loc = lread();
     if (loc && loc.state === "submitting" && loc.attempt) { resumePending(loc); return; }
