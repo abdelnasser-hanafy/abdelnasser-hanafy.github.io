@@ -1715,7 +1715,7 @@
         failed(false);
         return;
       }
-      done(r);
+      try { done(r); } catch (dbg) { try { window.__openErr = "RESULT " + String(dbg && (dbg.stack || dbg.message || dbg)); } catch (z) {} throw dbg; }
     }).catch(function () { failed(true); });
   }
 
