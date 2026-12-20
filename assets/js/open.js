@@ -1739,7 +1739,7 @@
     var review = r.review || [];
     var wrongList = review.map(function (q, qi) {
       return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, type: q.type || "mcq",
-        answer: (q.options || [])[q.correct] || "" };
+        why: q.why || "", answer: (q.options || [])[q.correct] || "" };
     }).filter(function (x) { return x.type !== "essay" && x.mine !== x.correct; });
     var essayCount = review.filter(function (q) { return (q.type || "mcq") === "essay"; }).length;
     var blankEssays = review.filter(function (q, qi) {
@@ -1751,11 +1751,13 @@
     var lostMarks = Math.max(0, (r.total || 0) - (r.score || 0));
     function bannerHtml() {
       if (wrongList.length) {
-        return '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
+        return '<div class="res-wrongs"><h4>خطة المراجعة — راجع الأسئلة دي (' + wrongList.length + ')</h4>' +
           wrongList.map(function (w) {
             return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
-              (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') + "</div>";
-          }).join("") + "</div>";
+              (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') +
+              (w.why ? '<p class="why">' + esc(w.why) + "</p>" : "") + "</div>";
+          }).join("") +
+          '<a class="wp-cta" href="practice.html"><span>تدرّب على حاجات زي دي</span><b>تدريب سريع · ' + 10 + ' أسئلة</b></a></div>';
       }
       if (pending) {
         return '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة في الاختياري</h4>' +
@@ -1819,6 +1821,7 @@
               " هتتضاف بعد التصحيح.</p></div></div>"
             : "") +
           bannerHtml() +
+          certCardHTML(p, shownTotal, pending, r) +
           '<div class="res-stats">' +
             '<div class="stat ok"><b dir="ltr">' + r.score + "/" + shownTotal + '</b><span>درجتك</span></div>' +
             (pending
@@ -1865,6 +1868,8 @@
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
 
+    try { wireCert(p, shownTotal, pending, r); } catch (e) {}
+
     if (!PREVIEW && attempt && window.PUSH && window.PUSH.supported() && window.PUSH.permission() === "granted") {
       try { window.PUSH.enable({ role: "student", attempt: attempt }); } catch (e) {}
     }
@@ -1894,6 +1899,190 @@
       });
     });
   }
+  /* ---------- شهادة تقدير للمتفوق ---------- */
+  var CERT_MIN = 85;
+  var CERT_FONT = '"Cairo","Tajawal","Noto Kufi Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif';
+
+  function certStyles() {
+    if (document.getElementById("cert-style")) return;
+    var st = document.createElement("style");
+    st.id = "cert-style";
+    st.textContent = ""
+      + ".wp-cta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;"
+      + "padding:13px 16px;border-radius:14px;background:#0F2B4C;color:#fff;text-decoration:none;font-size:14.5px;font-weight:800}"
+      + ".wp-cta b{color:#F2B75C;font-size:13px;font-weight:800}"
+      + ".res-wrongs .why{margin:4px 0 0;font-size:13.5px;line-height:1.8;color:#5b6b7f}"
+      + ".cert-card{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0;padding:16px 18px;"
+      + "border-radius:16px;border:1.5px solid #E8A33D;background:linear-gradient(135deg,#FFF8EA,#FFFDF8)}"
+      + ".cert-card .cc-badge{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#0F2B4C;color:#F2B75C;"
+      + "display:grid;place-items:center;font-size:22px}"
+      + ".cert-card .cc-txt{flex:1 1 200px;min-width:180px}"
+      + ".cert-card .cc-txt b{display:block;font-size:16.5px;color:#0F2B4C;margin-bottom:4px}"
+      + ".cert-card .cc-txt p{margin:0;font-size:13.5px;line-height:1.8;color:#5b6b7f}"
+      + ".cert-card .cc-actions{display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto}"
+      + ".cert-card .cc-actions .btn{padding:11px 15px;font-size:14px}";
+    document.head.appendChild(st);
+  }
+
+  function certCardHTML(p, total, pending) {
+    if (pending || !(total > 0) || p < CERT_MIN) return "";
+    return '<div class="cert-card">' +
+      '<div class="cc-badge" aria-hidden="true">★</div>' +
+      '<div class="cc-txt"><b>شهادة تقدير</b>' +
+        "<p>جبت " + p + "% — إنجاز يستاهل. نزّل شهادة تقدير باسمك وامتحانك، تقدر تطبعها أو تبعتها لأهلك.</p></div>" +
+      '<div class="cc-actions">' +
+        '<button class="btn btn-primary" type="button" id="cert-get">نزّل الشهادة</button>' +
+        '<button class="btn btn-line" type="button" id="cert-print">طباعة / PDF</button>' +
+        '<button class="btn btn-line" type="button" id="cert-share" hidden>مشاركة</button>' +
+      "</div></div>";
+  }
+
+  function fitText(g, text, maxW, bigFont, smallFont) {
+    g.font = bigFont;
+    if (g.measureText(text).width <= maxW) return text;
+    g.font = smallFont;
+    var t = text;
+    while (g.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2);
+    return t === text ? text : t + "…";
+  }
+
+  function drawCert(cv, d) {
+    var W = 1754, H = 1240;
+    cv.width = W; cv.height = H;
+    var g = cv.getContext("2d");
+    g.textAlign = "center";
+    try { g.direction = "rtl"; } catch (e) {}
+    g.fillStyle = "#0F2B4C"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 3; g.strokeRect(40, 40, W - 80, H - 80);
+    g.fillStyle = "#FFFFFF"; g.fillRect(66, 66, W - 132, H - 132);
+    g.strokeStyle = "rgba(232,163,61,.55)"; g.lineWidth = 2; g.strokeRect(92, 92, W - 184, H - 184);
+
+    g.fillStyle = "#8a6b1f"; g.font = "700 29px " + CERT_FONT;
+    g.fillText("منصة م/ عبدالناصر حنفي · الأحياء والجيولوجيا", W / 2, 186);
+
+    g.fillStyle = "#0F2B4C"; g.font = "900 96px " + CERT_FONT;
+    g.fillText("شهادة تقدير", W / 2, 330);
+
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(W / 2 - 150, 372); g.lineTo(W / 2 + 150, 372); g.stroke();
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 33px " + CERT_FONT;
+    g.fillText("تُمنح هذه الشهادة إلى", W / 2, 452);
+
+    g.fillStyle = "#0F2B4C";
+    var nm = fitText(g, d.name || "الطالب", W - 380, "900 82px " + CERT_FONT, "900 54px " + CERT_FONT);
+    g.fillText(nm, W / 2, 566);
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 33px " + CERT_FONT;
+    g.fillText("لتفوّقه في امتحان", W / 2, 656);
+
+    g.fillStyle = "#0F2B4C";
+    var ex = fitText(g, d.exam || "", W - 340, "800 48px " + CERT_FONT, "800 32px " + CERT_FONT);
+    g.fillText("«" + ex + "»", W / 2, 726);
+
+    g.fillStyle = "#b8860b"; g.font = "900 64px " + CERT_FONT;
+    g.fillText(d.pct + "%", W / 2, 826);
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 28px " + CERT_FONT;
+    g.fillText(d.score + " من " + d.total + " درجة · " + d.date, W / 2, 884);
+
+    /* ختم */
+    var cx = W - 400, cy = 1030, r = 84;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fillStyle = "#FFF6E3"; g.fill();
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(cx, cy, r - 14, 0, Math.PI * 2);
+    g.strokeStyle = "rgba(232,163,61,.5)"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#b8860b"; g.font = "900 44px " + CERT_FONT;
+    g.fillText("★", cx, cy + 4);
+    g.font = "800 24px " + CERT_FONT;
+    g.fillText("متفوق", cx, cy + 40);
+
+    /* توقيع */
+    g.strokeStyle = "#0F2B4C"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(250, 1052); g.lineTo(600, 1052); g.stroke();
+    g.fillStyle = "#0F2B4C"; g.font = "800 30px " + CERT_FONT;
+    g.fillText("م/ عبدالناصر حنفي", 425, 1036);
+    g.fillStyle = "#5b6b7f"; g.font = "600 24px " + CERT_FONT;
+    g.fillText("مدرّس الأحياء والجيولوجيا", 425, 1092);
+
+    g.fillStyle = "#9aa8b8"; g.font = "600 22px " + CERT_FONT;
+    g.fillText("شهادة تقدير · منصة الأحياء والجيولوجيا للصف الثالث الثانوي", W / 2, H - 108);
+  }
+
+  function certDate(d) {
+    try {
+      return new Date(d).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function wireCert(p, shownTotal, pending, r) {
+    var get = document.getElementById("cert-get");
+    if (!get) return;
+    certStyles();
+    var cv = document.createElement("canvas");
+    var who = resShow || resName || "طالب";
+    drawCert(cv, {
+      name: who,
+      exam: cfg.title || "",
+      pct: p,
+      score: r.score,
+      total: shownTotal || r.total || 0,
+      date: certDate(r.submitted_at || Date.now())
+    });
+
+    function blobThen(cb) {
+      if (cv.toBlob) cv.toBlob(cb, "image/png");
+      else cb(null);
+    }
+    function fileName() {
+      return "شهادة-تقدير-" + String(who).replace(/\s+/g, "-") + ".png";
+    }
+
+    get.addEventListener("click", function () {
+      get.disabled = true;
+      blobThen(function (b) {
+        get.disabled = false;
+        if (!b) return;
+        var a = document.createElement("a");
+        var url = URL.createObjectURL(b);
+        a.href = url; a.download = fileName();
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      });
+    });
+
+    var pr = document.getElementById("cert-print");
+    if (pr) pr.addEventListener("click", function () {
+      var url = cv.toDataURL("image/png");
+      var w = window.open("", "_blank");
+      if (!w) return;
+      w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>شهادة تقدير</title>' +
+        '<style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0;background:#fff}img{width:100%;display:block}</style>' +
+        '</head><body><img src="' + url + '" alt="شهادة تقدير"></body></html>');
+      w.document.close();
+      var im = w.document.querySelector("img");
+      var go = function () { setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 300); };
+      if (im && !im.complete) im.onload = go; else go();
+    });
+
+    var sh = document.getElementById("cert-share");
+    if (sh && navigator.canShare) {
+      blobThen(function (b) {
+        if (!b) return;
+        var file;
+        try { file = new File([b], fileName(), { type: "image/png" }); } catch (e) { return; }
+        if (!navigator.canShare({ files: [file] })) return;
+        sh.hidden = false;
+        sh.addEventListener("click", function () {
+          navigator.share({ files: [file], title: "شهادة تقدير", text: "شهادة تقدير في " + (cfg.title || "الامتحان") }).catch(function () {});
+        });
+      });
+    }
+  }
+
   /* ---------- تكبير صورة السؤال ---------- */
   function zoomPic(url) {
     var o = document.getElementById("img-zoom");
