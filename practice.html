@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var v=localStorage.getItem("abnh.view");if(v==="desktop"&&Math.min(screen.width||9999,window.innerWidth||9999)<820){var m=document.querySelector('meta[name="viewport"]');if(m)m.setAttribute("content","width=1024");}}catch(e){}</script>
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0D2340">
+  <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230F2B4C'/%3E%3Crect x='3.5' y='3.5' width='57' height='57' rx='12' fill='none' stroke='%23E8A33D' stroke-width='2' opacity='.6'/%3E%3Cpath d='M45 11l2 4.4 4.4 2-4.4 2-2 4.4-2-4.4-4.4-2 4.4-2z' fill='%23E8A33D'/%3E%3Ctext x='30' y='46' font-size='34' font-family='sans-serif' font-weight='700' fill='%23F2B75C' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
+<title>تدريب سريع · الأحياء والجيولوجيا</title>
+<meta name="description" content="تدريب سريع: ١٠ أسئلة عشوائية بتصحيح فوري وشرح لكل سؤال.">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261220d">
+<style>
+  .pr-wrap{max-width:760px;margin:0 auto}
+  .pr-card{background:#fff;border:1px solid #e6ecf3;border-radius:20px;padding:22px 20px;box-shadow:0 10px 30px rgba(15,43,76,.06)}
+  .pr-eyebrow{font-size:12px;font-weight:800;letter-spacing:.4px;color:#E8A33D;margin:0 0 6px}
+  .pr-title{margin:0 0 8px;font-size:24px;color:#0F2B4C}
+  .pr-sub{margin:0 0 18px;color:#5b6b7f;font-size:14.5px;line-height:1.8}
+  .pr-list{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:10px}
+  .pr-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#33465c;line-height:1.7}
+  .pr-list i{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#FFF3DC;color:#a9761d;display:grid;place-items:center;font-size:12px;font-weight:800;font-style:normal}
+  .pr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:800;font-size:15.5px;cursor:pointer;text-decoration:none}
+  .pr-btn.primary{background:#0F2B4C;color:#fff;width:100%}
+  .pr-btn.gold{background:#E8A33D;color:#231a06;width:100%}
+  .pr-btn.line{background:#fff;color:#0F2B4C;border:1.5px solid #d8e2ee}
+  .pr-btn:disabled{opacity:.6;cursor:default}
+  .pr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+  .pr-count{font-size:13px;font-weight:800;color:#0F2B4C}
+  .pr-bar{height:8px;border-radius:99px;background:#eef3f9;overflow:hidden;margin-bottom:20px}
+  .pr-bar span{display:block;height:100%;background:linear-gradient(90deg,#E8A33D,#f2c078);border-radius:99px;transition:width .3s}
+  .pr-q{font-size:17px;line-height:1.9;color:#12283f;font-weight:700;margin:0 0 16px}
+  .pr-fig{margin:0 0 16px;text-align:center}
+  .pr-fig img{max-width:100%;border-radius:12px;border:1px solid #e6ecf3}
+  .pr-opts{display:grid;gap:10px;margin:0 0 14px}
+  .pr-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#f8fafc;border:1.5px solid #e2e9f2;border-radius:14px;padding:13px 14px;font:inherit;font-size:15px;color:#1b3350;cursor:pointer;line-height:1.7}
+  .pr-opt b{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid #dbe4ef;display:grid;place-items:center;font-size:13px;color:#0F2B4C}
+  .pr-opt.ok{background:#eefaf1;border-color:#8fd3a4}
+  .pr-opt.ok b{background:#2f9e5b;color:#fff;border-color:#2f9e5b}
+  .pr-opt.bad{background:#fdeeee;border-color:#eaa7a7}
+  .pr-opt.bad b{background:#c0392b;color:#fff;border-color:#c0392b}
+  .pr-opt[disabled]{cursor:default}
+  .pr-fb{border-radius:14px;padding:14px 16px;margin:0 0 16px;font-size:14.5px;line-height:1.85}
+  .pr-fb.ok{background:#eefaf1;border:1px solid #bfe6cb;color:#1f6b3f}
+  .pr-fb.bad{background:#fdf1f1;border:1px solid #f0c9c9;color:#8f2b22}
+  .pr-fb b{color:#0F2B4C}
+  .pr-fb .pr-why{display:block;margin-top:8px;color:#33465c}
+  .pr-score{text-align:center;margin:0 0 18px}
+  .pr-score b{display:block;font-size:52px;line-height:1;color:#0F2B4C}
+  .pr-score span{display:block;margin-top:8px;font-size:14px;color:#5b6b7f}
+  .pr-wrong{display:grid;gap:12px;margin:0 0 20px}
+  .pr-wrong .w{background:#fbfdff;border:1px solid #e6ecf3;border-radius:14px;padding:13px 15px}
+  .pr-wrong .w p{margin:0 0 6px;font-size:14.5px;line-height:1.8;color:#12283f}
+  .pr-wrong .w p:last-child{margin:0}
+  .pr-wrong .w .a{color:#1f6b3f;font-weight:700}
+  .pr-wrong .w .y{color:#5b6b7f;font-size:13.5px}
+  .pr-actions{display:grid;gap:10px}
+  @media (min-width:640px){ .pr-actions{grid-template-columns:1fr 1fr} }
+  .pr-empty{text-align:center;padding:10px 4px 4px}
+  .pr-empty .ic{font-size:38px;margin-bottom:8px}
+</style>
+</head>
+<body data-page="practice">
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html">
+      <span class="logo-mark"><svg viewBox="0 0 48 48" role="img" aria-label="م. عبدالناصر حنفي" focusable="false"><rect x="1.2" y="1.2" width="45.6" height="45.6" rx="13" fill="#0F2B4C"/><rect x="4.2" y="4.2" width="39.6" height="39.6" rx="10.6" fill="none" stroke="#E8A33D" stroke-width="1" opacity=".55"/><path d="M33.4 10.2l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5z" fill="#E8A33D" opacity=".9"/><text x="24" y="32.8" text-anchor="middle" font-family="Cairo, system-ui, sans-serif" font-size="25" font-weight="900" fill="#F2B75C">ع</text></svg></span>
+      <span class="brand-text">
+        <span class="name">م. عبدالناصر حنفي</span>
+        <span class="role">الأحياء والجيولوجيا</span>
+      </span>
+    </a>
+  </div>
+</header>
+
+<main>
+  <section class="section open-wrap">
+    <div class="container">
+      <div class="pr-wrap" id="practice-mount">
+        <div class="pr-card"><p class="pr-sub" style="margin:0">بنجهّز التدريب…</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="row">
+      <div>
+        <p class="fbrand">م. عبدالناصر حنفي</p>
+        <p>الأحياء والجيولوجيا · الصف الثالث الثانوي</p>
+        <p class="foot-slogan">الأحياء سهلة… متصعبهاش</p>
+      </div>
+      <div><p class="note">تدريب حر · مش بيتحسب في الدرجات</p></div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/practice.js?v=20261220a"></script>
+</body>
+</html>
