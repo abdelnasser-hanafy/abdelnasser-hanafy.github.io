@@ -498,7 +498,8 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountLockCard);
   else mountLockCard();
 
-  if (lockEnabled()) {
+  /* القفل بيظهر بس لو مفعّل ولسه ماتفتحش بالبصمة في الجلسة دي */
+  if (lockOn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lockOverlay);
     else lockOverlay();
   }
