@@ -902,9 +902,11 @@
   }
 
   /* مراجعة الغلطات بعد ما الامتحان يقفل (من غير أي تغيير في الدرجة) */
-  function renderReview(name, group, note) {
+  function renderReview(name, group, note, options) {
+    options = options || {};
     mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز مراجعتك…</p></div>';
-    window.REMOTE.examLastAttempt(targetId, name, group).then(function (last) {
+    var lastPromise = options.last ? Promise.resolve(options.last) : window.REMOTE.examLastAttempt(targetId, name, group);
+    lastPromise.then(function (last) {
       if (!last || !last.ok) {
         msgBox("مفيش محاولة مسجلة", (note || "") + " مفيش محاولة مسلّمة بالاسم والمجموعة دول.");
         return;
@@ -916,18 +918,43 @@
             : "المراجعة مش متاحة دلوقتي.";
           /* الطالب اللي بيرجع للصفحة بعد ما سلّم لازم يشوف درجته، مش شاشة فاضية */
           var hasScore = last.score !== null && last.score !== undefined;
+          var savedScore = Number(last.score || 0);
+          var savedTotal = Number(last.total || 0);
+          var savedPending = 0;
+          var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
+          resName = String(last.name || name || "").trim();
+          resShow = resName;
+          resGroup = last.group || group || "";
           mount.innerHTML = '<div class="panel open-msg">' +
             '<div class="open-msg-icon" aria-hidden="true">!</div>' +
             "<h2>المراجعة مش متاحة</h2><p>" + esc(why) + "</p>" +
             (hasScore
-              ? '<div class="res-stats"><div class="stat ok"><b dir="ltr">' + last.score + " / " + (last.total || 0) +
+              ? '<div class="res-stats"><div class="stat ok"><b dir="ltr">' + savedScore + " / " + savedTotal +
                 '</b><span>درجتك المسجلة</span></div></div>' +
-                '<p class="muted">إنت سلّمت الامتحان ده بالفعل، والدرجة دي محفوظة عند المعلّم.</p>'
+                '<p class="muted">إنت سلّمت الامتحان ده بالفعل، والدرجة دي محفوظة عند المعلّم.</p>' +
+                certCardHTML(savedPct, savedTotal, savedPending)
               : "") +
-            '<div class="open-msg-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a></div></div>';
+            '<div class="open-msg-actions">' +
+              (options.canRetake && options.prepared
+                ? '<button class="btn btn-primary" type="button" id="review-retake">' +
+                  (options.prepared.resume ? "كمّل المحاولة المفتوحة" : "ابدأ محاولة جديدة") + '</button>'
+                : "") +
+              '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div></div>';
+          try { if (hasScore) wireCert(savedPct, savedTotal, savedPending, last); } catch (e) {}
+          var retake = document.getElementById("review-retake");
+          if (retake) retake.addEventListener("click", function () {
+            renderReady(options.prepared, name, group, last);
+          });
           return;
         }
         var wrong = rv.review || [];
+        var savedScore = Number(last.score || 0);
+        var savedTotal = Number(last.total || 0);
+        var savedPending = 0;
+        var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
+        resName = String(last.name || name || "").trim();
+        resShow = resName;
+        resGroup = last.group || group || "";
         var head = '<div class="open-card res"><div class="res-head">' +
           '<span class="res-badge">مراجعة</span>' +
           '<h1>' + esc(cfg.title || "امتحان") + '</h1>' +
@@ -955,10 +982,20 @@
                 '</div>';
             }).join("") + '</div>'
           : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل إجاباتك كانت صح.</p></div>';
-        mount.innerHTML = head + body +
-          '<div class="result-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
+        mount.innerHTML = head + certCardHTML(savedPct, savedTotal, savedPending) + body +
+          '<div class="result-actions">' +
+            (options.canRetake && options.prepared
+              ? '<button class="btn btn-blue" type="button" id="review-retake">' +
+                (options.prepared.resume ? "كمّل المحاولة المفتوحة" : "ابدأ محاولة جديدة") + '</button>'
+              : "") +
+            '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
           '<p class="open-foot">المراجعة دي للتعليم بس، ودرجتك المسجلة عند المعلّم هي ' +
             (last.score || 0) + ' من ' + (last.total || 0) + ' ومش هتتغير.</p></div>';
+        try { wireCert(savedPct, savedTotal, savedPending, last); } catch (e) {}
+        var retake = document.getElementById("review-retake");
+        if (retake) retake.addEventListener("click", function () {
+          renderReady(options.prepared, name, group, last);
+        });
       });
     }).catch(function () {
       msgBox("مش عارفين نجيب المراجعة", "في مشكلة في الاتصال. جرّب تحدّث الصفحة.");
@@ -987,9 +1024,29 @@
     mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
     var who = session();
     var code = who && who.code ? who.code : "";
-    window.REMOTE.examPrepare(targetId, name, group, code).then(function (r) {
-      if (!r || !r.ok) { startFailed(r, name, group); return; }
+    var lastPromise = window.REMOTE.examLastAttempt(targetId, name, group).catch(function () { return null; });
+    Promise.all([
+      window.REMOTE.examPrepare(targetId, name, group, code),
+      lastPromise
+    ]).then(function (results) {
+      var r = results[0], last = results[1];
+      if (!r || !r.ok) {
+        if (r && r.reason === "no_attempts") {
+          renderReview(name, group, r.message, { last: last });
+          return;
+        }
+        startFailed(r, name, group);
+        return;
+      }
       if (r.expired && r.result) { startedAt = Date.now(); resName = r.name || name; resGroup = group; renderResult(r.result, true); return; }
+      if (r.resume) {
+        renderReady(r, name, group, last && last.ok ? last : null);
+        return;
+      }
+      if (last && last.ok && last.attempt) {
+        renderReview(name, group, "", { last: last, canRetake: true, prepared: r });
+        return;
+      }
       renderReady(r, name, group);
     }).catch(function (e) {
       try { console.error("STARTFAIL", (e && e.stack) || e); } catch (x) {}
@@ -997,7 +1054,7 @@
     });
   }
 
-  function renderReady(r, name, group) {
+  function renderReady(r, name, group, previous) {
     var leftTxt = "";
     if (r.resume && typeof r.left === "number") leftTxt = clock(r.left);
     var tries = "";
@@ -1043,6 +1100,9 @@
           "</div>" +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="ready-start">' +
             (r.resume ? "كمّل الامتحان" : "ابدأ الآن") + "</button>" +
+          (previous && previous.ok
+            ? '<button class="btn btn-line btn-block" type="button" id="previous-result">عرض آخر نتيجة</button>'
+            : "") +
           '<a class="ready-back" href="#" id="ready-back">رجوع</a>' +
         "</div>" +
         supportRow() +
@@ -1063,6 +1123,10 @@
     document.getElementById("ready-back").addEventListener("click", function (e) {
       e.preventDefault();
       renderIntro("", name, group);
+    });
+    var previousBtn = document.getElementById("previous-result");
+    if (previousBtn) previousBtn.addEventListener("click", function () {
+      renderReview(name, group, "", { last: previous, canRetake: true, prepared: r });
     });
   }
 
