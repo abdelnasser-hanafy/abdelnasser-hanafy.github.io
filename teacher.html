@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0D2340">
+<meta name="robots" content="noindex, nofollow">
+<title>نتايج الطلاب | م. عبدالناصر حنفي</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230F2B4C'/%3E%3Ctext x='30' y='46' font-size='34' font-family='sans-serif' font-weight='700' fill='%23F2B75C' text-anchor='middle'%3E%D8%B9%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/styles.css?v=20261218b">
+<style>
+body{background:#F2F5F9}
+.tc-wrap{max-width:820px;margin:0 auto;padding:14px 14px 50px}
+.tc-head{display:flex;align-items:center;gap:10px;padding:12px 4px 14px}
+.tc-logo{width:42px;height:42px;border-radius:12px;background:#0D2340;color:#F2B75C;display:grid;place-items:center;font-weight:800;font-size:20px;flex:0 0 auto}
+.tc-head b{display:block;font-size:15px;color:#0D2340}
+.tc-head span{display:block;font-size:11.5px;color:#5B6B7F}
+.tc-card{background:#fff;border:1px solid #E3E9F1;border-radius:16px;padding:16px;margin-bottom:12px}
+.tc-gate{max-width:380px;margin:40px auto;text-align:center}
+.tc-gate h1{font-size:18px;margin:6px 0 4px;color:#0D2340}
+.tc-gate p{font-size:12.5px;color:#5B6B7F;margin-bottom:14px}
+.tc-gate input{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid #D9E2EC;border-radius:11px;text-align:center;letter-spacing:2px}
+.tc-gate button{width:100%;margin-top:10px}
+.tc-err{color:#B3312F;font-size:12px;min-height:18px;margin-top:8px}
+.tc-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tc-title b{font-size:17px;color:#0D2340}
+.tc-title span{font-size:11.5px;color:#5B6B7F}
+.tc-ex{border:1px solid #E3E9F1;border-radius:16px;padding:12px 13px;margin-bottom:9px;background:#fff;cursor:pointer;display:block;width:100%;text-align:right;font:inherit}
+.tc-ex:hover{border-color:#C9D7E8;background:#FBFDFF}
+.tc-ex .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tc-ex .r1 b{font-size:14px;color:#0D2340;flex:1 1 auto}
+.tc-ex .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:#5B6B7F;margin-top:6px}
+.tc-ex .meta i{font-style:normal;font-weight:800;color:#0D2340}
+.tc-chip{font-size:10.5px;font-weight:800;border-radius:99px;padding:3px 9px;background:#EEF3FA;color:#40566C;white-space:nowrap}
+.tc-chip.open{background:#E7F6EE;color:#1B8A5A}
+.tc-chip.upcoming{background:#FFF6E5;color:#9A6A12}
+.tc-chip.closed{background:#F1F4F8;color:#6B7A8D}
+.tc-chip.hidden{background:#FDECEC;color:#B3312F}
+.tc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tc-stat{background:#fff;border:1px solid #E3E9F1;border-radius:14px;padding:10px 4px;text-align:center}
+.tc-stat b{display:block;font-size:20px;font-weight:800;color:#0D2340}
+.tc-stat span{display:block;font-size:10.5px;color:#5B6B7F;margin-top:3px}
+.tc-stat.g b{color:#B4772A}
+.tc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.tc-acts .btn:last-child{grid-column:1/-1}
+.tc-who{display:flex;gap:10px;align-items:center;border:1px solid #E3E9F1;border-radius:16px;padding:11px;background:linear-gradient(135deg,#F7FAFE,#fff);margin-bottom:12px}
+.tc-count{flex:0 0 auto;min-width:88px;border-radius:13px;padding:9px;text-align:center;background:linear-gradient(135deg,#0D2340,#1B4C7E);color:#fff}
+.tc-count b{display:block;font-size:24px;color:#F2B75C;font-weight:800;line-height:1.1}
+.tc-count span{font-size:10px;color:#C7D8EA}
+.tc-names{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:5px;max-height:120px;overflow:auto}
+.tc-chip2{background:#fff;border:1px solid #DDE6F0;border-radius:99px;padding:4px 10px;font-size:11.5px;color:#22303F;display:inline-flex;gap:6px;align-items:center}
+.tc-chip2 i{font-style:normal;font-weight:800;color:#1F5FAE;font-size:10.5px;background:#EEF3FA;border-radius:99px;padding:1px 6px}
+.tc-row{border:1px solid #E3E9F1;border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff;display:grid;grid-template-columns:1fr auto;gap:3px 8px}
+.tc-row b{font-size:13.5px;color:#0D2340}
+.tc-row span{font-size:11.5px;color:#5B6B7F}
+.tc-row .pct{font-weight:800;color:#1F5FAE;font-size:12.5px;align-self:center}
+.tc-row .btns{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}
+.tc-row .btns .btn{flex:1 1 auto}
+.tc-q{border:1px solid #E3E9F1;border-radius:14px;padding:11px;margin-bottom:8px;background:#fff}
+.tc-q.bad{border-color:#F2D2D2;background:#FFFAFA}
+.tc-q.na{background:#FBFCFE}
+.tc-qh{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.tc-n{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:#EEF3FA;color:#0D2340}
+.tc-q.ok .tc-n{background:#E7F6EE;color:#1B8A5A}.tc-q.bad .tc-n{background:#FDECEC;color:#B3312F}
+.tc-b{font-size:10px;font-weight:800;border-radius:99px;padding:2px 8px;background:#EEF3FA;color:#40566C}
+.tc-b.ok{background:#E7F6EE;color:#1B8A5A}.tc-b.bad{background:#FDECEC;color:#B3312F}.tc-b.na{background:#F1F4F8;color:#7A8798}
+.tc-t{font-size:12.5px;font-weight:700;color:#22303F;line-height:1.85;margin:0 0 7px}
+.tc-o{display:flex;gap:8px;align-items:flex-start;font-size:12px;border:1px solid #E9EEF5;border-radius:10px;padding:6px 9px;background:#FCFDFF;color:#33455A;margin-bottom:5px}
+.tc-o em{font-style:normal;font-weight:800;color:#8A97A8;flex:0 0 auto}
+.tc-o.right{border-color:#B7E3C8;background:#F1FBF5;color:#14603C}
+.tc-o.mine:not(.right){border-color:#F2C9C9;background:#FDF2F2;color:#9E2B29}
+.tc-o i{font-style:normal;font-weight:800;font-size:10px;margin-inline-start:auto;white-space:nowrap}
+.tc-note{font-size:11px;color:#B3312F;margin:5px 0 0}
+.tc-muted{font-size:12px;color:#5B6B7F;text-align:center;padding:14px}
+.tc-back{display:inline-flex;align-items:center;gap:6px;border:1px solid #D9E2EC;background:#fff;border-radius:11px;padding:7px 12px;font:inherit;font-size:12.5px;color:#22303F;cursor:pointer;margin-bottom:10px}
+@media(min-width:721px){.tc-acts{grid-template-columns:repeat(4,auto);justify-content:start}.tc-acts .btn{width:auto;padding:10px 16px}.tc-acts .btn:last-child{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="tc-wrap" id="tc-root">
+  <div class="tc-head">
+    <span class="tc-logo">ع</span>
+    <div><b>م. عبدالناصر حنفي</b><span>الأحياء والجيولوجيا · الصف الثالث الثانوي</span></div>
+  </div>
+  <div id="tc-body"><p class="tc-muted">بنجهّز الصفحة…</p></div>
+</div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/xlsx.js?v=20261212c"></script>
+<script src="assets/js/teacher.js?v=20261222a"></script>
+</body>
+</html>
