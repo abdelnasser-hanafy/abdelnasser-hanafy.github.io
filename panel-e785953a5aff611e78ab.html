@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="2026.12.13.1">
+<meta name="app-version" content="2026.12.22.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0D2340">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -11,7 +11,7 @@
 <title>لوحة التحكم | م. عبدالناصر حنفي</title>
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="assets/css/styles.css?v=20261212j">
-<link rel="stylesheet" href="assets/css/admin.css?v=20261220b">
+<link rel="stylesheet" href="assets/css/admin.css?v=20261222a">
 </head>
 <body data-page="admin">
 
@@ -70,9 +70,9 @@
       <button type="button" class="atab" data-tab="weekly">التقرير الأسبوعي</button>
       <button type="button" class="atab" data-tab="data">البيانات</button>
       <button type="button" class="atab" data-tab="settings">الإعدادات</button>
-      <button type="button" class="atab" data-tab="assistant">بساعدك</button>
     </div>
 
+    <div id="upd-card" hidden></div>
     <div id="sup-pending" hidden></div>
 
     <section class="tab" id="tab-now">
@@ -112,7 +112,6 @@
           <h2>الامتحانات</h2>
           <p class="tab-sub">الامتحانات هنا لوحدها، مش مربوطة بأبواب ولا دروس. لكل امتحان اسمه وأسئلته ووقته، وتختار مين يفتحه.</p>
         </div>
-        <button class="btn btn-line btn-sm" type="button" id="open-asst">بساعدك</button>
       </div>
       <div class="exams-manager">
         <div class="em-head">
@@ -360,14 +359,6 @@
           <button class="btn btn-blue btn-block" type="submit">تغيير كلمة السر</button>
         </form>
       </div>
-      <form class="panel" id="asst-change-form">
-        <h3>كود المالك (المساعد)</h3>
-        <p>كود خاص بيك إنت، بيفتح المساعد لوحده حتى لو حد عرف كلمة سر اللوحة. من غيره المساعد مش بيقبل أي أمر.</p>
-        <label class="field"><span>الكود الحالي</span><input type="password" id="asst-old" autocomplete="current-password"></label>
-        <label class="field"><span>الكود الجديد</span><input type="password" id="asst-newp" autocomplete="new-password"></label>
-        <p class="form-error" id="asst-change-msg"></p>
-        <button class="btn btn-blue btn-block" type="submit">تغيير كود المساعد</button>
-      </form>
       <form class="panel" id="exc-form">
         <h3>الكود الاستثنائي</h3>
         <p>كود سرّي ليك إنت. أي حد يكتبه في خانة الاسم بدل اسمه بيدخل يمتحن زي الطالب بالظبط، لكن محاولته متتحسبش في نتايج الطلبة ولا المتوسطات ولا الترتيب ولا التقارير ولا كشوف الـPDF · بتظهر لك لوحدها في «محاولات استثنائية» في تقرير الامتحان وفي المتابعة. الكود مش بيظهر للطالب في أي مكان ولا في البوست ولا رسالة الجروب.</p>
@@ -396,16 +387,6 @@
       </div>
     </section>
 
-    <section class="tab" id="tab-assistant" hidden>
-      <div class="tab-head">
-        <div>
-          <h2>بساعدك</h2>
-          <p class="tab-sub">بساعدك: بوت خاص بيك إنت، ورا كلمة سر اللوحة وكود المالك. يساعدك في إدارة المنصة، وكتابة الأسئلة، وشرح الدروس.</p>
-        </div>
-      </div>
-      <div id="upd-card" hidden></div>
-      <div id="asst-body"><p class="muted">بنجهّز المساعد…</p></div>
-    </section>
   </div>
 </div>
 
@@ -422,8 +403,7 @@
 <script src="assets/vendor/pdf.min.js?v=20261214a"></script>
 <script src="assets/js/pdfimport.js?v=20261214b"></script>
 <script src="assets/js/panel-boot.js?v=20261221b"></script>
-<script src="assets/js/admin.js?v=20261220f"></script>
-<script src="assets/js/assistant.js?v=20261211p"></script>
+<script src="assets/js/admin.js?v=20261222a"></script>
 <script src="assets/js/refresh.js?v=20261212a"></script>
   <script src="assets/js/guard.js?v=20261214c"></script>
 <div class="img-zoom" id="img-zoom" hidden><img alt=""><span class="img-zoom-hint">دوس على الصورة تكبّرها · دوس برّه تقفلها</span><button type="button" class="img-zoom-x" aria-label="قفل">✕</button></div>
