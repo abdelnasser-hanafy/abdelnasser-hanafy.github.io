@@ -290,6 +290,11 @@
   REMOTE.adminLiveLinkSet = function (pw, exam, pass) { return rpc("admin_live_link_set", { p_password: pw, p_exam: exam, p_pass: pass }); };
   REMOTE.adminLiveLinkRegen = function (pw, exam) { return rpc("admin_live_link_regen", { p_password: pw, p_exam: exam }); };
   REMOTE.adminLiveLinkRevoke = function (pw, exam) { return rpc("admin_live_link_revoke", { p_password: pw, p_exam: exam }); };
+  /* لينك المعلم الموحّد: لينك واحد + كلمة سر واحدة لكل الامتحانات */
+  REMOTE.adminTeacherLink = function (pw) { return rpc("admin_teacher_link", { p_password: pw }); };
+  REMOTE.adminTeacherLinkSet = function (pw, pass) { return rpc("admin_teacher_link_set", { p_password: pw, p_pass: pass }); };
+  REMOTE.adminTeacherLinkRegen = function (pw) { return rpc("admin_teacher_link_regen", { p_password: pw }); };
+  REMOTE.adminTeacherLinkRevoke = function (pw) { return rpc("admin_teacher_link_revoke", { p_password: pw }); };
   REMOTE.adminAttemptNote = function (pw, attempt, note) {
     return rpc("admin_attempt_note", { p_password: pw, p_attempt: attempt, p_note: note == null ? "" : String(note) });
   };

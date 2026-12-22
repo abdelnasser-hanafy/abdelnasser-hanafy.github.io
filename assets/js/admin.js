@@ -4647,7 +4647,7 @@
   }
 
   /* ---------- لينك المعلم (قراءة فقط) ---------- */
-  function nwLinkUrl(tok) { return "https://abdelnasser-hanafy.github.io/live.html?t=" + tok; }
+  function nwLinkUrl(tok) { return "https://abdelnasser-hanafy.github.io/teacher.html?t=" + tok; }
 
   function nwDrawQr(cv, text) {
     if (!cv || !window.qrcode) return;
@@ -4669,7 +4669,7 @@
     var p = (inp && inp.value || "").trim();
     if (p.length < 6) { toast("كلمة السر 6 حروف على الأقل"); return; }
     if (btn) { btn.disabled = true; btn.textContent = "بنحفظ…"; }
-    window.REMOTE.adminLiveLinkSet(DB.pw, NW.exam, p).then(function (r) {
+    window.REMOTE.adminTeacherLinkSet(DB.pw, p).then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = "حفظ"; }
       if (!r || !r.ok) { toast("مقدرناش نحفظ كلمة السر"); return; }
       toast("اتحفظت كلمة سر المعلم");
@@ -4680,13 +4680,12 @@
   function nwLinkPaint() {
     var box = $("#nw-link");
     if (!box) return;
-    if (!NW.exam) { box.innerHTML = ""; return; }
     box.innerHTML = '<p class="muted">بنجيب لينك المعلم…</p>';
-    window.REMOTE.adminLiveLink(DB.pw, NW.exam).then(function (r) {
+    window.REMOTE.adminTeacherLink(DB.pw).then(function (r) {
       if (!r || !r.ok) { box.innerHTML = ""; return; }
       if (!r.exists) {
         box.innerHTML = '<h3>لينك المعلم</h3>' +
-          '<p>لينك لوحده للمعلم بكلمة سر خاصة بيه: يشوف مين امتحن ودرجاتهم وإجاباتهم وينزّل الملفات. قراءة فقط — مش بيدخل اللوحة ومش بيعدّل أي حاجة.</p>' +
+          '<p>لينك واحد للمعلم بكلمة سر خاصة بيه — مش محتاج تبعت له لينك لكل امتحان. يفتحه يلاقي كل الامتحانات (اللي خلص واللي جاي) بحالتها وتاريخها، يختار أي امتحان يشوف مين امتحن ودرجاتهم وإجاباتهم، وينزّل PDF وExcel وورقة الامتحان. قراءة فقط — مش بيدخل اللوحة ومش بيعدّل أي حاجة.</p>' +
           '<label class="field"><span>كلمة سر المعلم (6 حروف على الأقل)</span>' +
           '<input type="password" id="nw-link-pw" autocomplete="new-password" placeholder="••••••"></label>' +
           '<button type="button" class="btn btn-blue btn-block" id="nw-link-make">إنشاء اللينك</button>';
@@ -4695,7 +4694,8 @@
         return;
       }
       var url = nwLinkUrl(r.token);
-      box.innerHTML = '<h3>لينك المعلم</h3>' +
+      box.innerHTML = '<h3>لينك المعلم — كل الامتحانات</h3>' +
+        '<p class="rp-note" style="margin:0 0 8px">لينك واحد لكل الامتحانات. ابعت اللينك والكلمة السر للمعلم مرة واحدة.</p>' +
         '<div class="nw-link-row"><input readonly dir="ltr" id="nw-link-url" value="' + esc(url) + '">' +
         '<button type="button" class="btn btn-line btn-sm" id="nw-link-copy">نسخ</button></div>' +
         '<div class="nw-link-acts">' +
@@ -4733,7 +4733,7 @@
       if (rg) rg.addEventListener("click", function () {
         if (!confirm("لينك جديد معناه إن اللينك القديم يقف على طول. تعمل لينك جديد؟")) return;
         rg.disabled = true;
-        window.REMOTE.adminLiveLinkRegen(DB.pw, NW.exam).then(function (res) {
+        window.REMOTE.adminTeacherLinkRegen(DB.pw).then(function (res) {
           toast(res && res.ok ? "اتعمل لينك جديد" : "مقدرناش");
           nwLinkPaint();
         }).catch(function () { rg.disabled = false; toast("مقدرناش"); });
@@ -4742,7 +4742,7 @@
       if (rv) rv.addEventListener("click", function () {
         if (!confirm("هتلغي لينك المعلم؟ مش هيفتح تاني لحد ما تعمل واحد جديد.")) return;
         rv.disabled = true;
-        window.REMOTE.adminLiveLinkRevoke(DB.pw, NW.exam).then(function () {
+        window.REMOTE.adminTeacherLinkRevoke(DB.pw).then(function () {
           toast("اللينك اتلغى");
           nwLinkPaint();
         }).catch(function () { rv.disabled = false; toast("مقدرناش"); });

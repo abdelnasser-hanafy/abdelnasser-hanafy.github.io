@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /panel-
 Disallow: /sup.html
+Disallow: /teacher.html
+Disallow: /live.html
 
 Sitemap: https://abdelnasser-hanafy.github.io/sitemap.xml
