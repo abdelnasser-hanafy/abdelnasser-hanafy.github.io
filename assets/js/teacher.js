@@ -58,6 +58,13 @@
     return q.mine === q.correct ? "ok" : "bad";
   }
   var STATUS = { open: "مفتوح", upcoming: "لسه جاي", closed: "مقفول", hidden: "مخفي" };
+  function countTxt(n) {
+    if (!n) return "مفيش امتحانات";
+    if (n === 1) return "امتحان واحد";
+    if (n === 2) return "امتحانين";
+    if (n <= 10) return n + " امتحانات";
+    return n + " امتحان";
+  }
 
   function closed(kind) {
     var h = kind === "revoked"
@@ -119,7 +126,7 @@
     return '<button type="button" class="tc-ex" data-ex="' + esc(x.id) + '">' +
       '<span class="r1"><b>' + esc(x.title) + '</b><span class="tc-chip ' + esc(st) + '">' + esc(STATUS[st] || "") + "</span></span>" +
       '<span class="meta">' + meta.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") +
-        "<span>امتحن: <i dir='ltr'>" + (x.submitted || 0) + "</i></span>" +
+        "<span>سلّموا: <i dir='ltr'>" + (x.submitted || 0) + "</i></span>" +
         "<span>الدرجة: <i dir='ltr'>" + (x.marks || 0) + "</i></span>" +
         (x.avg != null ? "<span>المتوسط: <i dir='ltr'>" + x.avg + "%</i></span>" : "") +
       "</span></button>";
@@ -129,7 +136,7 @@
     if (ST.timer) { clearInterval(ST.timer); ST.timer = null; }
     var list = ST.exams || [];
     var html = '<div class="tc-card"><div class="tc-title"><b>كل الامتحانات</b>' +
-      '<span>' + list.length + (list.length === 1 ? " امتحان" : " امتحان") + " · بيتحدّث لوحده</span></div>" +
+      '<span>' + countTxt(list.length) + " · بيتحدّث لوحده</span></div>" +
       '<p class="tc-muted" style="text-align:right;padding:6px 0 0">اختار أي امتحان تشوف درجات طلابه وإجاباتهم، وتنزّل الـPDF والـExcel.</p></div>';
     if (!list.length) {
       html += '<div class="tc-card"><p class="tc-muted">مفيش امتحانات على المنصة لسه.</p></div>';
