@@ -920,7 +920,7 @@
           var hasScore = last.score !== null && last.score !== undefined;
           var savedScore = Number(last.score || 0);
           var savedTotal = Number(last.total || 0);
-          var savedPending = 0;
+          var savedPending = Number((last && last.pending) || 0);
           var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
           resName = String(last.name || name || "").trim();
           resShow = resName;
@@ -950,7 +950,7 @@
         var wrong = rv.review || [];
         var savedScore = Number(last.score || 0);
         var savedTotal = Number(last.total || 0);
-        var savedPending = 0;
+        var savedPending = Number((last && last.pending) || 0);
         var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
         resName = String(last.name || name || "").trim();
         resShow = resName;

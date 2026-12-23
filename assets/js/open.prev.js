@@ -23,6 +23,241 @@
   var cfg = null, attempt = null, questions = [], answers = [], fb = [], essays = {}, cur = 0;
   var reviewMode = false;
 
+  /* ---------- حفظ محلي: إجابات الطالب على جهازه ----------
+     كل إجابة بتتسجل في المتصفح لحظة اختيارها، ومعاها الوقت الفاضل ورقم السؤال.
+     لو الصفحة اتعملها refresh أو الموبايل قفل أو النت قطع، كل حاجة بترجع زي ما هي. */
+  var LKEY = (examId || linkTok) ? "abnh.lx." + (examId || "t:" + linkTok) : "";
+  var LOCAL_TTL = 3 * 24 * 60 * 60 * 1000;
+  var SYNC = { failed: false, submitting: false, timer: null, retrySave: null, pushNow: false, offline: false };
+  var pushSaveRef = null;
+
+  function lstore() { try { return window.localStorage; } catch (e) { return null; } }
+  function lread() {
+    if (!LKEY) return null;
+    var st = lstore(); if (!st) return null;
+    try {
+      var raw = st.getItem(LKEY); if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== "object") return null;
+      if (o.at && (Date.now() - o.at) > LOCAL_TTL) { try { st.removeItem(LKEY); } catch (e2) {} return null; }
+      return o;
+    } catch (e) { return null; }
+  }
+  function lwrite(o) {
+    if (!LKEY || !o) return false;
+    var st = lstore(); if (!st) return false;
+    try { o.at = Date.now(); st.setItem(LKEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+
+  /* لقطة من حالة الامتحان بتتكتب على الجهاز */
+  function snapshot(state) {
+    if (PREVIEW || !LKEY) return null;
+    var old = lread() || {};
+    var live = questions.length > 0;
+    var o = {
+      v: 1,
+      exam: examId || old.exam || "",
+      attempt: attempt || old.attempt || null,
+      name: resShow || resName || old.name || "",
+      group: resGroup || old.group || "",
+      title: (cfg && cfg.title) || old.title || "",
+      minutes: (cfg && cfg.minutes) || old.minutes || 15,
+      questions: live ? questions.map(function (q, i) {
+        return { q: q.q, type: q.type || "mcq", options: q.options || [], points: q.points || 1,
+          image: q.image || "", media: q.media || {}, why_media: q.why_media || {}, why: q.why || "",
+          slot: q.slot == null ? i : q.slot };
+      }) : (old.questions || []),
+      answers: live ? packAnswers() : (old.answers || []),
+      essays: live ? packEssays() : (old.essays || {}),
+      cur: live ? cur : (old.cur || 0),
+      endsAt: endsAt || old.endsAt || 0,
+      startedAt: startedAt || old.startedAt || 0,
+      state: state || old.state || "active",
+      subId: old.subId || "",
+      payload: old.payload || null
+    };
+    lwrite(o);
+    return o;
+  }
+
+  /* سطر صغير فوق كارت الامتحان */
+  function setBar(show, text) {
+    var b = document.getElementById("qz-localbar");
+    if (!show) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "qz-localbar";
+      b.className = "qz-localbar";
+      var card = (mount && mount.querySelector && mount.querySelector(".open-card")) || mount;
+      if (card && card.insertBefore) card.insertBefore(b, card.firstChild);
+    }
+    b.textContent = text || "إجاباتك محفوظة على جهازك — هتتسلّم أول ما النت يرجع";
+  }
+  function refreshBar() {
+    var loc = lread();
+    var pending = !!(loc && loc.state === "submitting");
+    var off = (navigator.onLine === false) || SYNC.failed || SYNC.offline;
+    setBar(pending || off);
+  }
+
+  /* ---------- التسليم في الطابور: بيتعاد لوحده لما النت يرجع ---------- */
+  function queueSubmit() {
+    if (PREVIEW || !LKEY) return;
+    var loc = snapshot("submitting");
+    if (!loc) return;
+    loc.state = "submitting";
+    loc.payload = { answers: packAnswers(), essays: packEssays() };
+    if (!loc.subId) loc.subId = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    lwrite(loc);
+    refreshBar();
+    scheduleRetry(2500);
+  }
+  function scheduleRetry(ms) {
+    if (SYNC.timer) { clearTimeout(SYNC.timer); SYNC.timer = null; }
+    SYNC.timer = setTimeout(tryQueued, ms || 6000);
+  }
+  function tryQueued() {
+    SYNC.timer = null;
+    var loc = lread();
+    if (!loc || loc.state !== "submitting" || !loc.attempt) { refreshBar(); return; }
+    if (SYNC.submitting) { scheduleRetry(4000); return; }
+    if (navigator.onLine === false) { scheduleRetry(6000); return; }
+    var fn = window.REMOTE && window.REMOTE.examSubmit;
+    if (!fn) { scheduleRetry(8000); return; }
+    SYNC.submitting = true;
+    var pl = loc.payload || { answers: loc.answers || [], essays: loc.essays || {} };
+    fn(loc.attempt, pl.answers || [], pl.essays || {}).then(function (r) {
+      SYNC.submitting = false;
+      if (r && (r.ok || r.result)) { markDone(r.result || r); return; }
+      if (r && (r.reason === "done" || r.reason === "expired")) {
+        loc.state = "done"; lwrite(loc); showLocalDone(loc); return;
+      }
+      if (r && (r.reason === "locked" || r.reason === "no_attempts" || r.reason === "bad_name")) {
+        loc.state = "error"; loc.reason = r.reason; lwrite(loc); showErrorScreen(loc); return;
+      }
+      scheduleRetry(8000);
+    }).catch(function () {
+      SYNC.submitting = false;
+      SYNC.failed = true;
+      refreshBar();
+      scheduleRetry(6000);
+    });
+  }
+  function markDone(r) {
+    if (SYNC.timer) { clearTimeout(SYNC.timer); SYNC.timer = null; }
+    var loc = lread() || {};
+    lwrite({ v: 1, exam: loc.exam || examId || "", attempt: loc.attempt || attempt || null,
+      name: loc.name || resName || "", group: loc.group || resGroup || "",
+      title: (cfg && cfg.title) || loc.title || "", state: "done",
+      score: (r && r.score != null) ? r.score : null, total: (r && r.total != null) ? r.total : null });
+    if (!cfg) cfg = { title: loc.title || "", minutes: loc.minutes || 15, count: 0, marks: 0, show_feedback: true };
+    if (!resName) { resName = loc.name || ""; resShow = resName; }
+    if (!resGroup) resGroup = loc.group || "";
+    submitted = true;
+    SYNC.failed = false;
+    SYNC.offline = false;
+    if (tick) { clearInterval(tick); tick = null; }
+    if (beat) { clearInterval(beat); beat = null; }
+    renderResult(r, !!(r && r.late));
+    if (kind === "exam" && !PREVIEW && attempt && window.REMOTE.examReview && r && !r.review) {
+      window.REMOTE.examReview(attempt).then(function (rv) {
+        if (!rv || !rv.ok || !rv.allowed || !rv.review) return;
+        r.review = rv.review;
+        renderResult(r, !!(r && r.late));
+      }).catch(function () {});
+    }
+  }
+  function showLocalDone(loc) {
+    var sc = (loc && loc.score != null && loc.total != null) ? loc.score + " / " + loc.total : "";
+    msgBoxHTML("إنت سلّمت الامتحان ده",
+      (sc ? 'درجتك المسجلة: <b dir="ltr">' + esc(sc) + "</b>. " : "") +
+      "التسليم اتسجل عند المعلّم. لو محتاج تعيد المحاولة، " + supportA() + ".",
+      '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>');
+  }
+  function showErrorScreen(loc) {
+    msgBoxHTML("التسليم ما تمّش",
+      "إجاباتك محفوظة على جهازك، بس السيرفر رفض التسليم" +
+      (loc && loc.reason === "locked" ? " لأن المحاولة مقفولة" : "") + ". " + supportA() + " عشان يفتحهالك.",
+      '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>');
+  }
+  function restoreLocal(loc) {
+    if (!loc) return;
+    cfg = cfg || { kind: "exam", id: targetId || loc.exam || "", title: loc.title || "", chapter: "",
+      ask_name: true, count: (loc.questions || []).length, marks: 0, minutes: loc.minutes || 15,
+      show_feedback: true, access_mode: "anyone", state: "open", random_order: false };
+    if (loc.title && !cfg.title) cfg.title = loc.title;
+    attempt = loc.attempt || attempt || null;
+    resName = loc.name || resName || "";
+    resShow = resName;
+    resGroup = loc.group || resGroup || "";
+    if ((loc.questions || []).length) {
+      questions = loc.questions.map(function (q, i) {
+        return { q: q.q, type: q.type || "mcq", options: q.options || [], points: q.points || 1,
+          image: q.image || "", media: q.media || {}, why_media: q.why_media || {}, why: q.why || "",
+          slot: q.slot == null ? i : q.slot };
+      });
+      answers = questions.map(function (q, i) {
+        var v = (loc.answers || [])[q.slot == null ? i : q.slot];
+        return (v === null || v === undefined) ? null : Number(v);
+      });
+      essays = {};
+      Object.keys(loc.essays || {}).forEach(function (k) {
+        var s2 = Number(k), idx = -1;
+        for (var z = 0; z < questions.length; z++) { if (questions[z].slot === s2) { idx = z; break; } }
+        if (idx >= 0) essays[idx] = loc.essays[k] || "";
+      });
+    }
+    startedAt = loc.startedAt || Date.now();
+    endsAt = loc.endsAt || (startedAt + (loc.minutes || 15) * 60000);
+    startLeft = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+    if (window.SUPPORT) { SUPPORT.setExam((cfg && cfg.title) || ""); SUPPORT.setName(resName); SUPPORT.setGroup(resGroup); }
+  }
+  function offlineQuiz(loc) {
+    restoreLocal(loc);
+    if (!questions.length) { showLocalDone(loc); return; }
+    SYNC.offline = true;
+    resumed = true;
+    cur = Math.min(Math.max(0, Number(loc.cur) || 0), questions.length - 1);
+    renderQuiz();
+    bigAlert("النت مش واصل · إجاباتك بتتحفظ على جهازك وهتترفع أول ما يرجع.", "warn", 7000);
+  }
+  function resumePending(loc) {
+    restoreLocal(loc);
+    submitted = true;
+    mount.innerHTML = '<div class="open-card">' +
+      '<div class="panel open-msg">' +
+        '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+        "<h2>إجاباتك محفوظة على جهازك</h2>" +
+        "<p>التسليم لسه ما وصلش للسيرفر لأن النت كان قاطع. إجاباتك كلها محفوظة، وهتتسلّم لوحدها أول ما النت يرجع — من غير ما تبدأ من الأول.</p>" +
+        '<div class="open-msg-actions">' +
+          '<button class="btn btn-blue" type="button" id="q-retry">جرّب تسلّم دلوقتي</button>' +
+          '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
+        "</div>" +
+        supportRow() +
+      "</div></div>";
+    setBar(true);
+    var b = document.getElementById("q-retry");
+    if (b) b.addEventListener("click", function () {
+      b.disabled = true;
+      tryQueued();
+      setTimeout(function () { b.disabled = false; }, 4000);
+    });
+    scheduleRetry(800);
+  }
+
+  window.addEventListener("online", function () {
+    SYNC.failed = false;
+    var loc = lread();
+    if (loc && loc.state === "submitting") { scheduleRetry(400); return; }
+    if (SYNC.offline) {
+      SYNC.offline = false;
+      if (pushSaveRef) { try { pushSaveRef(true); } catch (e) {} }
+      bigAlert("النت رجع · إجاباتك بتترفع للسيرفر.", "cheer", 5000);
+    }
+    refreshBar();
+  });
+  window.addEventListener("offline", function () { SYNC.offline = true; refreshBar(); });
+
   /* ترتيب الأسئلة: لو الامتحان بترتيب عشوائي، كل طالب بيشوف ترتيب مختلف.
      الإجابات بتتحفظ في مكانها الأصلي (slot) عشان التصحيح والتقارير تفضل مظبوطة. */
   function orderQuestions(list, aid, shuffle) {
@@ -59,6 +294,7 @@
     return out;
   }
   var startedAt = 0, tick = null, submitted = false, resName = "", resShow = "", resGroup = "", endsAt = 0;
+  var lastLeaveAt = 0;   /* آخر خروج محسوب — عشان الخروج الواحد مايتحسبش مرتين */
   var wmEl = null, guardBound = false, lockedScreen = false, lockHook = null;
   var startLeft = null, resumed = false, saveTimer = null, lastSave = 0, beat = null, pvQuestions = null;
 
@@ -122,6 +358,131 @@
       "<h2>" + esc(title) + "</h2><p>" + esc(text) + "</p>" +
       (action ? '<div class="open-msg-actions">' + action + "</div>" : "") + "</div>";
   }
+  function msgBoxHTML(title, html, action) {
+    mount.innerHTML = '<div class="panel open-msg">' +
+      '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+      "<h2>" + esc(title) + "</h2><p>" + html + "</p>" +
+      (action ? '<div class="open-msg-actions">' + action + "</div>" : "") + "</div>";
+  }
+  /* ---------- «الدعم معاك»: واتساب المستر برسالة جاهزة ---------- */
+  var WA_PHONE = "201558529716";
+  var WA_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="currentColor">' +
+    '<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.6-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.7 2.7 4.2 3.7 2.1.8 2.5.7 2.9.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.1-.1-.3-.2Z"/></svg>';
+  function waLink(text) { return "https://wa.me/" + WA_PHONE + "?text=" + encodeURIComponent(text); }
+  function supportMsg() {
+    var t = "السلام عليكم م/ سعيد،";
+    t += (cfg && cfg.title) ? " عندي مشكلة في امتحان " + cfg.title : " عندي مشكلة في المنصة";
+    var nm = resShow || resName;
+    if (nm) t += " — اسمي: " + nm;
+    return t;
+  }
+  function supportHref() { return waLink(supportMsg()); }
+  function reentryHref() {
+    var t = "السلام عليكم م/ سعيد، محاولتي مقفولة في امتحان " + ((cfg && cfg.title) || "");
+    var nm = resShow || resName;
+    if (nm) t += " — اسمي: " + nm;
+    if (resGroup) t += " — مجموعتي: " + resGroup;
+    t += " — ممكن تدخلني؟";
+    return waLink(t);
+  }
+  /* ---------- طلب إعادة دخول: بيتسجل في جدول الطلبات + واتساب ---------- */
+  var REQPOLL = { timer: null, tries: 0, slow: false };
+  function sbRpc(fn, body) {
+    var c = window.SUPABASE || {};
+    if (!c.url || !c.key) return Promise.reject(new Error("no-config"));
+    return fetch(String(c.url).replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: c.key, Authorization: "Bearer " + c.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) { var e = new Error(t || String(r.status)); e.status = r.status; throw e; }
+        try { return JSON.parse(t); } catch (e2) { return t; }
+      });
+    });
+  }
+  function reqState(txt) {
+    var el = document.getElementById("qz-req-state");
+    if (el) { el.textContent = txt; el.classList.add("show"); }
+  }
+  function stopPoll() { if (REQPOLL.timer) { clearInterval(REQPOLL.timer); REQPOLL.timer = null; } }
+  function pollRequest() {
+    if (!attempt) return;
+    var tick = function () {
+      if (REQPOLL.tries++ > 12 && !REQPOLL.slow) {
+        REQPOLL.slow = true;
+        if (REQPOLL.timer) { clearInterval(REQPOLL.timer); REQPOLL.timer = setInterval(tick, 60000); }
+      }
+      if (navigator.onLine === false) return;
+      sbRpc("exam_request_status", { p_attempt: attempt }).then(function (r) {
+        var st = r && r.status;
+        if (st === "pending") { reqState("طلبك وصل، مستني موافقة المعلّم."); return; }
+        if (st === "approved") { reqState("اتوافق عليك — دوس «جرّب تفتح تاني»."); stopPoll(); return; }
+        if (st === "rejected") { reqState("طلبك اترفض — كلّم الدعم."); stopPoll(); }
+      }).catch(function () {});
+    };
+    tick();
+    if (!REQPOLL.timer) { REQPOLL.tries = 0; REQPOLL.slow = false; REQPOLL.timer = setInterval(tick, 30000); }
+  }
+  function openRequest() {
+    if (!attempt) { reqState("مفيش محاولة مسجّلة هنا."); return; }
+    reqState("بنبعت طلبك…");
+    var fail = function (e) {
+      var st = e && e.status;
+      reqState((st === 404 || st === 400)
+        ? "طلبات الدخول لسه مش متفعّلة — ابعت واتساب."
+        : "مشكلة في الاتصال — الطلب مش اتبعت.");
+    };
+    /* لو الطلب اتراجع قبل كده متبعتش طلب جديد يلخبط حالة المدرس */
+    sbRpc("exam_request_status", { p_attempt: attempt }).then(function (r0) {
+      var st0 = r0 && r0.status;
+      if (st0 === "approved") { reqState("اتوافق عليك — دوس «جرّب تفتح تاني»."); return; }
+      if (st0 === "rejected") { reqState("طلبك اترفض — كلّم الدعم."); return; }
+      sbRpc("exam_request_open", {
+        p_exam: targetId || examId || "", p_attempt: attempt,
+        p_name: resShow || resName || "", p_group: resGroup || ""
+      }).then(function (r) {
+        reqState(r && r.ok ? "طلبك وصل، مستني موافقة المعلّم." : "مقدرناش نبعت الطلب.");
+        if (r && r.ok) pollRequest();
+      }).catch(fail);
+    }).catch(function () {
+      sbRpc("exam_request_open", {
+        p_exam: targetId || examId || "", p_attempt: attempt,
+        p_name: resShow || resName || "", p_group: resGroup || ""
+      }).then(function (r) {
+        reqState(r && r.ok ? "طلبك وصل، مستني موافقة المعلّم." : "مقدرناش نبعت الطلب.");
+        if (r && r.ok) pollRequest();
+      }).catch(fail);
+    });
+  }
+
+  function supportA(label) {
+    return '<a class="sup-link" href="' + esc(supportHref()) + '" target="_blank" rel="noopener">' +
+      esc(label || "كلّم الدعم") + "</a>";
+  }
+  function supportRow() {
+    return '<div class="sup-row"><a class="sup-btn" href="' + esc(supportHref()) + '" target="_blank" rel="noopener" ' +
+      'aria-label="كلّم الدعم على واتساب">' + WA_ICON + "<span>الدعم معاك</span></a></div>";
+  }
+  /* ستايل الزرار وسطر الحفظ (بيتحقن مرة واحدة، من غير أي تغيير في ملف الستايل الأساسي) */
+  (function supportCSS() {
+    if (document.getElementById("sup-css") || !document.head) return;
+    var st = document.createElement("style");
+    st.id = "sup-css";
+    st.textContent =
+      ".sup-row{display:flex;justify-content:center;margin:14px 0 2px}" +
+      ".sup-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:#fff;" +
+      "border:1px solid rgba(13,35,64,.14);color:#0d2340;text-decoration:none;font-size:12.5px;font-weight:800;" +
+      "box-shadow:0 6px 16px rgba(4,16,31,.08)}" +
+      ".sup-btn svg{width:15px;height:15px;flex:0 0 auto;color:#1FA855}" +
+      ".sup-btn:active{background:#eef4fb}" +
+      ".sup-link{color:#1f5fae;font-weight:800;text-decoration:underline;text-underline-offset:3px}" +
+      ".qz-localbar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 13px;border-radius:12px;" +
+      "background:#FFF4E5;border:1px solid #F3C98B;color:#8A5A00;font-size:12.5px;font-weight:700;line-height:1.55}" +
+      ".qz-localbar::before{content:\"●\";color:#E8A33D;font-size:9px;flex:0 0 auto}";
+    document.head.appendChild(st);
+  })();
+
   var ICON = {
     check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -159,15 +520,19 @@
   ready.then(function (r) {
     if (!r || !r.ok) {
       var reasons = {
-        closed: ["الامتحان مقفول دلوقتي", "المعلّم قفل الامتحان ده. كلّمه لو محتاجه."],
+        closed: ["الامتحان مقفول دلوقتي", "المعلّم قفل الامتحان ده."],
         soon: ["الامتحان لسه مفتحش", "الامتحان ده ليه ميعاد. جرّب تفتحه في وقته."],
         empty: ["مفيش أسئلة لسه", "الامتحان ده لسه من غير أسئلة."],
         missing: ["الامتحان مش موجود", "يمكن اللينك قديم. خد اللينك من المعلّم تاني."],
         need_code: ["الامتحان ده بكود", "الامتحان ده مخصوص لطلاب بكود. ادخل بكودك الأول."],
         bad_code: ["الكود مش صح", "ادخل بكودك من صفحة الدخول وجرّب تاني."],
-        not_allowed: ["الامتحان ده مش لك", "الامتحان ده مخصوص لطلاب معيّنين. كلّم المعلّم."]
+        not_allowed: ["الامتحان ده مش لك", "الامتحان ده مخصوص لطلاب معيّنين."]
       };
       var m = reasons[r && r.reason] || reasons.missing;
+      if (r && (r.reason === "closed" || r.reason === "not_allowed")) {
+        msgBoxHTML(m[0], esc(m[1]) + " " + supportA() + " لو محتاج مساعدة.");
+        return;
+      }
       msgBox(m[0], m[1]);
       return;
     }
@@ -200,6 +565,14 @@
       closes_at: r.closes_at || null,
       random_order: !!r.random_order
     };
+    if (window.SUPPORT) { SUPPORT.setExam(cfg.title); SUPPORT.setName(""); }
+    /* محاولة محفوظة على الجهاز من قبل (النت كان قاطع) */
+    var loc0 = lread();
+    if (loc0 && loc0.attempt && loc0.state === "submitting") { resumePending(loc0); return; }
+    if (loc0 && loc0.attempt && loc0.state === "active" && (loc0.questions || []).length && loc0.name) {
+      start(loc0.name, loc0.group || "");
+      return;
+    }
     if (cfg.state === "soon") { renderSoon(); return; }
     if (cfg.state === "closed") {
       reviewMode = true;
@@ -213,12 +586,32 @@
     }
     renderIntro();
   }).catch(function () {
+    /* النت قاطع: بنكمّل من اللي محفوظ على الجهاز */
+    var loc = lread();
+    if (loc && loc.state === "submitting" && loc.attempt) { resumePending(loc); return; }
+    if (loc && loc.state === "active" && loc.attempt && (loc.questions || []).length) { offlineQuiz(loc); return; }
+    if (loc && loc.state === "done") { showLocalDone(loc); return; }
+    if (loc && loc.state === "error") { showErrorScreen(loc); return; }
     msgBox("مش عارفين نجيب الامتحان", "في مشكلة في الاتصال. حدّث الصفحة وجرّب تاني.");
   });
 
   /* ---------- مفيش امتحان محدّد: قايمة الامتحانات المتاحة ---------- */
   function renderNoExam() {
     var C = window.CHEERS || {};
+    function pushCardHTML() {
+      if (PREVIEW) return "";
+      if (!window.PUSH || !window.PUSH.supported()) return "";
+      if (window.PUSH.permission() === "granted") return "";
+      return '<div class="push-card" id="push-card">' +
+        '<div class="pc-top"><span class="pc-bell">🔔</span>' +
+          '<div class="pc-txt"><b>عايز تعرف درجتك أول واحد؟</b>' +
+          '<p>شغّل الإشعارات: أول ما درجة سؤالك المقالي تتحسب، أو امتحان جديد يفتح، هيوصلك إشعار على شاشة الموبايل.</p></div>' +
+        '</div>' +
+        '<div class="pc-acts"><button type="button" class="btn btn-primary" id="push-on">شغّل الإشعارات</button>' +
+        '<span class="pc-note" id="push-note">دوسة واحدة، وتقدر توقفها في أي وقت من المتصفح.</span></div>' +
+      '</div>';
+    }
+
     mount.innerHTML = '' +
       '<div class="open-card">' +
         '<div class="panel cheer-empty">' +
@@ -230,6 +623,7 @@
             '<button class="btn btn-blue btn-sm" type="button" id="empty-retry">حدّث الصفحة</button>' +
             '<a class="btn btn-line btn-sm" href="index.html">رجوع للمنصة</a>' +
           "</div>" +
+          supportRow() +
         "</div>" +
       "</div>";
     var b = document.getElementById("empty-retry");
@@ -261,6 +655,7 @@
             }).join("") + "</div>" +
             '<p class="state-slogan">' + esc(SLOGAN) + '</p>' +
             '<a class="btn btn-line btn-block" href="index.html">رجوع للمنصة</a>' +
+            supportRow() +
           "</div>" +
         "</div>";
     }).catch(function () {
@@ -296,6 +691,7 @@
           '<p class="state-note">سيبه مفتوح، والصفحة هتفتح الامتحان لوحدها أول ما يبدأ.</p>' +
           '<div class="open-msg-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
             '<button class="btn btn-blue" type="button" id="soon-retry">جرّب دلوقتي</button></div>' +
+          supportRow() +
         "</div>" +
       "</div>";
     document.getElementById("soon-retry").addEventListener("click", function () { location.reload(); });
@@ -350,6 +746,7 @@
           '<p class="open-hint" id="f-hint"></p>' +
         "</div>" +
         '<p class="open-foot">الامتحان ده مش محتاج كود. النتيجة بتظهرلك في الآخر وبتوصل للمعلّم باسمك.</p>' +
+        supportRow() +
       "</div>";
 
     var nameEl = document.getElementById("f-name");
@@ -374,11 +771,16 @@
       setErr(nameWrap, nameErr, pn);
       setErr(groupWrap, groupErr, pg);
       hint.classList.remove("show");
-      if (pn) { nameEl.focus(); return; }
-      if (pg) { groupEl.focus(); return; }
       var pn2 = nameEl.value.replace(/\s+/g, " ").trim();
       var pg2 = groupEl.value.replace(/\s+/g, " ").trim();
-      if (reviewMode) { renderReview(pn2, pg2, ""); return; }
+      if (reviewMode) {
+        if (pn) { nameEl.focus(); return; }
+        if (pg) { groupEl.focus(); return; }
+        renderReview(pn2, pg2, "");
+        return;
+      }
+      /* التحقق النهائي على السيرفر: بيفتح للكود الاستثنائي كمان */
+      if (!pn2) { nameEl.focus(); return; }
       start(pn2, pg2);
     }
     document.getElementById("start-btn").addEventListener("click", go);
@@ -400,6 +802,13 @@
       return;
     }
     if (r && r.reason === "no_attempts") { renderReview(name, group, r.message); return; }
+    if (r && r.reason === "locked") {
+      msgBoxHTML("الامتحان مقفول",
+        "الامتحان اتقفل لأنك خرجت من الصفحة أكتر من المسموح. " + supportA() + " عشان يفتحهالك تاني.",
+        '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>');
+      return;
+    }
+    if (r && r.reason === "other_device") { deviceBlocked(name, group, r && r.ident); return; }
     var txt = r && r.reason === "no_attempts" ? (r.message || "خلصت عدد المحاولات المسموح بيها في الامتحان ده.") :
       r && r.reason === "not_allowed" ? "الامتحان ده مخصوص لطلاب معيّنين." :
       r && r.reason === "need_code" ? "الامتحان ده محتاج كود. ادخل بكودك الأول." :
@@ -410,10 +819,94 @@
     msgBox(r && r.reason === "locked" ? "الامتحان مقفول" : "مش عارفين نبدأ", txt);
   }
 
+  /* ---------- الجهاز مربوط بجهاز تاني: طلب تغيير الجهاز ---------- */
+  var DEVPOLL = { timer: null, tries: 0, done: false, blocked: false };
+  var DEVTRY = 0;
+  function devClient() {
+    var c = "";
+    try { c = (window.REMOTE && window.REMOTE.device) ? window.REMOTE.device() : ""; } catch (e) { c = ""; }
+    if (!c) { try { c = localStorage.getItem("abnh.device") || ""; } catch (e2) { c = ""; } }
+    return c || "";
+  }
+  function devKey(ident) {
+    var c = devClient();
+    return (c && ident) ? ("dev:" + c + "|" + ident) : "";
+  }
+  function devState(txt) {
+    var el = document.getElementById("dev-state");
+    if (el) { el.textContent = txt; el.classList.add("show"); }
+  }
+  function stopDevPoll() { if (DEVPOLL.timer) { clearInterval(DEVPOLL.timer); DEVPOLL.timer = null; } }
+  function deviceBlocked(name, group, ident) {
+    stopDevPoll();
+    DEVPOLL.tries = 0;
+    DEVPOLL.done = false;
+    DEVPOLL.blocked = false;
+    mount.innerHTML = '<div class="panel open-msg">' +
+      '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+      "<h2>الامتحان مفتوح على جهاز تاني</h2>" +
+      "<p>الامتحان ده بيتفتح من أول جهاز بدأت منه بس، وإنت دلوقتي على جهاز أو متصفح مختلف.</p>" +
+      '<ul class="ready-rules" style="text-align:start;margin:10px 0 0">' +
+        "<li>لو معاك الجهاز اللي بدأت منه، افتح الامتحان منه وكمّل عادي.</li>" +
+        "<li>لو الجهاز باظ أو بيانات المتصفح اتمسحت، بنبعت طلب للمستر يسمح بالجهاز ده.</li>" +
+      "</ul>" +
+      '<p class="open-hint show" id="dev-state">بنسجّل طلبك…</p>' +
+      '<div class="open-msg-actions">' +
+        '<button type="button" class="btn btn-primary" id="dev-retry">جرّب تفتح تاني</button>' +
+        '<a class="btn btn-line" href="index.html">رجوع للمنصة</a>' +
+      "</div>" +
+      supportRow() +
+      "</div>";
+    var btn = document.getElementById("dev-retry");
+    if (btn) btn.addEventListener("click", function () {
+      if (DEVPOLL.blocked) { devState("طلبك اترفض — كلّم الدعم عشان يتصرف."); return; }
+      start(name, group);
+    });
+    pollDev(name, group, ident);
+  }
+  function pollDev(name, group, ident) {
+    var key = devKey(ident);
+    if (!key) { devState("مقدرناش نتابع الطلب — كلّم الدعم."); return; }
+    var tick = function () {
+      if (DEVPOLL.done) return;
+      if (navigator.onLine === false) return;
+      DEVPOLL.tries++;
+      if (DEVPOLL.tries === 40 && DEVPOLL.timer) {
+        clearInterval(DEVPOLL.timer);
+        DEVPOLL.timer = setInterval(tick, 60000);
+      }
+      sbRpc("exam_request_status", { p_attempt: key }).then(function (r) {
+        var st = r && r.status;
+        if (st === "pending") { devState("طلبك وصل، مستني موافقة المستر. الصفحة هتفتح لوحدها أول ما يوافق."); return; }
+        if (st === "approved") {
+          DEVPOLL.done = true;
+          stopDevPoll();
+          if (DEVTRY < 1) { DEVTRY++; devState("اتوافق على الجهاز ده — بنفتح الامتحان…"); start(name, group); return; }
+          devState("اتوافق على الطلب، بس الصفحة لسه مش عارفة تفتح. حدّث الصفحة، ولو لسه، كلّم الدعم.");
+          return;
+        }
+        if (st === "rejected") {
+          DEVPOLL.done = true;
+          DEVPOLL.blocked = true;
+          stopDevPoll();
+          var b = document.getElementById("dev-retry");
+          if (b) b.disabled = true;
+          devState("طلبك اترفض — كلّم الدعم عشان يتصرف.");
+          return;
+        }
+        devState("لسه مفيش طلب مسجّل. دوس «جرّب تفتح تاني»، أو كلّم الدعم.");
+      }).catch(function () { devState("مشكلة في الاتصال — بنحاول تاني لوحدنا."); });
+    };
+    tick();
+    if (!DEVPOLL.timer) DEVPOLL.timer = setInterval(tick, 20000);
+  }
+
   /* مراجعة الغلطات بعد ما الامتحان يقفل (من غير أي تغيير في الدرجة) */
-  function renderReview(name, group, note) {
+  function renderReview(name, group, note, options) {
+    options = options || {};
     mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز مراجعتك…</p></div>';
-    window.REMOTE.examLastAttempt(targetId, name, group).then(function (last) {
+    var lastPromise = options.last ? Promise.resolve(options.last) : window.REMOTE.examLastAttempt(targetId, name, group);
+    lastPromise.then(function (last) {
       if (!last || !last.ok) {
         msgBox("مفيش محاولة مسجلة", (note || "") + " مفيش محاولة مسلّمة بالاسم والمجموعة دول.");
         return;
@@ -423,10 +916,45 @@
           var why = rv && rv.reason === "off" ? "المعلّم قافل عرض الإجابات الصح."
             : rv && rv.reason === "waiting" ? "المراجعة بتفتح بعد ما الامتحان يقفل."
             : "المراجعة مش متاحة دلوقتي.";
-          msgBox("المراجعة مش متاحة", why);
+          /* الطالب اللي بيرجع للصفحة بعد ما سلّم لازم يشوف درجته، مش شاشة فاضية */
+          var hasScore = last.score !== null && last.score !== undefined;
+          var savedScore = Number(last.score || 0);
+          var savedTotal = Number(last.total || 0);
+          var savedPending = 0;
+          var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
+          resName = String(last.name || name || "").trim();
+          resShow = resName;
+          resGroup = last.group || group || "";
+          mount.innerHTML = '<div class="panel open-msg">' +
+            '<div class="open-msg-icon" aria-hidden="true">!</div>' +
+            "<h2>المراجعة مش متاحة</h2><p>" + esc(why) + "</p>" +
+            (hasScore
+              ? '<div class="res-stats"><div class="stat ok"><b dir="ltr">' + savedScore + " / " + savedTotal +
+                '</b><span>درجتك المسجلة</span></div></div>' +
+                '<p class="muted">إنت سلّمت الامتحان ده بالفعل، والدرجة دي محفوظة عند المعلّم.</p>' +
+                certCardHTML(savedPct, savedTotal, savedPending)
+              : "") +
+            '<div class="open-msg-actions">' +
+              (options.canRetake && options.prepared
+                ? '<button class="btn btn-primary" type="button" id="review-retake">' +
+                  (options.prepared.resume ? "كمّل المحاولة المفتوحة" : "ابدأ محاولة جديدة") + '</button>'
+                : "") +
+              '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div></div>';
+          try { if (hasScore) wireCert(savedPct, savedTotal, savedPending, last); } catch (e) {}
+          var retake = document.getElementById("review-retake");
+          if (retake) retake.addEventListener("click", function () {
+            renderReady(options.prepared, name, group, last);
+          });
           return;
         }
         var wrong = rv.review || [];
+        var savedScore = Number(last.score || 0);
+        var savedTotal = Number(last.total || 0);
+        var savedPending = 0;
+        var savedPct = savedTotal ? pct(savedScore, savedTotal) : 0;
+        resName = String(last.name || name || "").trim();
+        resShow = resName;
+        resGroup = last.group || group || "";
         var head = '<div class="open-card res"><div class="res-head">' +
           '<span class="res-badge">مراجعة</span>' +
           '<h1>' + esc(cfg.title || "امتحان") + '</h1>' +
@@ -454,10 +982,20 @@
                 '</div>';
             }).join("") + '</div>'
           : '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة</h4><p class="wa">كل إجاباتك كانت صح.</p></div>';
-        mount.innerHTML = head + body +
-          '<div class="result-actions"><a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
+        mount.innerHTML = head + certCardHTML(savedPct, savedTotal, savedPending) + body +
+          '<div class="result-actions">' +
+            (options.canRetake && options.prepared
+              ? '<button class="btn btn-blue" type="button" id="review-retake">' +
+                (options.prepared.resume ? "كمّل المحاولة المفتوحة" : "ابدأ محاولة جديدة") + '</button>'
+              : "") +
+            '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
           '<p class="open-foot">المراجعة دي للتعليم بس، ودرجتك المسجلة عند المعلّم هي ' +
             (last.score || 0) + ' من ' + (last.total || 0) + ' ومش هتتغير.</p></div>';
+        try { wireCert(savedPct, savedTotal, savedPending, last); } catch (e) {}
+        var retake = document.getElementById("review-retake");
+        if (retake) retake.addEventListener("click", function () {
+          renderReady(options.prepared, name, group, last);
+        });
       });
     }).catch(function () {
       msgBox("مش عارفين نجيب المراجعة", "في مشكلة في الاتصال. جرّب تحدّث الصفحة.");
@@ -486,9 +1024,29 @@
     mount.innerHTML = '<div class="panel"><p class="muted">بنجهّز الامتحان…</p></div>';
     var who = session();
     var code = who && who.code ? who.code : "";
-    window.REMOTE.examPrepare(targetId, name, group, code).then(function (r) {
-      if (!r || !r.ok) { startFailed(r, name, group); return; }
+    var lastPromise = window.REMOTE.examLastAttempt(targetId, name, group).catch(function () { return null; });
+    Promise.all([
+      window.REMOTE.examPrepare(targetId, name, group, code),
+      lastPromise
+    ]).then(function (results) {
+      var r = results[0], last = results[1];
+      if (!r || !r.ok) {
+        if (r && r.reason === "no_attempts") {
+          renderReview(name, group, r.message, { last: last });
+          return;
+        }
+        startFailed(r, name, group);
+        return;
+      }
       if (r.expired && r.result) { startedAt = Date.now(); resName = r.name || name; resGroup = group; renderResult(r.result, true); return; }
+      if (r.resume) {
+        renderReady(r, name, group, last && last.ok ? last : null);
+        return;
+      }
+      if (last && last.ok && last.attempt) {
+        renderReview(name, group, "", { last: last, canRetake: true, prepared: r });
+        return;
+      }
       renderReady(r, name, group);
     }).catch(function (e) {
       try { console.error("STARTFAIL", (e && e.stack) || e); } catch (x) {}
@@ -496,7 +1054,7 @@
     });
   }
 
-  function renderReady(r, name, group) {
+  function renderReady(r, name, group, previous) {
     var leftTxt = "";
     if (r.resume && typeof r.left === "number") leftTxt = clock(r.left);
     var tries = "";
@@ -542,8 +1100,12 @@
           "</div>" +
           '<button class="btn btn-primary btn-block btn-lg" type="button" id="ready-start">' +
             (r.resume ? "كمّل الامتحان" : "ابدأ الآن") + "</button>" +
+          (previous && previous.ok
+            ? '<button class="btn btn-line btn-block" type="button" id="previous-result">عرض آخر نتيجة</button>'
+            : "") +
           '<a class="ready-back" href="#" id="ready-back">رجوع</a>' +
         "</div>" +
+        supportRow() +
       "</div>";
     document.getElementById("ready-start").addEventListener("click", function () {
       var el = document.documentElement;
@@ -561,6 +1123,10 @@
     document.getElementById("ready-back").addEventListener("click", function (e) {
       e.preventDefault();
       renderIntro("", name, group);
+    });
+    var previousBtn = document.getElementById("previous-result");
+    if (previousBtn) previousBtn.addEventListener("click", function () {
+      renderReview(name, group, "", { last: previous, canRetake: true, prepared: r });
     });
   }
 
@@ -627,6 +1193,20 @@
           if (idx >= 0) essays[idx] = r.essays[k] || "";
         });
       }
+      /* بنضم إجابات الجهاز (اللي اتحفظت والنت كان قاطع) للي على السيرفر */
+      var locB = lread();
+      if (locB && locB.attempt && String(locB.attempt) === String(attempt || "")) {
+        var merged = false;
+        questions.forEach(function (q, i) {
+          var slot = q.slot == null ? i : q.slot;
+          var v = (locB.answers || [])[slot];
+          if (answers[i] === null && v !== null && v !== undefined && v !== "") { answers[i] = Number(v); merged = true; }
+          var e = (locB.essays || {})[slot];
+          if (e && String(e).trim() && !String(essays[i] || "").trim()) { essays[i] = e; merged = true; }
+        });
+        if (typeof locB.cur === "number" && locB.cur > 0 && locB.cur < questions.length) cur = locB.cur;
+        if (merged) SYNC.pushNow = true;
+      }
       if (r.resume) {
         for (var ri = 0; ri < questions.length; ri++) {
           var isE = (questions[ri].type || "mcq") === "essay";
@@ -680,12 +1260,14 @@
         '<div class="qz-dots" id="qz-dots">' + questions.map(function (q, i) {
           return '<button type="button" class="qz-dot" data-jump="' + i + '" aria-label="سؤال ' + (i + 1) + '"><span>' + (i + 1) + "</span></button>";
         }).join("") + "</div>" +
+        '<div class="qz-blank" id="qz-blank" hidden></div>' +
         '<div class="qz-actions">' +
           '<button class="btn btn-line qz-prev" type="button" id="qz-prev">' + ICON.back + " السابق</button>" +
           '<button class="btn btn-primary qz-next" type="button" id="qz-next">التالي ' + ICON.next + "</button>" +
           '<button class="btn btn-line qz-finish" type="button" id="qz-finish">إنهاء الامتحان</button>' +
         "</div>" +
         '<p class="qz-hint" id="qz-hint"></p>' +
+        supportRow() +
       "</div>";
 
     var bar = document.getElementById("qz-bar");
@@ -762,11 +1344,17 @@
         }, true);
       }
 
+      /* خروج واحد = مرة واحدة: بنتجاهل أي إشارة خروج تانية خلال ١٠ ثواني
+         (المتصفح بيبلّغ مرتين: الصفحة اتخفت + الصفحة اتقفلت) */
+      var LEAVE_GAP = 10000;
       function leave(kindName) {
         if (busy || lockedScreen || submitted) return;
+        var nowMs = Date.now();
+        if (nowMs - lastLeaveAt < LEAVE_GAP) return;
         var soft = false;
         try { soft = sessionStorage.getItem("qz.soft") === "1"; } catch (e) {}
         if (soft) { try { sessionStorage.removeItem("qz.soft"); } catch (e) {} return; }
+        lastLeaveAt = nowMs;
         busy = true;
         if (!window.REMOTE || !window.REMOTE.examLeave) { busy = false; return; }
         window.REMOTE.examLeave(attempt).then(function (r) {
@@ -818,10 +1406,16 @@
             '<div class="qz-guard-ic">' + ICON.clock + '</div>' +
             '<h1>الامتحان اتقفل</h1>' +
             '<p>خرجت من صفحة الامتحان أكتر من المسموح، فالإمتحان اتقفل ومش هينفع تكمّل.</p>' +
-            '<p class="qz-guard-note">كلّم م. عبدالناصر حنفي عشان يفتحه لك تاني.</p>' +
+            '<p class="qz-guard-note">ابعت طلب للمستر وهو يفتحهالك من اللوحة.</p>' +
+            '<a class="btn btn-primary" id="qz-lock-ask" href="' + esc(reentryHref()) + '" target="_blank" rel="noopener">اطلب إعادة دخول</a>' +
             '<button type="button" class="btn btn-line" id="qz-lock-retry">جرّب تفتح تاني</button>' +
             '<p class="qz-hint" id="qz-lock-hint"></p>' +
+            '<p class="qz-hint" id="qz-req-state"></p>' +
+            supportRow() +
           "</div>";
+        var ask = document.getElementById("qz-lock-ask");
+        if (ask) ask.addEventListener("click", function () { setTimeout(openRequest, 250); });
+        pollRequest();
         var retry = document.getElementById("qz-lock-retry");
         retry.addEventListener("click", function () {
           retry.disabled = true;
@@ -852,6 +1446,7 @@
 
     function pushSave(force) {
       if (PREVIEW || !attempt || submitted || kind !== "exam" || !window.REMOTE.examSave) return;
+      snapshot();
       var t = Date.now();
       if (!force && t - lastSave < 1200) {
         if (saveTimer) clearTimeout(saveTimer);
@@ -869,9 +1464,23 @@
         }
         if (r.ok && typeof r.left === "number" && !submitted) {
           var want = Date.now() + r.left * 1000;
-          if (Math.abs(want - endsAt) > 5000) endsAt = want;
+          if (Math.abs(want - endsAt) > 5000) { endsAt = want; snapshot(); }
         }
-      }).catch(function () {});
+        SYNC.failed = false;
+        SYNC.offline = false;
+        if (SYNC.retrySave) { clearTimeout(SYNC.retrySave); SYNC.retrySave = null; }
+        refreshBar();
+      }).catch(function () {
+        SYNC.failed = true;
+        refreshBar();
+        /* بنحاول نرفع الإجابات تاني كل 5 ثواني لحد ما النت يرجع */
+        if (!SYNC.retrySave) {
+          SYNC.retrySave = setTimeout(function () {
+            SYNC.retrySave = null;
+            if (!submitted) pushSave(true);
+          }, 5000);
+        }
+      });
     }
     if (kind === "exam" && !PREVIEW && attempt) {
       beat = setInterval(function () { pushSave(true); }, 20000);
@@ -954,11 +1563,14 @@
         d.classList.toggle("is-cur", i === cur);
         d.classList.toggle("is-done", !!fb[i] || answers[i] !== null || !!((essays[i] || "").trim()));
       });
+      snapshot();
+      refreshBar();
     }
 
     stage.addEventListener("input", function (e) {
       if (!e.target.classList || !e.target.classList.contains("qz-essay")) return;
       essays[cur] = e.target.value;
+      snapshot();
       pushSave(false);
       var c = document.getElementById("essay-count");
       if (c) c.textContent = e.target.value.length;
@@ -971,6 +1583,7 @@
       if (!opt || fb[cur] || submitted) return;
       var oi = Number(opt.getAttribute("data-oi"));
       answers[cur] = oi;
+      snapshot();
       pushSave(true);
       Array.prototype.forEach.call(stage.querySelectorAll(".qz-opt"), function (b) {
         b.classList.toggle("is-picked", Number(b.getAttribute("data-oi")) === oi);
@@ -1004,24 +1617,73 @@
         hint.textContent = "السؤال ده من غير إجابة — هيتحسب غلط لو سلّمت كده. تقدر ترجع له في أي وقت.";
         hint.classList.add("show");
       }
-      if (cur === questions.length - 1) { submit(false); return; }
+      if (cur === questions.length - 1) { requestSubmit(); return; }
       cur++; paint();
     }
     next.addEventListener("click", goNext);
-    var fin = document.getElementById("qz-finish");
-    if (fin) fin.addEventListener("click", function () {
-      var left = 0;
+
+    /* ---------- تحذير الأسئلة الفاضية (مرة واحدة وبعدها التسليم بيمشي) ---------- */
+    var warnedBlanks = false;
+    function blankList() {
+      var out = [];
       questions.forEach(function (q, i) {
         var isE = (q.type || "mcq") === "essay";
         var empty = isE ? !(essays[i] || "").trim() : answers[i] === null;
-        if (empty) left++;
+        if (empty) out.push(i);
       });
-      var msg = left
-        ? "فاضل " + left + " سؤال من غير إجابة. لو سلّمت دلوقتي هيتحسبوا غلط. تسلّم؟"
-        : "كل الأسئلة متجاوبة. تسلّم الامتحان؟";
-      if (!window.confirm(msg)) return;
+      return out;
+    }
+    function paintBlankDots(list) {
+      if (!dots) return;
+      Array.prototype.forEach.call(dots.children, function (d, i) {
+        if (!d || !d.classList) return;
+        d.classList.toggle("is-blank", list.indexOf(i) >= 0);
+      });
+    }
+    function showBlankBox(list) {
+      var box = document.getElementById("qz-blank");
+      if (!box) return;
+      box.innerHTML = '<div class="qb-head">' +
+          "<b>" + (list.length === 1 ? "فاضل سؤال واحد من غير إجابة" : "فاضل " + list.length + " أسئلة من غير إجابة") + "</b>" +
+          "<span>لو سلّمت كده، الأسئلة دي بتتحسب غلط (صفر).</span></div>" +
+        '<div class="qb-chips">' + list.map(function (i) {
+          return '<button type="button" class="qb-chip" data-blank="' + i + '">سؤال ' + (i + 1) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="qb-acts">' +
+          '<button type="button" class="btn btn-line btn-sm" id="qb-back">رجوع للأسئلة</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="qb-send">سلّم برضه</button>' +
+        "</div>";
+      box.hidden = false;
+      paintBlankDots(list);
+      box.onclick = function (e) {
+        var chip = e.target.closest("[data-blank]");
+        if (chip) {
+          cur = Number(chip.getAttribute("data-blank"));
+          box.hidden = true;
+          paint();
+          return;
+        }
+        if (e.target.closest("#qb-send")) { box.hidden = true; submit(false); return; }
+        if (e.target.closest("#qb-back")) {
+          box.hidden = true;
+          var first = list[0];
+          if (first != null) { cur = first; paint(); }
+          return;
+        }
+      };
+      if (box.scrollIntoView) box.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    function requestSubmit() {
+      var blanks = blankList();
+      if (blanks.length && !warnedBlanks) {
+        warnedBlanks = true;
+        showBlankBox(blanks);
+        return;
+      }
       submit(false);
-    });
+    }
+    var fin = document.getElementById("qz-finish");
+    if (fin) fin.addEventListener("click", requestSubmit);
     prev.addEventListener("click", function () { if (cur > 0) { cur--; paint(); } });
     dots.addEventListener("click", function (e) {
       var b = e.target.closest("[data-jump]");
@@ -1042,6 +1704,10 @@
       else if (e.key === "ArrowRight") prev.click();
     });
 
+    pushSaveRef = pushSave;
+    if (window.SUPPORT) { SUPPORT.setName(resShow || resName); SUPPORT.setGroup(resGroup); }
+    refreshBar();
+    if (SYNC.pushNow) { SYNC.pushNow = false; setTimeout(function () { pushSave(true); }, 600); }
     paint();
   }
 
@@ -1074,16 +1740,22 @@
       hint.classList.add("show");
     }
     var call = kind === "exam" ? window.REMOTE.examSubmit : window.REMOTE.openExamSubmit;
-    var tries = 0;
-    function retryLater() {
-      tries++;
+    function failed(isNet) {
       submitted = false;
+      SYNC.failed = true;
       if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
-      if (hint) {
-        hint.textContent = "الوقت خلص — بنحاول نسلّم إجاباتك تاني… إجاباتك محفوظة على السيرفر.";
-        hint.classList.add("show");
+      if (kind === "exam" && !PREVIEW) {
+        queueSubmit();
+        if (hint) {
+          hint.textContent = isNet
+            ? "النت مش واصل. إجاباتك محفوظة على جهازك، وهتتسلّم لوحدها أول ما النت يرجع."
+            : "مش عارفين نسلّم. إجاباتك محفوظة على جهازك وبنحاول تاني لوحدنا.";
+          hint.classList.add("show");
+        }
+        refreshBar();
+        return;
       }
-      if (tries <= 10) setTimeout(function () { submit(true); }, 4000);
+      if (hint) { hint.textContent = "مش عارفين نسلّم. جرّب تاني."; hint.classList.add("show"); }
     }
     function done(r) {
       if (beat) { clearInterval(beat); beat = null; }
@@ -1102,22 +1774,36 @@
     }
     call(attempt, packAnswers(), packEssays()).then(function (r) {
       if (!r || !r.ok) {
-        if (auto) { retryLater(); return; }
-        submitted = false;
-        if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
-        if (hint) { hint.textContent = "مش عارفين نسلّم. جرّب تاني."; hint.classList.add("show"); }
+        if (r && (r.reason === "done" || r.reason === "expired")) {
+          if (r.result) { done(r.result); return; }
+          var loc = snapshot("done") || {};
+          loc.state = "done";
+          lwrite(loc);
+          showLocalDone(loc);
+          return;
+        }
+        failed(false);
         return;
       }
       done(r);
-    }).catch(function () {
-      if (auto) { retryLater(); return; }
-      submitted = false;
-      if (next) { next.disabled = false; next.innerHTML = "سلّم الامتحان"; }
-      if (hint) { hint.textContent = "في مشكلة في الاتصال. جرّب تسلّم تاني."; hint.classList.add("show"); }
-    });
+    }).catch(function () { failed(true); });
   }
 
   /* ---------- 5) النتيجة ---------- */
+  function pushCardHTML() {
+    if (PREVIEW) return "";
+    if (!window.PUSH || !window.PUSH.supported()) return "";
+    if (window.PUSH.permission() === "granted") return "";
+    return '<div class="push-card" id="push-card">' +
+      '<div class="pc-top"><span class="pc-bell">🔔</span>' +
+        '<div class="pc-txt"><b>عايز تعرف درجتك أول واحد؟</b>' +
+        '<p>شغّل الإشعارات: أول ما درجة سؤالك المقالي تتحسب، أو امتحان جديد يفتح، هيوصلك إشعار على شاشة الموبايل.</p></div>' +
+      '</div>' +
+      '<div class="pc-acts"><button type="button" class="btn btn-primary" id="push-on">شغّل الإشعارات</button>' +
+      '<span class="pc-note" id="push-note">دوسة واحدة، وتقدر توقفها في أي وقت من المتصفح.</span></div>' +
+    '</div>';
+  }
+
   function renderResult(r, expired) {
     if (beat) { clearInterval(beat); beat = null; }
     if (tick) { clearInterval(tick); tick = null; }
@@ -1138,7 +1824,7 @@
     var review = r.review || [];
     var wrongList = review.map(function (q, qi) {
       return { n: qi + 1, q: q.q, mine: q.mine, correct: q.correct, type: q.type || "mcq",
-        answer: (q.options || [])[q.correct] || "" };
+        why: q.why || "", answer: (q.options || [])[q.correct] || "" };
     }).filter(function (x) { return x.type !== "essay" && x.mine !== x.correct; });
     var essayCount = review.filter(function (q) { return (q.type || "mcq") === "essay"; }).length;
     var blankEssays = review.filter(function (q, qi) {
@@ -1150,11 +1836,13 @@
     var lostMarks = Math.max(0, (r.total || 0) - (r.score || 0));
     function bannerHtml() {
       if (wrongList.length) {
-        return '<div class="res-wrongs"><h4>اللي غلطت فيه (' + wrongList.length + ')</h4>' +
+        return '<div class="res-wrongs"><h4>خطة المراجعة — راجع الأسئلة دي (' + wrongList.length + ')</h4>' +
           wrongList.map(function (w) {
             return '<div class="wrong-item"><p class="wq">' + w.n + ". " + esc(w.q) + "</p>" +
-              (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') + "</div>";
-          }).join("") + "</div>";
+              (w.answer ? '<p class="wa">الصح: <b>' + esc(w.answer) + "</b></p>" : '<p class="wa muted">الإجابة الصح هتظهر بعد ما المعلّم يحددها.</p>') +
+              (w.why ? '<p class="why">' + esc(w.why) + "</p>" : "") + "</div>";
+          }).join("") +
+          '<a class="wp-cta" href="practice.html"><span>تدرّب على حاجات زي دي</span><b>تدريب سريع · ' + 10 + ' أسئلة</b></a></div>';
       }
       if (pending) {
         return '<div class="res-wrongs perfect"><h4>مفيش ولا غلطة في الاختياري</h4>' +
@@ -1186,7 +1874,7 @@
         '<div class="essay-answer"><span>إجابتك:</span><p>' + (e.text ? esc(e.text) : '<i class="muted">مفيش إجابة</i>') + "</p></div>" +
         (graded
           ? '<p class="ans essay-grade">درجة السؤال: <b class="tag-ok" dir="ltr">' + e.score + " / " + pts + "</b>" +
-            (e.note ? "<br><span class=\"essay-note\">ملاحظة المعلّم: " + esc(e.note) + "</span>" : "") + "</p>"
+            (e.note ? "<br><span class=\"essay-note\">" + (/^تصحيح تلقائي/.test(e.note) ? "" : "ملاحظة المعلّم: ") + esc(e.note) + "</span>" : "") + "</p>"
           : '<p class="ans essay-wait">' + ICON.clock + " في انتظار تصحيح المعلّم</p>") +
         "</div>";
     }
@@ -1206,6 +1894,7 @@
               '<p class="res-who2">' + esc(cfg.title) + "</p>" +
             "</div>" +
           "</div>" +
+          pushCardHTML() +
           (expired
             ? '<div class="res-expired"><b>الوقت خلص.</b> الامتحان اتسلّم لوحده، والدرجة محسوبة على اللي جاوبته — اللي سيبته فاضي بيتحسب غلط.</div>'
             : "") +
@@ -1217,6 +1906,7 @@
               " هتتضاف بعد التصحيح.</p></div></div>"
             : "") +
           bannerHtml() +
+          certCardHTML(p, shownTotal, pending, r) +
           '<div class="res-stats">' +
             '<div class="stat ok"><b dir="ltr">' + r.score + "/" + shownTotal + '</b><span>درجتك</span></div>' +
             (pending
@@ -1241,6 +1931,7 @@
           "</div></div>" +
           '<div class="result-actions"><button class="btn btn-blue" type="button" id="again-btn">امتحان تاني</button>' +
             '<a class="btn btn-line" href="index.html">رجوع للمنصة</a></div>' +
+          supportRow() +
           '<p class="open-foot">' + (pending ? "النتيجة الأولية اتسجلت عند المعلّم، والدرجة النهائية بعد التصحيح." : "النتيجة دي اتسجلت عند المعلّم.") + "</p>" +
         "</div>" +
       "</div>";
@@ -1261,7 +1952,224 @@
 
     var again = document.getElementById("again-btn");
     if (again) again.addEventListener("click", function () { location.reload(); });
+
+    try { wireCert(p, shownTotal, pending, r); } catch (e) {}
+
+    if (!PREVIEW && attempt && window.PUSH && window.PUSH.supported() && window.PUSH.permission() === "granted") {
+      try { window.PUSH.enable({ role: "student", attempt: attempt }); } catch (e) {}
+    }
+    var pbtn = document.getElementById("push-on");
+    if (pbtn) pbtn.addEventListener("click", function () {
+      pbtn.disabled = true;
+      pbtn.textContent = "بنجهّز…";
+      window.PUSH.enable({ role: "student", attempt: attempt }).then(function (res) {
+        var card = document.getElementById("push-card");
+        if (res && res.ok) {
+          if (card) {
+            card.classList.add("done");
+            card.innerHTML = '<div class="pc-top"><span class="pc-bell">✓</span>' +
+              '<div class="pc-txt"><b>تمام، الإشعارات شغالة</b>' +
+              '<p>هنبلّغك أول ما درجتك تتحدّث أو امتحان جديد يفتح.</p></div></div>';
+          }
+          return;
+        }
+        pbtn.disabled = false;
+        pbtn.textContent = "شغّل الإشعارات";
+        var note = document.getElementById("push-note");
+        if (note) {
+          note.textContent = (res && res.reason === "denied")
+            ? "المتصفح رفض الإشعارات — تقدر تسمح بيها من إعدادات الموقع (علامة القفل جنب العنوان)."
+            : "مش قادرين نشغّل الإشعارات على المتصفح ده.";
+        }
+      });
+    });
   }
+  /* ---------- شهادة تقدير للمتفوق ---------- */
+  var CERT_MIN = 85;
+  var CERT_FONT = '"Cairo","Tajawal","Noto Kufi Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif';
+
+  function certStyles() {
+    if (document.getElementById("cert-style")) return;
+    var st = document.createElement("style");
+    st.id = "cert-style";
+    st.textContent = ""
+      + ".wp-cta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;"
+      + "padding:13px 16px;border-radius:14px;background:#0F2B4C;color:#fff;text-decoration:none;font-size:14.5px;font-weight:800}"
+      + ".wp-cta b{color:#F2B75C;font-size:13px;font-weight:800}"
+      + ".res-wrongs .why{margin:4px 0 0;font-size:13.5px;line-height:1.8;color:#5b6b7f}"
+      + ".cert-card{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0;padding:16px 18px;"
+      + "border-radius:16px;border:1.5px solid #E8A33D;background:linear-gradient(135deg,#FFF8EA,#FFFDF8)}"
+      + ".cert-card .cc-badge{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#0F2B4C;color:#F2B75C;"
+      + "display:grid;place-items:center;font-size:22px}"
+      + ".cert-card .cc-txt{flex:1 1 200px;min-width:180px}"
+      + ".cert-card .cc-txt b{display:block;font-size:16.5px;color:#0F2B4C;margin-bottom:4px}"
+      + ".cert-card .cc-txt p{margin:0;font-size:13.5px;line-height:1.8;color:#5b6b7f}"
+      + ".cert-card .cc-actions{display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto}"
+      + ".cert-card .cc-actions .btn{padding:11px 15px;font-size:14px}";
+    document.head.appendChild(st);
+  }
+
+  function certCardHTML(p, total, pending) {
+    if (pending || !(total > 0) || p < CERT_MIN) return "";
+    return '<div class="cert-card">' +
+      '<div class="cc-badge" aria-hidden="true">★</div>' +
+      '<div class="cc-txt"><b>شهادة تقدير</b>' +
+        "<p>جبت " + p + "% — إنجاز يستاهل. نزّل شهادة تقدير باسمك وامتحانك، تقدر تطبعها أو تبعتها لأهلك.</p></div>" +
+      '<div class="cc-actions">' +
+        '<button class="btn btn-primary" type="button" id="cert-get">نزّل الشهادة</button>' +
+        '<button class="btn btn-line" type="button" id="cert-print">طباعة / PDF</button>' +
+        '<button class="btn btn-line" type="button" id="cert-share" hidden>مشاركة</button>' +
+      "</div></div>";
+  }
+
+  function fitText(g, text, maxW, bigFont, smallFont) {
+    g.font = bigFont;
+    if (g.measureText(text).width <= maxW) return text;
+    g.font = smallFont;
+    var t = text;
+    while (g.measureText(t).width > maxW && t.length > 8) t = t.slice(0, -2);
+    return t === text ? text : t + "…";
+  }
+
+  function drawCert(cv, d) {
+    var W = 1754, H = 1240;
+    cv.width = W; cv.height = H;
+    var g = cv.getContext("2d");
+    g.textAlign = "center";
+    try { g.direction = "rtl"; } catch (e) {}
+    g.fillStyle = "#0F2B4C"; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 3; g.strokeRect(40, 40, W - 80, H - 80);
+    g.fillStyle = "#FFFFFF"; g.fillRect(66, 66, W - 132, H - 132);
+    g.strokeStyle = "rgba(232,163,61,.55)"; g.lineWidth = 2; g.strokeRect(92, 92, W - 184, H - 184);
+
+    g.fillStyle = "#8a6b1f"; g.font = "700 29px " + CERT_FONT;
+    g.fillText("منصة م/ عبدالناصر حنفي · الأحياء والجيولوجيا", W / 2, 186);
+
+    g.fillStyle = "#0F2B4C"; g.font = "900 96px " + CERT_FONT;
+    g.fillText("شهادة تقدير", W / 2, 330);
+
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(W / 2 - 150, 372); g.lineTo(W / 2 + 150, 372); g.stroke();
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 33px " + CERT_FONT;
+    g.fillText("تُمنح هذه الشهادة إلى", W / 2, 452);
+
+    g.fillStyle = "#0F2B4C";
+    var nm = fitText(g, d.name || "الطالب", W - 380, "900 82px " + CERT_FONT, "900 54px " + CERT_FONT);
+    g.fillText(nm, W / 2, 566);
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 33px " + CERT_FONT;
+    g.fillText("لتفوّقه في امتحان", W / 2, 656);
+
+    g.fillStyle = "#0F2B4C";
+    var ex = fitText(g, d.exam || "", W - 340, "800 48px " + CERT_FONT, "800 32px " + CERT_FONT);
+    g.fillText("«" + ex + "»", W / 2, 726);
+
+    g.fillStyle = "#b8860b"; g.font = "900 64px " + CERT_FONT;
+    g.fillText(d.pct + "%", W / 2, 826);
+
+    g.fillStyle = "#5b6b7f"; g.font = "600 28px " + CERT_FONT;
+    g.fillText(d.score + " من " + d.total + " درجة · " + d.date, W / 2, 884);
+
+    /* ختم */
+    var cx = W - 400, cy = 1030, r = 84;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fillStyle = "#FFF6E3"; g.fill();
+    g.strokeStyle = "#E8A33D"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(cx, cy, r - 14, 0, Math.PI * 2);
+    g.strokeStyle = "rgba(232,163,61,.5)"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#b8860b"; g.font = "900 44px " + CERT_FONT;
+    g.fillText("★", cx, cy + 4);
+    g.font = "800 24px " + CERT_FONT;
+    g.fillText("متفوق", cx, cy + 40);
+
+    /* توقيع */
+    g.strokeStyle = "#0F2B4C"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(250, 1052); g.lineTo(600, 1052); g.stroke();
+    g.fillStyle = "#0F2B4C"; g.font = "800 30px " + CERT_FONT;
+    g.fillText("م/ عبدالناصر حنفي", 425, 1036);
+    g.fillStyle = "#5b6b7f"; g.font = "600 24px " + CERT_FONT;
+    g.fillText("مدرّس الأحياء والجيولوجيا", 425, 1092);
+
+    g.fillStyle = "#9aa8b8"; g.font = "600 22px " + CERT_FONT;
+    g.fillText("شهادة تقدير · منصة الأحياء والجيولوجيا للصف الثالث الثانوي", W / 2, H - 108);
+  }
+
+  function certDate(d) {
+    try {
+      return new Date(d).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function wireCert(p, shownTotal, pending, r) {
+    var get = document.getElementById("cert-get");
+    if (!get) return;
+    certStyles();
+    var cv = document.createElement("canvas");
+    /* الاسم المطبوع = نفس الاسم المسجّل مع المحاولة على السيرفر */
+    var who = (r && r.name && String(r.name).trim()) ? String(r.name).trim()
+      : ((resShow || resName || "").trim() || "طالب");
+    drawCert(cv, {
+      name: who,
+      exam: cfg.title || "",
+      pct: p,
+      score: r.score,
+      total: shownTotal || r.total || 0,
+      date: certDate(r.submitted_at || Date.now())
+    });
+
+    function blobThen(cb) {
+      if (cv.toBlob) cv.toBlob(cb, "image/png");
+      else cb(null);
+    }
+    function fileName() {
+      return "شهادة-تقدير-" + String(who).replace(/\s+/g, "-") + ".png";
+    }
+
+    get.addEventListener("click", function () {
+      get.disabled = true;
+      blobThen(function (b) {
+        get.disabled = false;
+        if (!b) return;
+        var a = document.createElement("a");
+        var url = URL.createObjectURL(b);
+        a.href = url; a.download = fileName();
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      });
+    });
+
+    var pr = document.getElementById("cert-print");
+    if (pr) pr.addEventListener("click", function () {
+      var url = cv.toDataURL("image/png");
+      var w = window.open("", "_blank");
+      if (!w) return;
+      w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>شهادة تقدير</title>' +
+        '<style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0;background:#fff}img{width:100%;display:block}</style>' +
+        '</head><body><img src="' + url + '" alt="شهادة تقدير"></body></html>');
+      w.document.close();
+      var im = w.document.querySelector("img");
+      var go = function () { setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 300); };
+      if (im && !im.complete) im.onload = go; else go();
+    });
+
+    var sh = document.getElementById("cert-share");
+    if (sh && navigator.canShare) {
+      blobThen(function (b) {
+        if (!b) return;
+        var file;
+        try { file = new File([b], fileName(), { type: "image/png" }); } catch (e) { return; }
+        if (!navigator.canShare({ files: [file] })) return;
+        sh.hidden = false;
+        sh.addEventListener("click", function () {
+          navigator.share({ files: [file], title: "شهادة تقدير", text: "شهادة تقدير في " + (cfg.title || "الامتحان") }).catch(function () {});
+        });
+      });
+    }
+  }
+
   /* ---------- تكبير صورة السؤال ---------- */
   function zoomPic(url) {
     var o = document.getElementById("img-zoom");
